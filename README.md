@@ -490,6 +490,20 @@ npm test
 
 `npm test` builds and runs the checks in `test/`. There is no lint script yet.
 
+## Themes
+
+`chalkboard`, `notebook` and `blueprint` set the paper, ink and ruled lines of an element. Pass the theme's pen to whatever you draw inside it.
+
+```js
+import { applyTheme, themes, write, drawChart } from "glyphed.js";
+
+const undo = applyTheme("#board", "chalkboard");
+const { pen, colors } = themes.chalkboard;
+
+write("#title", "Today's lesson", { pen });
+drawChart("#marks", { type: "bar", pen, data: [{ label: "Mon", value: 9, color: colors[0] }] });
+```
+
 ## License
 
 [PolyForm Shield 1.0.0](LICENSE). Source-available, not open source. You may use glyphed.js for any purpose, including commercial websites and apps, except to provide a product that competes with glyphed.js or with a product its author provides using it.

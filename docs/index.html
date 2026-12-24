@@ -1,304 +1,366 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="glyphed.js renders text as animated, hand-drawn SVG."
-    />
-    <title>glyphed.js | Handwritten SVG text</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;600&family=Spline+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <header class="site-header">
-      <a class="wordmark" href="./" aria-label="glyphed.js home"></a>
-      <nav aria-label="Primary navigation">
-        <a href="#try-it">Try it</a>
-        <a href="#more-marks">Icons</a>
-        <a href="./docs.html">Docs</a>
-        <a href="https://www.npmjs.com/package/glyphed.js">npm</a>
-        <a href="https://github.com/a-elhaag/glyphed.js/issues">Issues</a>
-      </nav>
-    </header>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glyphed.js · make it feel human</title>
+<meta name="description" content="Hand-drawn text, 3D shapes, charts, diagrams and icons that animate on your landing page.">
+<link rel="icon" href="favicon.svg">
+<style>
+  :root { --paper: #f7f3ea; --ink: #2b2a28; --red: #b4493a; --blue: #3f66a8; --dot: #2b2a2822; }
+  body.chalk { --paper: #24362f; --ink: #efece2; --red: #f4a595; --blue: #a6caf2; --dot: #ffffff14; }
+  body.chalk #mark, body.chalk .wall span:hover { --hw-color: #2b2a28; }
+  body.marker .frame path { stroke-width: 4; }
+  body.pencil .frame path { stroke-width: 1.7; stroke-opacity: .85; }
+  body.chalk .frame path { stroke-width: 3.4; stroke-opacity: .9; }
+  /* The library's grain is sized in drawing units, so it turns to blotches on large letters. Grain in screen pixels instead. */
+  body.chalk g[filter], body.pencil g[filter] { filter: none; }
+  body.chalk svg:not(.frame) { mask-clip: no-clip; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  body.pencil svg:not(.frame) { mask-clip: no-clip; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  * { box-sizing: border-box; }
+  html { overflow-x: clip; }
+  body { margin: 0; overflow-x: clip; background: var(--paper) radial-gradient(var(--dot) 1px, transparent 1.5px) 0 0 / 24px 24px; color: var(--ink); font: 23px/1.7 system-ui, sans-serif; --hw-color: var(--ink); --hw-paper: var(--paper); }
+  a { color: inherit; }
+  [data-hand] .hw-word, .hand .hw-word { height: 1em; width: auto; overflow: visible; vertical-align: middle; }
+  [data-hand] { word-spacing: .1em; }
+  [data-box], [data-swipe] { position: relative; isolation: isolate; }
+  [data-box] > .frame, [data-swipe] > .frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; pointer-events: none; }
+  .frame path { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  nav { position: fixed; z-index: 20; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: center; }
+  nav button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  nav a, nav button { text-decoration: none; font-size: 20px; line-height: 1; padding: 9px 16px; display: flex; gap: 8px; align-items: center; transition: transform .2s; --hw-color: var(--ink); }
+  nav a:hover, nav button:hover { transform: translateY(-2px); }
+  nav a:first-child { margin-right: auto; padding-left: 8px; }
+  #mark { display: grid; place-items: center; width: 30px; height: 30px; font-size: 28px; }
 
-    <main>
-      <section class="hero" aria-labelledby="hero-heading">
-        <div class="hero-copy">
-          <p class="eyebrow">Animated SVG handwriting for the web</p>
-          <h1 class="handwritten-heading" id="hero-heading">
-            Give your interface a human hand.
-          </h1>
-          <p class="hero-summary">
-            A tiny, dependency-free package that draws real glyph paths, not a
-            font file.
-          </p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#try-it">Start drawing</a>
-            <a class="button button-quiet" href="./docs.html">Read the docs</a>
-            <a
-              class="button button-quiet"
-              href="https://github.com/a-elhaag/glyphed.js"
-              >Star on GitHub</a
-            >
-          </div>
-        </div>
-        <div class="hero-canvas" aria-label="glyphed.js handwritten logo">
-          <div id="hero-writing"></div>
-          <div class="canvas-details">
-            <p>Animated SVG glyphs</p>
-            <p>Every render varies just enough.</p>
-          </div>
-        </div>
-      </section>
+  #object { position: fixed; z-index: 2; left: 0; top: 0; width: 420px; height: 420px; margin: -210px 0 0 -210px; --hw-color: var(--ink); cursor: grab; touch-action: pan-y; }
+  #object svg { width: 100%; height: 100%; }
 
-      <section class="install-strip" aria-label="Installation commands">
-        <p>One package. Use your package manager.</p>
-        <div class="install-list">
-          <button
-            class="copy-command"
-            type="button"
-            data-copy="npm install glyphed.js"
-          >
-            <code>npm install glyphed.js</code><span>Copy</span>
-          </button>
-          <button
-            class="copy-command"
-            type="button"
-            data-copy="pnpm add glyphed.js"
-          >
-            <code>pnpm add glyphed.js</code><span>Copy</span>
-          </button>
-          <button
-            class="copy-command"
-            type="button"
-            data-copy="yarn add glyphed.js"
-          >
-            <code>yarn add glyphed.js</code><span>Copy</span>
-          </button>
-          <button
-            class="copy-command"
-            type="button"
-            data-copy="bun add glyphed.js"
-          >
-            <code>bun add glyphed.js</code><span>Copy</span>
-          </button>
-        </div>
-      </section>
+  .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; text-align: center; }
+  .giant { font-size: min(22vw, 23vh); line-height: 1.08; margin: 0; white-space: nowrap; }
+  .giant > span { display: block; will-change: transform; }
+  .giant > span:nth-child(2) { --hw-color: var(--red); }
+  .hero p { position: relative; z-index: 3; max-width: 620px; margin: 3vh 24px 0; font-size: clamp(22px, 2.6vw, 30px); }
 
-      <section
-        class="playground section-grid"
-        id="try-it"
-        aria-labelledby="try-title"
-      >
-        <div class="section-intro">
-          <p class="eyebrow">Live package test</p>
-          <h2 class="handwritten-heading" id="try-title">
-            Try it in your own words.
-          </h2>
-          <p>
-            This playground imports the version published to npm. Change the
-            ink, turn animation on or off, then redraw.
-          </p>
-        </div>
 
-        <div class="workbench">
-          <div class="control-row">
-            <label for="writing-input">Your text</label>
-            <textarea id="writing-input" rows="2" maxlength="120">
-Make something human.</textarea
-            >
-          </div>
-          <fieldset class="color-picker">
-            <legend>Ink color</legend>
-            <div class="swatches">
-              <button
-                class="swatch is-selected"
-                type="button"
-                data-color="#171b2e"
-                style="--swatch: #171b2e"
-                aria-label="Midnight ink"
-                title="Midnight ink"
-              ></button>
-              <button
-                class="swatch"
-                type="button"
-                data-color="#c63d24"
-                style="--swatch: #c63d24"
-                aria-label="Vermilion ink"
-                title="Vermilion ink"
-              ></button>
-              <button
-                class="swatch"
-                type="button"
-                data-color="#2458be"
-                style="--swatch: #2458be"
-                aria-label="Cobalt ink"
-                title="Cobalt ink"
-              ></button>
-              <button
-                class="swatch"
-                type="button"
-                data-color="#077d62"
-                style="--swatch: #077d62"
-                aria-label="Pine ink"
-                title="Pine ink"
-              ></button>
-            </div>
-          </fieldset>
-          <label class="toggle" for="animation-toggle">
-            <input id="animation-toggle" type="checkbox" checked />
-            <span>Animate the drawing</span>
-          </label>
-          <button class="button button-primary" id="redraw" type="button">
-            Draw it again
-          </button>
-        </div>
+  .say { position: relative; z-index: 3; min-height: 190vh; }
+  .say p { position: sticky; top: 18vh; max-width: 15em; margin: 0; padding: 0 6vw; font-size: clamp(40px, 6.6vw, 92px); line-height: 1.25; }
+  .say i { font-style: normal; opacity: .14; transition: opacity .25s, color .25s; }
+  .say i.lit { opacity: 1; }
+  .say i.key.lit { --hw-color: var(--red); }
 
-        <div class="preview-stage" id="preview-stage" aria-live="polite">
-          <p class="stage-label">Your preview</p>
-          <div id="writing-preview"></div>
-        </div>
-      </section>
+  .stack { position: relative; z-index: 4; max-width: 1100px; margin: 0 auto; padding: 0 20px 6vh; }
+  .card { position: sticky; top: calc(80px + var(--i) * 16px); height: min(640px, calc(100vh - 170px)); margin-bottom: 12vh; border-radius: 36px; padding: clamp(22px, 4vw, 48px); display: flex; flex-direction: column; gap: 14px; transform-origin: 50% 0; color: var(--ink); --hw-color: var(--ink); }
+  .card h2 { font-size: clamp(40px, 4.6vw, 62px); line-height: 1.15; margin: 0; width: fit-content; max-width: 100%; }
+  .card p { margin: 0; font-size: 28px; }
+  .demo { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  .demo svg.hw-chart { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .look { position: absolute; z-index: 5; right: 22px; top: 22px; border: 0; background: none; color: inherit; font: inherit; font-size: 20px; line-height: 1; padding: 10px 16px; cursor: pointer; }
+  .look:hover { transform: translateY(-2px); }
+  /* Notebook page: everything centred on ruled lines. */
+  .ruled { text-align: center; align-items: center; }
+  .ruled .demo { width: 100%; }
+  .field { width: 100%; max-width: 420px; height: 62px; flex: none; display: grid; place-items: center; font-size: 26px; }
+  .field input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: text; font-size: 20px; }
+  .field:focus-within { outline: 3px dashed var(--ink); outline-offset: 6px; }
+  #typed { font-size: clamp(56px, 12vw, 170px); min-height: 1.2em; max-width: 100%; text-align: center; }
+  /* Graph paper: the shape fills the sheet, words sit in the corner. */
+  .graph .demo { position: absolute; inset: 0; }
+  .graph > div:first-of-type { position: relative; z-index: 1; margin-top: auto; max-width: 380px; pointer-events: none; }
+  /* Taped-in chart. */
+  .tape { position: absolute; top: -12px; width: 130px; height: 34px; }
+  .tape.left { left: -26px; transform: rotate(-32deg); }
+  .tape.right { right: -26px; transform: rotate(32deg); }
+  #chart { flex: 1; width: 100%; min-height: 0; position: relative; }
+  /* Blueprint. */
+  .card.blue { --paper: #2f4a73; --ink: #eef3ff; --hw-paper: #2f4a73; }
+  #flow { width: 100%; height: 100%; min-height: 0; }
+  #flow svg { width: 100%; height: 100%; }
+  /* Three postcards. */
+  .posts { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: center; }
+  .post { height: 70%; min-width: 0; display: grid; place-items: center; padding: 12px; font-size: clamp(30px, 3.4vw, 52px); }
+  .post:nth-child(1) { transform: rotate(-4deg); }
+  .post:nth-child(2) { transform: rotate(2deg) translateY(-18px); }
+  .post:nth-child(3) { transform: rotate(5deg); }
+  /* Sticker sheet. */
+  .sheet > div:first-of-type { text-align: right; align-self: flex-end; }
+  .sheet h2, .sheet p { margin-left: auto; }
+  .sheet .demo { order: -1; margin-top: 44px; }
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; width: 100%; height: 100%; align-content: center; overflow: hidden; }
+  .wall span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; transition: transform .2s ease-out, background .2s; }
+  .wall span:hover { transform: scale(1.1); background: #ecc960; --hw-color: #2b2a28; }
 
-      <section class="specimen-section" aria-labelledby="specimen-title">
-        <div class="section-heading">
-          <p class="eyebrow">A real glyph library</p>
-          <h2 class="handwritten-heading" id="specimen-title">
-            Letters with a little life in them.
-          </h2>
-        </div>
-        <div
-          class="specimen-grid"
-          id="specimens"
-          aria-label="Animated glyph specimens"
-        ></div>
-        <div class="variation-panel" aria-labelledby="variation-title">
-          <div>
-            <p class="eyebrow">Variable strokes</p>
-            <h3 id="variation-title">Same word. A different hand.</h3>
-            <p>
-              Each render varies glyph choice, scale, rotation, and baseline.
-            </p>
-          </div>
-          <div
-            class="variation-samples"
-            id="variation-samples"
-            aria-live="polite"
-          ></div>
-          <button
-            class="button button-quiet"
-            id="reroll-variations"
-            type="button"
-          >
-            Make new marks
-          </button>
-        </div>
-      </section>
+  .end { position: relative; z-index: 3; min-height: 120vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 0 20px 6vh; }
+  .end h2 { font-size: min(17vw, 24vh); line-height: 1.1; margin: 0 0 4vh; --hw-color: var(--blue); }
+  #code { text-align: left; max-width: 100%; padding: 20px 26px; font-size: clamp(15px, 2vw, 21px); line-height: 1.9; }
+  #code div { min-height: 1em; }
+  .button { display: inline-block; margin-top: 26px; font-size: 30px; line-height: 1; text-decoration: none; padding: 18px 34px; --hw-color: var(--ink); }
 
-      <section class="specimen-section sketch-section" id="more-marks" aria-labelledby="marks-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Same pen, more marks</p>
-            <h2 class="handwritten-heading" id="marks-title">
-              Icons, notes, and charts in the same hand.
-            </h2>
-          </div>
-          <button class="button button-quiet" id="redraw-marks" type="button">
-            Draw them again
-          </button>
-        </div>
-        <p class="sketch-lead">
-          Icons, annotations, and charts go through the letters' engine: same
-          24-unit grid, same pen width, same wobble and draw-in. Every render
-          is a slightly different hand.
-        </p>
-        <div class="icon-grid" id="icon-grid" aria-label="Hand-drawn icon set"></div>
-        <div class="sketch-row">
-          <div class="note-card">
-            <p class="eyebrow">annotate()</p>
-            <p class="note-text">
-              Mark <span data-mark="underline">what matters</span>,
-              <span data-mark="circle">circle</span> the key idea,
-              <span data-mark="highlight">highlight the proof</span>, and
-              <span data-mark="strike">hedge</span> nothing.
-              <span data-mark="box">Box it</span> when you're done.
-            </p>
-            <div class="inline-sample" id="inline-sample"></div>
-          </div>
-          <figure class="chart-card">
-            <div id="bar-chart"></div>
-            <figcaption>renderChart({ type: "bar" })</figcaption>
-          </figure>
-          <figure class="chart-card">
-            <div id="donut-chart"></div>
-            <figcaption>renderChart({ type: "donut" })</figcaption>
-          </figure>
-        </div>
-      </section>
+  .giant { cursor: pointer; }
+  .note { display: none; position: absolute; font-size: 24px; --hw-color: var(--blue); pointer-events: none; }
+  .note > svg { width: 90px; height: 60px; overflow: visible; fill: none; stroke: var(--blue); stroke-width: 2.4; stroke-linecap: round; }
+  .doodle { position: absolute; z-index: 1; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none; color: var(--red); --hw-color: var(--red); }
+  @media (min-width: 761px) {
+    .hero { position: relative; align-items: flex-start; text-align: left; padding-left: 7vw; }
+    .hero p { margin-left: 0; margin-right: 0; }
+    .say p { max-width: 66vw; }
+    .note { display: flex; flex-direction: column; align-items: flex-start; }
+    .note.one { left: 57vw; top: 14vh; max-width: 40vw; }
+    .note.two { left: 80vw; top: 76vh; flex-direction: column-reverse; }
+  }
+  @media (max-width: 760px) {
+    .giant { font-size: min(31vw, 20vh); }
+    .card { top: calc(70px + var(--i) * 10px); border-radius: 26px; }
+    .card p { font-size: 21px; line-height: 1.5; }
+    .card h2 { font-size: 36px; }
+    .ruled, .sheet, .graph > div:first-of-type { padding-top: 0; }
+    .card:not(.sheet) .look { top: auto; bottom: 14px; }
+    .graph > div:first-of-type { margin-top: 0; }
+    .card.blue .demo { margin-bottom: 48px; }
+    .sheet > div:first-of-type { margin-top: 0; }
+    .posts { grid-template-columns: 1fr; gap: 10px; }
+    .post { height: 90%; }
+    .post:nth-child(2) { transform: rotate(2deg); }
+    nav a:not(:first-child), nav button.pen { padding: 8px 9px; font-size: 15px; }
+    .pen-label { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .say i { opacity: 1; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="./" data-box="#f7f3ea"><span id="mark" data-box="#ecc960" data-hand="G"></span><span data-hand="glyphed.js"></span></a>
+  <button id="pen" class="pen" type="button" data-box="#f7f3ea" title="Change the pen"><span class="pen-label" data-hand="pen:"></span><span></span></button>
+  <a href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f7f3ea"><span data-hand="Docs"></span></a>
+  <a href="https://www.npmjs.com/package/glyphed.js" data-box="#f7f3ea"><span data-hand="npm"></span></a>
+  <a href="https://github.com/a-elhaag/glyphed.js" data-box="#f7f3ea"><span data-hand="GitHub"></span></a>
+</nav>
+<div id="object" aria-hidden="true"></div>
 
-      <section class="how-it-works section-grid" aria-labelledby="works-title">
-        <div class="section-intro">
-          <p class="eyebrow">Small by design</p>
-          <h2 class="handwritten-heading" id="works-title">
-            Write once. Let the strokes do the work.
-          </h2>
-        </div>
-        <ol class="steps">
-          <li>
-            <strong>Render.</strong> Each character becomes an accessible SVG
-            path.
-          </li>
-          <li>
-            <strong>Vary.</strong> Glyph variants, rotation, scale, and baseline
-            drift keep it from feeling stamped.
-          </li>
-          <li>
-            <strong>Reveal.</strong> Use an observer or trigger the drawing
-            yourself.
-          </li>
-        </ol>
-      </section>
+<header class="hero">
+  <h1 class="giant" aria-label="Make it feel human"><span data-slide="-1" data-hand="make it"></span><span data-slide="1" data-hand="feel"></span><span data-slide="-1" data-hand="human"></span></h1>
+  <div class="note one" aria-hidden="true"><span data-hand="click the title. never the same twice"></span><svg viewBox="0 0 90 60"></svg></div>
+  <div class="note two" aria-hidden="true"><span data-hand="drag me"></span><svg viewBox="0 0 90 60"></svg></div>
+  <p data-hand="Text, shapes and charts that draw themselves by hand, for your landing page."></p>
+</header>
 
-      <section class="closing" aria-labelledby="closing-title">
-        <p class="eyebrow">Ready when you are</p>
-        <h2 class="handwritten-heading" id="closing-title">
-          Put a human mark on the web.
-        </h2>
-        <div class="hero-actions">
-          <a
-            class="button button-primary"
-            href="https://www.npmjs.com/package/glyphed.js"
-            >Install from npm</a
-          >
-          <a
-            class="button button-quiet"
-            href="https://github.com/a-elhaag/glyphed.js/issues"
-            >Report an issue</a
-          >
-          <a
-            class="button button-quiet"
-            href="https://github.com/a-elhaag/glyphed.js"
-            >Star on GitHub</a
-          >
-        </div>
-      </section>
-    </main>
 
-    <footer>
-      <span>glyphed.js</span>
-      <a href="./docs.html">Documentation</a>
-      <a href="https://github.com/a-elhaag/glyphed.js">GitHub</a>
-    </footer>
+<section class="say"><p>Every landing page looks the same. Same font, same boxes, same button. Yours can look like a person made it.</p></section>
 
-    <script type="module" src="./site.js"></script>
-    <script type="module" src="./sketch.js"></script>
-  </body>
+
+<main class="stack">
+  <article class="card ruled" style="--i:0" data-box="#f7f3ea" data-paper="ruled"><div><h2 data-swipe="#8fb3dc" data-hand="Write anything"></h2><p data-hand="Every letter is drawn fresh, so no two look alike."></p></div>
+    <div class="demo"><label class="field" data-box="#f7f3ea"><span data-hand="tap and type"></span><input id="say" value="hello!" maxlength="14" dir="auto" autocomplete="off" aria-label="Type something"></label><div id="typed" dir="auto"></div></div></article>
+  <article class="card graph" style="--i:1" data-box="#f7f3ea" data-paper="graph"><div><h2 data-swipe="#e8988a" data-hand="Real 3D"></h2><p data-hand="Drag it. No 3D engine to load."></p></div>
+    <div class="demo"><div id="solid"></div></div></article>
+  <article class="card taped" style="--i:2" data-box="#f7f3ea"><span class="tape left" data-box="#ecc960"></span><span class="tape right" data-box="#ecc960"></span><div><h2 data-swipe="#a3c293" data-hand="Charts that move"></h2><p data-hand="Bars, lines and pies, drawn while you watch."></p></div>
+    <div class="demo"><div id="chart"></div></div></article>
+  <article class="card blue" style="--i:3" data-box="#f7f3ea" data-paper="graph"><div><h2 data-hand="Show how it works"></h2><p data-hand="Boxes and arrows from a few lines of code."></p></div>
+    <div class="demo"><div id="flow"></div></div></article>
+  <article class="card" style="--i:4" data-box="#f7f3ea"><div><h2 data-swipe="#ecc960" data-hand="Speak their language"></h2><p data-hand="Joined Arabic, Russian, Greek and more."></p></div>
+    <div class="posts"><div class="post" data-box="#e8988a"><div id="arabic" dir="rtl" lang="ar"></div></div><div class="post" data-box="#8fb3dc"><div data-write="Привет"></div></div><div class="post" data-box="#a3c293"><div data-write="Γεια σου"></div></div></div></article>
+  <article class="card sheet" style="--i:5" data-box="#f7f3ea"><div><h2 data-swipe="#e8988a" data-hand="167 icons"></h2><p data-hand="Each one drawn by the same hand. Touch one."></p></div>
+    <div class="demo"><div class="wall" id="wall"></div></div></article>
+</main>
+
+<footer class="end">
+  <h2 data-hand="your turn"></h2>
+  <div id="code" data-box="#f7f3ea"></div>
+  <a class="button" href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f7f3ea"><span data-hand="Read the docs"></span></a>
+  <p data-hand="Source-available under PolyForm Shield."></p>
+</footer>
+
+<script type="module">
+import { write, renderText, sketch, shapes, renderSolid, renderIcon, drawSolid, drawChart, drawDiagram, drawIcon } from "https://cdn.jsdelivr.net/npm/glyphed.js@3.0.0/+esm";
+import { icons } from "https://cdn.jsdelivr.net/npm/glyphed.js@3.0.0/icons/+esm";
+
+const $ = (s) => document.querySelector(s);
+const all = (s) => [...document.querySelectorAll(s)];
+const clamp = (n) => Math.max(0, Math.min(1, n));
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- The pen the whole page is drawn with. Changing it reloads, so everything is drawn again with it.
+const PENS = ["pen", "marker", "pencil", "chalk"];
+const pen = PENS.includes(localStorage.getItem("pen")) ? localStorage.getItem("pen") : "pen";
+document.body.classList.add(pen);
+$("#pen > span:last-child").dataset.hand = pen;
+$("#pen").setAttribute("aria-label", `Pen: ${pen}. Change the pen`);
+$("#pen").onclick = () => { localStorage.setItem("pen", PENS[(PENS.indexOf(pen) + 1) % PENS.length]); location.reload(); };
+
+// ---- Words and boxes, all drawn by the library.
+const words = (text, animate = false) => renderText(text, { animate, copyable: false, icons, strokeWidth: 2.2, pen });
+const draw = (el) => {
+  write(el, el.dataset.hand, { copyable: false, pen, speed: el.closest(".giant") ? 1 : 2.5, strokeWidth: el.closest(".giant, .end h2") ? (pen === "chalk" || pen === "marker" ? 1.9 : 2.8) : el.closest(".card p") ? 2.6 : 2.2 });
+  // Drawn spaces sit at the start of the next word and would indent a wrapped line; use real ones.
+  el.querySelectorAll(".hw-token").forEach((token) => {
+    const first = token.firstElementChild;
+    if (first && !first.querySelector("path")) { first.remove(); token.before(" "); }
+  });
+};
+all("[data-hand]").forEach(draw);
+// Click the title and it is written again, differently.
+$(".giant").onclick = () => all(".giant > span").forEach(draw);
+all(".note > svg").forEach((svg, i) => {
+  const d = i ? "M10 55 C 0 30, 10 15, 30 6 M18 4 L31 5 L27 17" : "M70 4 C 70 34, 40 48, 8 42 M20 33 L7 42 L21 50";
+  svg.innerHTML = `<path d="${sketch(d, Math.random, { roughness: 1.6 })}"/>`;
+});
+// Click blank paper to leave a doodle there.
+const doodles = ["heart", "star", "rocket", "coffee", "sun", "gift"].filter((n) => icons[n]);
+addEventListener("click", (e) => {
+  if (!e.target.isConnected || e.target.closest("a, button, input, label, h1, .card, #object, #code")) return;
+  const spot = document.body.appendChild(document.createElement("div"));
+  spot.className = "doodle";
+  spot.style.left = `${e.pageX}px`; spot.style.top = `${e.pageY}px`;
+  drawIcon(spot, icons[doodles[Math.floor(Math.random() * doodles.length)]], { size: 56, pen });
+  all(".doodle").slice(0, -40).forEach((old) => old.remove());
+});
+$("#code").innerHTML = ["npm install glyphed.js", "", 'import { write } from "glyphed.js";', 'write("#title", "hello, human");'].map((line) => `<div class="hand">${line && words(line)}</div>`).join("");
+
+/** Ruled or squared lines on a sheet. */
+function paper(kind, w, h) {
+  if (!kind) return "";
+  const step = kind === "ruled" ? 46 : 38;
+  let lines = "";
+  for (let y = step * 2; y < h - 10; y += step) lines += `M14 ${y} L${w - 14} ${y} `;
+  if (kind === "graph") for (let x = step; x < w - 10; x += step) lines += `M${x} 14 L${x} ${h - 14} `;
+  const margin = kind === "ruled" ? `<path fill="none" style="stroke:var(--red);stroke-width:1.5;opacity:.6" d="${sketch(`M64 12 L64 ${h - 12}`, Math.random)}"/>` : "";
+  return `<path fill="none" style="stroke:var(--blue);stroke-width:1.2;opacity:.28" d="${sketch(lines, Math.random, { roughness: 0.5 })}"/>${margin}`;
+}
+
+/** A pencil box behind an element: paper, coloured-pencil scribble, then an outline gone over twice. */
+let boxes = 0;
+function frame(el) {
+  const { offsetWidth: w, offsetHeight: h } = el;
+  const round = Math.min(26, h / 2);
+  const outline = () => sketch(shapes.rect(3, 3, w - 6, h - 6, round), Math.random, { roughness: el.matches(".card") ? 3 : 1.7 });
+  if (el.dataset.swipe) {
+    let zig = `M4 ${h * 0.55}`;
+    for (let x = 4; x < w - 4; x += 13) zig += ` L${x + 9} ${h * 0.35} L${x + 13} ${h * 0.75}`;
+    el.querySelector(":scope > .frame")?.remove();
+    el.insertAdjacentHTML("afterbegin", `<svg class="frame" aria-hidden="true" viewBox="0 0 ${w} ${h}"><path fill="none" style="stroke:${el.dataset.swipe};stroke-width:9;opacity:.75" d="${sketch(zig, Math.random, { roughness: 2.5 })}"/></svg>`);
+    return;
+  }
+  const color = el.dataset.box, id = `box-${++boxes}`;
+  let scribble = "";
+  if (color !== "#f7f3ea") {
+    const gap = Math.max(5, Math.min(9, h / 12));
+    let lines = "";
+    for (let x = -h; x < w; x += gap * (0.7 + Math.random() * 0.6)) lines += `M${x} ${h} L${x + h * 0.75} 0 `;
+    scribble = `<clipPath id="${id}"><path d="${outline()}"/></clipPath><path clip-path="url(#${id})" style="stroke:${color};stroke-width:${gap * 0.72};fill:none;opacity:.55" d="${sketch(lines, Math.random, { roughness: 2.4 })}"/>`;
+  }
+  el.querySelector(":scope > .frame")?.remove();
+  el.insertAdjacentHTML("afterbegin", `<svg class="frame" aria-hidden="true" viewBox="0 0 ${w} ${h}"><path style="fill:var(--paper);stroke:none" d="${outline()}"/>${scribble}${paper(el.dataset.paper, w, h)}<path fill="none" d="${outline()}"/><path fill="none" style="stroke-width:1.2" d="${outline()}"/></svg>`);
+}
+const sizes = new ResizeObserver((entries) => entries.forEach((e) => frame(e.target)));
+all("[data-box], [data-swipe]").forEach((el) => sizes.observe(el, { box: "border-box" }));
+
+
+// ---- The sentence lights up word by word.
+const say = $(".say p");
+const sentence = say.textContent.split(" ");
+say.setAttribute("aria-label", say.textContent);
+say.innerHTML = sentence.map((w, i) => `<i class="hand ${i > sentence.length - 8 ? "key" : ""}">${words(w)}</i>`).join(" ");
+
+// ---- Cards. Each has a button that redraws its demo in the next of the library's styles.
+const chalky = pen === "chalk";
+const PEN_LOOKS = [pen, ...PENS.filter((p) => p !== pen)];
+const tones = chalky ? ["#a6caf2", "#f4a595", "#b7dba6", "#f2d27a"] : ["#3f66a8", "#b4493a", "#4f7d45", "#a8760a"];
+let wait, typedPen = pen;
+const type = () => { $("#typed").classList.add("hand"); return write("#typed", $("#say").value || "...", { icons, copyable: false, pen: typedPen }); };
+let stopType = () => {};
+const retype = () => { stopType(); stopType = type(); };
+$("#say").oninput = () => { clearTimeout(wait); wait = setTimeout(retype, 300); };
+
+const demos = [
+  { looks: PEN_LOOKS, draw: (look) => { typedPen = look; retype(); } },
+  { looks: ["hatch", "cross", "solid", "sharp", "round"], draw: (look) => drawSolid("#solid", { pen, shape: "cube", size: Math.min(560, innerWidth - 100, innerHeight - 200), corners: look === "sharp" || look === "round" ? look : "squircle", faceColor: "#e8988a", shade: look === "cross" || look === "solid" ? look : "hatch", shadow: true, spin: still ? 0 : 20, title: "Cube you can turn" }) },
+  { looks: ["hatch", "cross", "solid", "pie", "line"], draw: (look) => drawChart("#chart", { pen, speed: 2, type: look === "pie" || look === "line" ? look : "bar", width: 640, height: 320, fill: look === "cross" || look === "solid" ? look : "hatch", color: tones[0], data: [["Mon", 9], ["Tue", 16], ["Wed", 12], ["Thu", 24], ["Fri", 31]].map(([label, value], i) => ({ label, value, color: tones[i % 4] })) }) },
+  { looks: ["plain", "hatch", "cross", "marker"], draw: (look) => drawDiagram("#flow", { pen: look === "marker" ? "marker" : pen, shade: look === "hatch" || look === "cross" ? look : undefined, speed: 2, direction: innerWidth > 760 ? "right" : "down", nodes: [{ id: "a", label: "Visit" }, { id: "b", label: "Smile", shape: "ellipse" }, { id: "c", label: "Stay?", shape: "diamond" }, { id: "d", label: "Buy" }], edges: [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d", label: "yes" }] }) },
+  { looks: PEN_LOOKS, draw: (look) => { const stops = [["#arabic", "أهلا وسهلا"], ...all("[data-write]").map((el) => [el, el.dataset.write])].map(([el, text]) => write(el, text, { copyable: false, pen: look })); all("#arabic, [data-write]").forEach((el) => el.classList.add("hand")); return () => stops.forEach((stop) => stop()); } },
+  { looks: PEN_LOOKS, draw: (look) => { $("#wall").innerHTML = Object.entries(icons).slice(0, 60).map(([name, i]) => `<span title="${name}">${renderIcon(i, { size: 44, animate: false, pen: look })}</span>`).join(""); } },
+];
+all(".card").forEach((card, i) => {
+  const { looks, draw: show } = demos[i];
+  const button = card.appendChild(document.createElement("button"));
+  button.type = "button";
+  button.className = "look hand";
+  button.dataset.box = "#f7f3ea";
+  button.title = "Change the style";
+  let at = 0, stop = () => {};
+  const apply = () => {
+    stop();
+    stop = show(looks[at]) ?? (() => {});
+    button.setAttribute("aria-label", `Style: ${looks[at]}. Change the style`);
+    button.querySelector(":scope > .label")?.remove();
+    button.insertAdjacentHTML("beforeend", `<span class="label">${words(`style: ${looks[at]}`)}</span>`);
+  };
+  button.onclick = () => { at = (at + 1) % looks.length; apply(); };
+  apply();
+  sizes.observe(button, { box: "border-box" });
+});
+
+// ---- The floating shape: where it is and what it is, at points along the page.
+const top = (el) => el.getBoundingClientRect().top + scrollY;
+function path() {
+  const wide = innerWidth > 760, vh = innerHeight;
+  return [
+    { at: 0, x: wide ? 0.76 : 0.72, y: wide ? 0.52 : 0.89, s: wide ? 0.95 : 0.42, shape: "cube", color: "#ecc960" },
+    { at: top($(".say")) - vh * 0.3, x: wide ? 0.84 : 0.75, y: wide ? 0.5 : 0.82, s: wide ? 0.75 : 0.6, shape: "cylinder", color: "#8fb3dc" },
+    { at: top($(".say")) + vh * 0.9, x: wide ? 0.84 : 0.25, y: wide ? 0.55 : 0.84, s: wide ? 0.72 : 0.55, shape: "pyramid", color: "#e8988a" },
+    { at: top($(".stack")), x: 1.25, y: 0.3, s: 0.6, shape: "cube", color: "#ecc960" },
+    { at: top($(".end")) - vh * 0.4, x: -0.25, y: 0.3, s: 0.6, shape: "cube", color: "#ecc960" },
+    { at: top($(".end")) + vh * 0.2, x: 0.5, y: 0.12, s: 0.45, shape: "cube", color: "#a3c293" },
+  ];
+}
+let points = path(), drag = 0, last = "";
+function object(time) {
+  const y = scrollY;
+  const i = Math.max(0, points.findLastIndex((p) => p.at <= y));
+  const a = points[i], b = points[i + 1] ?? a;
+  let t = b === a ? 0 : clamp((y - a.at) / (b.at - a.at));
+  t = t * t * (3 - 2 * t);
+  const mix = (k) => a[k] + (b[k] - a[k]) * t;
+  const near = t < 0.5 ? a : b;
+  const el = $("#object");
+  el.style.transform = `translate(${mix("x") * innerWidth}px, ${mix("y") * innerHeight}px) scale(${mix("s")})`;
+  // Off screen, nothing to redraw.
+  if (mix("x") > 1.2 || mix("x") < -0.2) return;
+  const turn = Math.round(35 + y * 0.18 + drag + (still ? 0 : time / 60));
+  const tilt = Math.round(24 + Math.sin(y / 500) * 14);
+  const key = `${near.shape} ${near.color} ${turn} ${tilt}`;
+  if (key === last) return;
+  last = key;
+  // One seed, so the lines hold still while the shape turns.
+  el.innerHTML = renderSolid({ pen, shape: near.shape, size: 420, turn, tilt, corners: "squircle", faceColor: near.color, shade: "hatch", strokeWidth: 3, seed: 11, animate: false });
+}
+let held;
+$("#object").onpointerdown = (e) => { held = e.clientX; $("#object").setPointerCapture(e.pointerId); };
+$("#object").onpointerup = $("#object").onpointercancel = () => (held = undefined);
+$("#object").onpointermove = (e) => { if (held === undefined) return; drag += (e.clientX - held) * 0.6; held = e.clientX; };
+
+// ---- Everything that follows the scroll.
+function scroll() {
+  const y = scrollY, vh = innerHeight;
+  if (!still) all("[data-slide]").forEach((el) => (el.style.transform = `translateX(${el.dataset.slide * y * 0.12}px)`));
+  const box = $(".say").getBoundingClientRect();
+  const read = clamp((vh * 0.6 - box.top) / (box.height - vh * 0.9));
+  all(".say i").forEach((word, i, words) => word.classList.toggle("lit", i < read * words.length));
+  // A card shrinks back as the next one slides over it.
+  const cards = all(".card");
+  cards.forEach((card, i) => {
+    const next = cards[i + 1];
+    const covered = next ? clamp(1 - (next.getBoundingClientRect().top - card.getBoundingClientRect().top) / card.offsetHeight) : 0;
+    card.style.transform = still ? "" : `scale(${1 - covered * 0.07})`;
+    card.style.filter = `brightness(${1 - covered * 0.25})`;
+  });
+}
+let queued;
+addEventListener("scroll", () => (queued ||= requestAnimationFrame(() => { queued = 0; scroll(); })), { passive: true });
+addEventListener("resize", () => { points = path(); scroll(); });
+document.fonts.ready.then(() => { points = path(); scroll(); });
+scroll();
+(function loop(time) { object(still ? 0 : time); requestAnimationFrame(loop); })(0);
+</script>
+</body>
 </html>

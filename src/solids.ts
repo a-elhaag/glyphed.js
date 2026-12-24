@@ -10,7 +10,7 @@ import { DRAW_CLASS, applyPen, escapeAttr, fmt, strokePath, type Pen } from "./e
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
 
-export type SolidShape = "cube" | "box" | "sphere" | "cylinder" | "cone" | "pyramid";
+export type SolidShape = "cube" | "cuboid" | "sphere" | "cylinder" | "cone" | "pyramid";
 
 export type Vec = [number, number, number];
 
@@ -21,7 +21,7 @@ interface Mesh {
 }
 
 export interface ViewOptions {
-  /** Corners of cubes, boxes and 3D bars. "squircle" is the smooth, app-icon kind. Default "sharp". */
+  /** Corners of every solid but the sphere, and of 3D bars. "squircle" is the smooth, app-icon kind. Default "sharp". */
   corners?: "sharp" | "round" | "squircle";
   /** How big those corners are, from 0 to 1 (default 0.5). */
   cornerRadius?: number;
@@ -66,7 +66,7 @@ export interface ViewOptions {
 
 export interface SolidOptions extends ViewOptions {
   shape: SolidShape;
-  /** Stretch: 1 is the regular shape. Ignored by "cube" and "sphere", which keep their proportions (use `size`); use "box" to stretch. */
+  /** Stretch: 1 is the regular shape. Ignored by "cube" and "sphere", which keep their proportions (use `size`); use "cuboid" to stretch (its width starts at 1.6). */
   dimensions?: { width?: number; height?: number; depth?: number };
 }
 
@@ -107,7 +107,7 @@ function extrude(sides: number, top: number, smooth: boolean, spin = 0): Mesh {
 }
 
 function mesh(shape: Exclude<SolidShape, "sphere">): Mesh {
-  if (shape === "cube" || shape === "box") return box(-1, -1, -1, 2, 2, 2);
+  if (shape === "cube" || shape === "cuboid") return box(-1, -1, -1, 2, 2, 2);
   if (shape === "cylinder") return extrude(SIDES, 1, true);
   if (shape === "cone") return extrude(SIDES, 0, true);
   return extrude(4, 0, false, Math.PI / 4);
@@ -445,20 +445,109 @@ function rounded(low: Vec, sides: Vec, options: ViewOptions) {
   return { points, faces };
 }
 
-function roundedMarkup(shape: ReturnType<typeof rounded>, turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, ink?: string): string {
+interface Soft {
+  points: Vec[];
+  /** `line` is false for the facets of a curved side, which are shaded but not outlined. */
+  faces: { normal: Vec; path: (to: (p: Vec) => Point) => string; line?: boolean }[];
+}
+
+/**
+ * A cylinder, cone or pyramid with its corners worn down: a smaller copy inside, grown back by a ball.
+ * `half` is the shape's half width, height and depth.
+ */
+function roundedMesh(m: Mesh, [w, h, d]: Vec, shape: "cylinder" | "cone" | "pyramid", options: ViewOptions): Soft {
+  const [share, handle, power, inset] = CORNERS[options.corners as keyof typeof CORNERS];
+  const radius = Number.isFinite(options.cornerRadius) ? Math.min(1, Math.max(0, options.cornerRadius!)) : 0.5;
+  /** The outward unit normal of a face (Newell's method). */
+  const normalOf = (points: Vec[], at: number[]): Vec => {
+    const n: Vec = [0, 0, 0];
+    at.forEach((index, i) => {
+      const [a, b] = [points[index], points[at[(i + 1) % at.length]]];
+      for (let k = 0; k < 3; k++) {
+        const [u, v] = [(k + 1) % 3, (k + 2) % 3];
+        n[k] += (a[u] - b[u]) * (a[v] + b[v]);
+      }
+    });
+    return normalize(n);
+  };
+
+  // How far inside the shape a ball of radius r rolls: straight in for a cylinder, toward the incentre otherwise.
+  let r: number;
+  let core: Vec[];
+  if (shape === "cylinder") {
+    r = Math.min(w, h, d) * radius * share;
+    core = m.points.map(([x, y, z]): Vec => [x * (1 - r / w), y * (1 - r / h), z * (1 - r / d)]);
+  } else {
+    const flattest = Math.min(...m.faces.map((f) => normalOf(m.points, f.at)[1]).filter((y) => y > 0));
+    const inner = Math.min(w, d, (2 * h * flattest) / (1 + flattest));
+    // Pointed shapes stop looking like themselves sooner than a box, so their corners are smaller.
+    r = inner * radius * share * 0.55;
+    const middle: Vec = [0, -h + inner, 0];
+    core = m.points.map((p) => p.map((n, i) => middle[i] + (n - middle[i]) * (1 - r / inner)) as Vec);
+  }
+
+  // ponytail: every core point times every ball point (up to 30k) per redraw; thin these if spinning stutters.
+  const ball: Vec[] = [];
+  for (let i = -6; i <= 6; i++) {
+    for (let j = 0; j < 36; j++) {
+      const [a, b] = [(j / 36) * Math.PI * 2, (i / 12) * Math.PI];
+      const unit = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)];
+      const length = unit.reduce((sum, n) => sum + Math.abs(n) ** power, 0) ** (1 / power);
+      ball.push(unit.map((n) => (n / length) * r) as Vec);
+    }
+  }
+  const points = core.flatMap((p) => ball.map((q) => p.map((n, i) => n + q[i]) as Vec));
+
+  const curved = m.faces.filter((f) => f.smooth).map((f) => ({ at: f.at, normal: normalOf(m.points, f.at) }));
+  const cornerNormal = (index: number): Vec => {
+    const around = curved.filter((f) => f.at.includes(index));
+    return normalize([0, 1, 2].map((k) => around.reduce((sum, f) => sum + f.normal[k], 0)) as Vec);
+  };
+
+  const faces = m.faces.map(({ at, smooth }) => {
+    const normal = normalOf(m.points, at);
+    const corners = at.map((i) => core[i]);
+    const centre = [0, 1, 2].map((k) => corners.reduce((sum, p) => sum + p[k], 0) / corners.length) as Vec;
+    // The flat part, spread a little into the curve so it reads as a face and not as a hole.
+    const flat = corners.map((p, corner) => {
+      const out = smooth ? cornerNormal(at[corner]) : normal;
+      const away = Math.hypot(...p.map((n, i) => n - centre[i])) || 1;
+      const spread = smooth ? 1 : 1 + (r * (1 - inset)) / away;
+      return p.map((n, i) => centre[i] + (n - centre[i]) * spread + out[i] * r) as Vec;
+    });
+    const path = (to: (p: Vec) => Point) => {
+      const screen = flat.map(to);
+      // A ring or a curved side is smooth already; only real corners get eased.
+      if (smooth || screen.length > 4) return poly(screen, true);
+      const toward = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const text = (p: Point) => p.map(fmt).join(" ");
+      const bends = screen.map((corner, i) => {
+        const [before, after] = [screen[(i + screen.length - 1) % screen.length], screen[(i + 1) % screen.length]];
+        const ease = (other: Point) => Math.min(0.4, radius * share * 0.45) * (other ? 1 : 0);
+        const [from, until] = [toward(corner, before, ease(before)), toward(corner, after, ease(after))];
+        return { from, until, curve: `C${text(toward(from, corner, handle))} ${text(toward(until, corner, handle))} ${text(until)}` };
+      });
+      return `M${text(bends[0].until)} ${[...bends.slice(1), bends[0]].map((b) => `L${text(b.from)} ${b.curve}`).join(" ")} Z`;
+    };
+    return { normal, path, line: !smooth };
+  });
+  return { points, faces };
+}
+
+function roundedMarkup(shape: Soft, turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, ink?: string): string {
   const screen = (p: Vec) => to(rotate(p, turn, tilt));
   const outline = hull(shape.points.map(screen));
   const front = shape.faces.filter((f) => rotate(f.normal, turn, tilt)[2] > 0.02);
   const box = bounds(outline);
-  const shading = front.map((f) => {
+  const tones = front.map((f) => {
     const lit = Math.max(0, rotate(f.normal, turn, tilt).reduce((sum, n, i) => sum + n * stroke.light[i], 0));
-    const level = lit > 0.7 ? 0 : lit > 0.45 ? 1 : lit > 0.15 ? 2 : 3;
-    return level ? stroke.fill(f.path(screen), box, level, ink) : "";
+    return lit > 0.7 ? 0 : lit > 0.45 ? 1 : lit > 0.15 ? 2 : 3;
   });
+  const shading = [1, 2, 3].map((level) => stroke.fill(front.filter((_, i) => tones[i] === level).map((f) => f.path(screen)).join(" "), box, level, ink));
   return (
     `<path d="${poly(outline, true)}" fill="${stroke.face}" stroke="none" />${shading.join("")}` +
     stroke(poly(outline, true), ink, 0.2) +
-    front.map((f) => stroke(f.path(screen), ink, 0.5)).join("")
+    front.filter((f) => f.line !== false).map((f) => stroke(f.path(screen), ink, 0.5)).join("")
   );
 }
 
@@ -468,7 +557,8 @@ const isRounded = (options: ViewOptions) => options.corners === "round" || optio
 export function renderSolid(options: SolidOptions): string {
   const { shape, size = 200, tilt = 25, turn = 35, seed = newSeed() } = options;
   const stretch = (n: number | undefined) => (Number.isFinite(n) && n! > 0 ? n! : 1);
-  const w = stretch(options.dimensions?.width);
+  // A cuboid left alone should not look like a cube.
+  const w = stretch(options.dimensions?.width ?? (shape === "cuboid" ? 1.6 : 1));
   const even = shape === "cube" || shape === "sphere";
   const [h, d] = even ? [w, w] : [stretch(options.dimensions?.height), stretch(options.dimensions?.depth)];
   // Room for the farthest corner at any angle, so nothing clips while turning.
@@ -477,7 +567,12 @@ export function renderSolid(options: SolidOptions): string {
   const stroke = hand(options, seed);
   const plain = shape === "sphere" ? ball() : mesh(shape);
   const solid: Mesh = { ...plain, points: plain.points.map(([x, y, z]): Vec => [x * w, y * h, z * d]) };
-  const soft = isRounded(options) && (shape === "cube" || shape === "box") ? rounded([-w, -h, -d], [w * 2, h * 2, d * 2], options) : undefined;
+  const soft =
+    !isRounded(options) || shape === "sphere"
+      ? undefined
+      : shape === "cube" || shape === "cuboid"
+        ? rounded([-w, -h, -d], [w * 2, h * 2, d * 2], options)
+        : roundedMesh(solid, [w, h, d], shape, options);
   const points = soft?.points ?? solid.points;
   const floor = Math.min(...points.map((p) => p[1]));
   const shadow = shadowMarkup(points, floor, turn, tilt, to, stroke, options);

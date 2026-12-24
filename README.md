@@ -504,6 +504,26 @@ write("#title", "Today's lesson", { pen });
 drawChart("#marks", { type: "bar", pen, data: [{ label: "Mon", value: 9, color: colors[0] }] });
 ```
 
+## Body fonts
+
+For long text, use a handwriting font instead of drawn letters: `"Patrick Hand"` (neat print, the default), `"Kalam"` or `"Caveat"`. The font is loaded from Google Fonts when you first call it.
+
+```js
+import { applyFont } from "glyphed.js";
+
+applyFont("article", "Patrick Hand");
+```
+
+In React, `<GlyphedBody font="Kalam">…</GlyphedBody>` (from `glyphed.js/react`) does the same and undoes it on unmount. Each theme suggests one as `themes[name].font`; `applyTheme` does not load it.
+
+| Font | Latin, Latin extended | Cyrillic | Greek | Arabic | Also |
+| ---- | --------------------- | -------- | ----- | ------ | ---- |
+| Patrick Hand | yes | no | no | no | Vietnamese |
+| Kalam | yes | no | no | no | Devanagari |
+| Caveat | yes | yes | no | no | |
+
+Characters a font lacks are shown in the element's own font.
+
 ## License
 
 [PolyForm Shield 1.0.0](LICENSE). Source-available, not open source. You may use glyphed.js for any purpose, including commercial websites and apps, except to provide a product that competes with glyphed.js or with a product its author provides using it.

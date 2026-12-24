@@ -16,6 +16,7 @@ import { drawIcon, type DrawIconOptions } from "./icon.js";
 import { drawChart, type DrawChartOptions } from "./chart.js";
 import { drawDiagram, type DrawDiagramOptions } from "./diagram.js";
 import { annotate, type AnnotateOptions } from "./annotate.js";
+import { applyFont, type BodyFont } from "./fonts.js";
 import type { Icon } from "./icons/types.js";
 
 export interface WrapperProps {
@@ -30,6 +31,8 @@ export type GlyphedIconProps = WrapperProps & DrawIconOptions & { icon: Icon };
 export type GlyphedChartProps = WrapperProps & DrawChartOptions;
 export type GlyphedDiagramProps = WrapperProps & DrawDiagramOptions;
 export type GlyphedAnnotationProps = WrapperProps & AnnotateOptions & { children?: ReactNode };
+
+export type GlyphedBodyProps = WrapperProps & { font?: BodyFont; children?: ReactNode };
 
 // React 18 warns about useLayoutEffect during server rendering.
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -122,5 +125,12 @@ export function GlyphedAnnotation({ children, as = "span", className, style, ...
     const el = ref.current!;
     setContent(`${el.offsetWidth}x${el.offsetHeight}:${el.textContent}`);
   });
+  return createElement(as, { ref, className, style }, children);
+}
+
+/** `children` as ordinary text in a handwriting body font (see `applyFont`). The server renders them in the page's font. */
+export function GlyphedBody({ font, children, as = "div", className, style }: GlyphedBodyProps): ReactElement {
+  const ref = useRef<HTMLElement>(null);
+  useClientLayoutEffect(() => applyFont(ref.current!, font), [font, as]);
   return createElement(as, { ref, className, style }, children);
 }

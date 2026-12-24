@@ -12,7 +12,7 @@ import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
 
 export type SolidShape = "cube" | "sphere" | "cylinder" | "cone" | "pyramid";
 
-type Vec = [number, number, number];
+export type Vec = [number, number, number];
 
 interface Mesh {
   points: Vec[];
@@ -21,6 +21,19 @@ interface Mesh {
 }
 
 export interface ViewOptions {
+  /**
+   * Where the light comes from, as seen by the viewer: [right, up, towards you]. Default upper left, a little in front.
+   * Affects `shade` and `shadow`.
+   */
+  light?: Vec;
+  /** Cast a shadow on the ground (default false). Uses the `shade` style, or hatching. */
+  shadow?: boolean;
+  /** How dark the cast shadow is, from 0 (invisible) to 1 (black). Default 0.3. */
+  shadowDarkness?: number;
+  /** How soft the shadow's edge is, from 0 (hard, default) to 1 (very soft). */
+  shadowSoftness?: number;
+  /** Default: the drawing's ink color. */
+  shadowColor?: string;
   /** Shade it in: "hatch", "cross" or "solid". Default none. */
   shade?: Shade;
   /** Width and height in px (default 200 for a solid; a chart uses `width` and `height`). */
@@ -50,6 +63,7 @@ export interface BarChart3DOptions extends ViewOptions {
 }
 
 const INK = "var(--hw-color, #000)";
+const LIGHT: Vec = [-0.5, 0.6, 0.62];
 const PAPER = "var(--hw-paper, #fff)";
 const SIDES = 32;
 
@@ -156,46 +170,112 @@ function hand(options: ViewOptions, seed: number) {
     delay += 120;
     return markup;
   };
-  /** `dark` shading is drawn denser. */
-  const fill = (shape: string, box: [number, number, number, number], dark: boolean, ink = color, evenodd = false) => {
-    if (!options.shade) return "";
-    const rng = seeded(seed + ++count * 7919);
-    const markup = shade(shape, box, options.shade, { rng, color: ink, animate, delay, roughness, pen, gap: dark ? 3.5 : 6.5, opacity: options.shade === "solid" && dark ? 0.42 : undefined }, evenodd);
-    delay += 120;
-    return markup;
+  let slot = 0;
+  /**
+   * Shades `shape` at darkness `level` (1 light to 3 darkest). Every call takes a slot, even with nothing to
+   * shade, so each patch keeps its own lines while the light moves and only its outline changes.
+   */
+  const fill = (shape: string, box: [number, number, number, number], level: number, ink = color, style = options.shade, evenodd = false, strength?: number) => {
+    const rng = seeded(seed + ++slot * 104729);
+    if (!style || !shape) return "";
+    const [gap, opacity] = [[8, 0.14], [5, 0.28], [3.2, 0.45]][level - 1];
+    return shade(shape, box, style, { rng, color: ink, animate, delay, roughness, pen, gap, opacity: strength ?? (style === "solid" ? opacity : undefined) }, evenodd);
   };
-  return Object.assign(draw, { fill });
+  return Object.assign(draw, { fill, light: normalize(options.light ?? LIGHT) });
+}
+
+function normalize(v: Vec): Vec {
+  const length = Math.hypot(...v);
+  return length ? (v.map((n) => n / length) as Vec) : LIGHT;
 }
 
 type Hand = ReturnType<typeof hand>;
 
-/** Light comes from the upper left, a little in front. */
-const LIGHT: Vec = [-0.5, 0.6, 0.62];
-
-/** How lit a face is, from -1 to 1: its outward normal against the light. */
-function light(points: Vec[], at: number[]): number {
+/** Lambert's cosine law: how directly a face's outward normal points at the light, 0 (away) to 1 (head on). */
+export function brightness(points: Vec[], at: number[], light: Vec): number {
   const [a, b, c] = [points[at[0]], points[at[1]], points[at[2]]];
   const [u, v] = [b.map((n, i) => n - a[i]), c.map((n, i) => n - a[i])];
   const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  return normal.reduce((sum, n, i) => sum + n * LIGHT[i], 0) / (Math.hypot(...normal) || 1);
+  return Math.max(0, normal.reduce((sum, n, i) => sum + n * light[i], 0) / (Math.hypot(...normal) || 1));
 }
 
-/** Shades the faces turned from the light, grouped by tone so a curved side reads as one patch. */
+function bounds(points: Point[]): [number, number, number, number] {
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return [x, y, Math.max(...xs) - x, Math.max(...ys) - y];
+}
+
+/** Shades the faces by how little light they get, grouped by tone so a curved side reads as one patch. */
 function toneMarkup(points: Vec[], screen: Point[], faces: Mesh["faces"], stroke: Hand, ink?: string): string {
-  const tone = (f: Mesh["faces"][number]) => {
-    const lit = light(points, f.at);
-    return lit > 0.7 ? 0 : lit > 0.2 ? 1 : 2;
-  };
-  return [1, 2]
+  // The box of the whole shape, not of the patch, so hatch lines don't slide as the light moves.
+  const box = bounds(faces.flatMap((f) => f.at.map((i) => screen[i])));
+  const tones = faces.map((f) => {
+    const lit = brightness(points, f.at, stroke.light);
+    return lit > 0.7 ? 0 : lit > 0.45 ? 1 : lit > 0.15 ? 2 : 3;
+  });
+  return [1, 2, 3]
     .map((level) => {
-      const patch = faces.filter((f) => tone(f) === level).map((f) => f.at.map((i) => screen[i]));
-      if (!patch.length) return "";
-      const all = patch.flat();
-      const [xs, ys] = [all.map((p) => p[0]), all.map((p) => p[1])];
-      const [x, y] = [Math.min(...xs), Math.min(...ys)];
-      return stroke.fill(patch.map((p) => poly(p, true)).join(" "), [x, y, Math.max(...xs) - x, Math.max(...ys) - y], level === 2, ink);
+      const patch = faces.filter((_, i) => tones[i] === level).map((f) => poly(f.at.map((i) => screen[i]), true));
+      return stroke.fill(patch.join(" "), box, level, ink);
     })
     .join("");
+}
+
+/** Convex hull (monotone chain). */
+function hull(points: Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list: Point[]) => {
+    const out: Point[] = [];
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = [out[out.length - 2], out[out.length - 1]];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+/**
+ * Where the light throws `points` onto the ground at height `floor`: each point slides away from the light
+ * until it lands. A convex solid's shadow is the hull of those landing spots.
+ */
+export function castShadow(points: Vec[], light: Vec, turn: number, tilt: number, floor: number): Vec[] {
+  // The light is given as the viewer sees it; the ground is level before the tilt, so undo the tilt first.
+  const [x, y, z] = rotate(light, 0, -tilt);
+  // No light from above, no shadow on the ground.
+  if (y <= 0) return [];
+  // A light near the horizon would throw an endless shadow.
+  const up = Math.max(y, 0.35);
+  return points.map((p) => {
+    const [px, py, pz] = rotate(p, turn, 0);
+    const t = (py - floor) / up;
+    return rotate([px - x * t, floor, pz - z * t], 0, tilt);
+  });
+}
+
+/** The ground is only visible from above. */
+function shadowMarkup(points: Vec[], floor: number, turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, options: ViewOptions): string {
+  if (!options.shadow) return "";
+  const spots = tilt > 0 ? hull(castShadow(points, stroke.light, turn, tilt, floor).map(to)) : [];
+  const shape = spots.length > 2 ? poly(spots, true) : "";
+  const unit = (n: number | undefined, fallback: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n!)) : fallback);
+  const style = options.shade ?? "hatch";
+  const darkness = unit(options.shadowDarkness, 0.3);
+  // Lines leave paper showing between them, so they need more ink than a solid patch to look as dark.
+  const strength = style === "solid" ? darkness : Math.min(1, darkness * 2.5);
+  const markup = stroke.fill(shape, shape ? bounds(spots) : [0, 0, 0, 0], 2, options.shadowColor, style, false, strength);
+  const blur = unit(options.shadowSoftness, 0) * 8;
+  if (!markup || !blur) return markup;
+  // Named by its blur alone: two drawings sharing a name get the same filter, which is harmless.
+  const id = `hw-soft-${Math.round(blur * 100)}`;
+  return (
+    `<filter id="${id}" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width="5000" height="5000"><feGaussianBlur stdDeviation="${fmt(blur)}" /></filter>` +
+    `<g filter="url(#${id})">${markup}</g>`
+  );
 }
 
 /** Paper-colored faces hide what is behind; the edges go on top. */
@@ -208,8 +288,48 @@ function solidMarkup(m: Mesh, turn: number, tilt: number, to: (p: Vec) => Point,
   return fills.join("") + toneMarkup(turned, screen, front, stroke, ink) + lines.join("");
 }
 
+/** A ball of little flat faces, whose corners throw the sphere's shadow. */
+function ball(rows = 9, columns = 18): Mesh {
+  const points: Vec[] = [];
+  for (let r = 0; r <= rows; r++) {
+    const lat = (r / rows - 0.5) * Math.PI;
+    for (let c = 0; c < columns; c++) {
+      const lon = (c / columns) * Math.PI * 2;
+      points.push([Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon)]);
+    }
+  }
+  const faces: Mesh["faces"] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < columns; c++) {
+      const [a, b] = [r * columns + c, r * columns + ((c + 1) % columns)];
+      // The rows at the poles are triangles.
+      faces.push({ at: r === 0 ? [a, b + columns, a + columns] : r === rows - 1 ? [a, b, a + columns] : [a, b, b + columns, a + columns] });
+    }
+  }
+  return { points, faces };
+}
+
+/**
+ * Outline of the part of a unit sphere brighter than `t`, as the viewer sees it: the circle of points where the
+ * light meets the surface at that brightness, with its far side pulled round onto the sphere's edge.
+ */
+function litCap(light: Vec, t: number): Vec[] {
+  const [x, y, z] = light;
+  const flat = Math.hypot(x, y);
+  // Two directions square to the light and to each other.
+  const u: Vec = flat > 1e-6 ? [-y / flat, x / flat, 0] : [1, 0, 0];
+  const v: Vec = [y * u[2] - z * u[1], z * u[0] - x * u[2], x * u[1] - y * u[0]];
+  const r = Math.sqrt(1 - t * t);
+  const ring = Array.from({ length: 64 }, (_, i): Vec => {
+    const a = (i / 64) * Math.PI * 2;
+    return light.map((n, k) => n * t + (u[k] * Math.cos(a) + v[k] * Math.sin(a)) * r) as Vec;
+  });
+  if (ring.every((p) => p[2] < 0)) return [];
+  return ring.map(([px, py, pz]) => (pz >= 0 ? [px, py, pz] : [px / (Math.hypot(px, py) || 1), py / (Math.hypot(px, py) || 1), 0]));
+}
+
 /** A sphere's outline is a circle from every side; two great circles show it turning. */
-function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, seed: number): string {
+function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, shaded: boolean): string {
   const [cx, cy] = to([0, 0, 0]);
   const radius = to([1, 0, 0])[0] - cx;
   const guides: Vec[][] = [(a: number): Vec => [Math.cos(a), 0, Math.sin(a)], (a: number): Vec => [0, Math.sin(a), Math.cos(a)]].map((at) =>
@@ -222,17 +342,22 @@ function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke:
     const run = [...ring.slice(from), ...ring.slice(0, from)].filter((p) => p[2] > 0);
     return run.length > 1 ? stroke(poly(run.map(to))) : "";
   });
-  // The shadow is a crescent along the lower right: the ball minus the same circle pushed towards the light.
-  const box: [number, number, number, number] = [cx - radius, cy - radius, radius * 2, radius * 2];
-  const crescent = (shift: number) => `${circle(cx, cy, radius)} ${circle(cx - radius * shift, cy - radius * shift, radius)}`;
-  const inside = (markup: string) => {
-    // Even-odd also keeps the sliver of the pushed circle outside the ball, so clip to the ball as well.
-    if (!markup) return "";
-    const id = `hw-ball-${seed.toString(36)}`;
-    return `<clipPath id="${id}"><circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" /></clipPath><g clip-path="url(#${id})">${markup}</g>`;
-  };
-  const shadow = inside(stroke.fill(crescent(0.45), box, false, undefined, true) + stroke.fill(crescent(0.18), box, true, undefined, true));
-  return `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" fill="${PAPER}" />${shadow}${stroke(circle(cx, cy, radius))}${front.join("")}`;
+  // The ball looks the same however it turns, so its lighting depends only on the light.
+  let shading = "";
+  if (shaded) {
+    const box: [number, number, number, number] = [cx - radius, cy - radius, radius * 2, radius * 2];
+    // Each tone is the band between two lines of equal brightness; the darkest runs out to the outline.
+    const caps = [0.7, 0.45, 0.15].map((t) => litCap(stroke.light, t).map(to));
+    const outline = circle(cx, cy, radius);
+    const path = (cap: Point[]) => (cap.length ? poly(cap, true) : "");
+    shading = [1, 2, 3]
+      .map((level) => {
+        const outer = level === 3 ? outline : path(caps[level]);
+        return stroke.fill(outer && `${outer} ${path(caps[level - 1])}`, box, level, undefined, undefined, true);
+      })
+      .join("");
+  }
+  return `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" fill="${PAPER}" />${shading}${stroke(circle(cx, cy, radius))}${front.join("")}`;
 }
 
 function frame(w: number, h: number, title: string, body: string, pen?: Pen): string {
@@ -251,7 +376,10 @@ export function renderSolid(options: SolidOptions): string {
   const scale = size / 2 / 1.8;
   const to = ([x, y]: Vec): Point => [size / 2 + x * scale, size / 2 - y * scale];
   const stroke = hand(options, seed);
-  const body = shape === "sphere" ? sphereMarkup(turn, tilt, to, stroke, seed) : solidMarkup(mesh(shape), turn, tilt, to, stroke);
+  const solid = shape === "sphere" ? ball() : mesh(shape);
+  const floor = Math.min(...solid.points.map((p) => p[1]));
+  const shadow = shadowMarkup(solid.points, floor, turn, tilt, to, stroke, options);
+  const body = shadow + (shape === "sphere" ? sphereMarkup(turn, tilt, to, stroke, !!options.shade) : solidMarkup(solid, turn, tilt, to, stroke));
   return frame(size, size, options.title ?? shape, body, options.pen);
 }
 
@@ -285,6 +413,8 @@ export function renderBarChart3D(options: BarChart3DOptions): string {
     const line = label(value, seed, options.animate ?? true, options.pen);
     return `<g transform="translate(${fmt(x - line.width * 0.25)} ${fmt(y - LETTER_HEIGHT * 0.25)}) scale(0.5)">${line.paths}</g>`;
   };
+  // Every shadow lies on the floor, so all of them go under all the bars.
+  const shadows = bars.map(({ x, tall }) => shadowMarkup(box(x, -1.5, -0.5, 1, tall, 1).points, -1.5, turn, tilt, to, stroke, options));
   // Far bars first, so near ones cover them.
   const body = [...bars]
     .sort((a, b) => a.depth - b.depth)
@@ -296,26 +426,75 @@ export function renderBarChart3D(options: BarChart3DOptions): string {
       return `<g>${shapes}${text(String(values[i]), [vx, vy - 20])}${text(d.label, [lx, ly + 16])}</g>`;
     });
   const title = options.title ?? `3D bar chart: ${data.map((d, i) => `${d.label} ${values[i]}`).join(", ")}`;
-  return frame(width, height, title, body.join(""), options.pen);
+  return frame(width, height, title, shadows.join("") + body.join(""), options.pen);
 }
 
 export interface InteractiveOptions extends AttachOptions {
   /** Degrees per second to turn on its own (default 0). Ignored with reduced motion. */
   spin?: number;
+  /** The light follows the pointer around the page (default false). Needs `shade` or `shadow` to show. */
+  follow?: boolean;
+  /**
+   * An element that acts as a lamp: drag it (or focus it and use the arrow keys), leave it anywhere, and the
+   * light comes from there. Several drawings can share one. Position it yourself; `follow` overrides it.
+   */
+  lamp?: HTMLElement | string;
+  /**
+   * Told where the light is whenever `lamp` or `follow` moves it. Place the light by eye, keep the numbers,
+   * then pass them as `light` and ship without a lamp.
+   */
+  onLight?: (light: Vec) => void;
   /** Let people turn it by dragging or with the arrow keys (default true). */
   drag?: boolean;
+}
+
+const LAMP_MOVED = "hw-lamp";
+const lamps = new WeakSet<HTMLElement>();
+
+/** Makes `lamp` draggable, once however many drawings share it. It stays where it is let go. */
+function movable(lamp: HTMLElement): void {
+  if (lamps.has(lamp)) return;
+  lamps.add(lamp);
+  let [x, y] = [0, 0];
+  let held: { x: number; y: number } | undefined;
+  const moveBy = (dx: number, dy: number) => {
+    [x, y] = [x + dx, y + dy];
+    lamp.style.translate = `${x}px ${y}px`;
+    window.dispatchEvent(new Event(LAMP_MOVED));
+  };
+  lamp.tabIndex = 0;
+  lamp.style.touchAction = "none";
+  lamp.style.cursor = "move";
+  if (!lamp.hasAttribute("aria-label")) lamp.setAttribute("aria-label", "Light source: drag, or use the arrow keys");
+  lamp.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    held = { x: e.clientX, y: e.clientY };
+    lamp.setPointerCapture(e.pointerId);
+  });
+  lamp.addEventListener("pointermove", (e) => {
+    if (!held) return;
+    moveBy(e.clientX - held.x, e.clientY - held.y);
+    held = { x: e.clientX, y: e.clientY };
+  });
+  for (const type of ["pointerup", "pointercancel"]) lamp.addEventListener(type, () => (held = undefined));
+  lamp.addEventListener("keydown", (e) => {
+    const step: Record<string, [number, number]> = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] };
+    if (!step[e.key]) return;
+    e.preventDefault();
+    moveBy(...step[e.key]);
+  });
 }
 
 function interactive(
   target: HTMLElement | string,
   options: ViewOptions & InteractiveOptions,
-  render: (view: { turn: number; tilt: number; seed: number; animate: boolean }) => string,
+  render: (view: { turn: number; tilt: number; seed: number; animate: boolean; light: Vec }) => string,
 ): () => void {
   const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
   if (!el) return () => {};
 
-  const { spin = 0, drag = true, animate = true } = options;
-  const view = { turn: options.turn ?? 35, tilt: options.tilt ?? 25, seed: options.seed ?? newSeed() };
+  const { spin = 0, drag = true, follow = false, animate = true } = options;
+  const view = { turn: options.turn ?? 35, tilt: options.tilt ?? 25, seed: options.seed ?? newSeed(), light: options.light ?? LIGHT };
   const redraw = () => (el.innerHTML = render({ ...view, animate: false }));
   const turnBy = (turn: number, tilt: number) => {
     view.turn += turn;
@@ -336,11 +515,6 @@ function interactive(
     frameId = requestAnimationFrame(tick);
   };
 
-  el.innerHTML = render({ ...view, animate });
-  const detach = animate
-    ? attach(el, { ...options, onFinish: (done) => (start(), options.onFinish?.(done)) })
-    : (start(), () => {});
-
   const down = (e: PointerEvent) => {
     held = { x: e.clientX, y: e.clientY };
     el.setPointerCapture(e.pointerId);
@@ -357,6 +531,45 @@ function interactive(
     e.preventDefault();
     turnBy(...keys[e.key]);
   };
+  // One redraw per frame however fast the pointer moves.
+  let pending = 0;
+  /** Points the light from this drawing towards a spot on screen. */
+  const aim = (x: number, y: number) => {
+    const r = el.getBoundingClientRect();
+    const reach = Math.max(r.width, r.height) || 1;
+    view.light = [(x - r.left - r.width / 2) / reach, (r.top + r.height / 2 - y) / reach, 0.6];
+    options.onLight?.(view.light.map((n) => Math.round(n * 100) / 100) as Vec);
+    pending ||= requestAnimationFrame(() => {
+      pending = 0;
+      redraw();
+    });
+  };
+  const shine = (e: PointerEvent) => aim(e.clientX, e.clientY);
+  const lamp = follow ? null : typeof options.lamp === "string" ? document.querySelector<HTMLElement>(options.lamp) : options.lamp;
+  const fromLamp = () => {
+    const r = lamp!.getBoundingClientRect();
+    aim(r.left + r.width / 2, r.top + r.height / 2);
+  };
+  if (follow) window.addEventListener("pointermove", shine);
+  if (lamp) {
+    movable(lamp);
+    window.addEventListener(LAMP_MOVED, fromLamp);
+    // A lamp pinned to the screen moves relative to the drawing when the page scrolls or resizes.
+    window.addEventListener("scroll", fromLamp, { passive: true });
+    window.addEventListener("resize", fromLamp);
+  }
+  // Drawn once the lamp has had its say, so the first draw-in is already lit from it.
+  el.innerHTML = render({ ...view, animate });
+  if (lamp) {
+    // The lamp's direction depends on where the drawing sits, which is only known once it has its size.
+    // Aim, then draw again before anything has started to animate.
+    fromLamp();
+    el.innerHTML = render({ ...view, animate });
+  }
+  const detach = animate
+    ? attach(el, { ...options, onFinish: (done) => (start(), options.onFinish?.(done)) })
+    : (start(), () => {});
+
   const listeners = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, keydown: key } as unknown as Record<string, EventListener>;
   if (drag) {
     el.tabIndex = 0;
@@ -368,6 +581,11 @@ function interactive(
   return () => {
     detach();
     cancelAnimationFrame(frameId);
+    cancelAnimationFrame(pending);
+    window.removeEventListener("pointermove", shine);
+    window.removeEventListener(LAMP_MOVED, fromLamp);
+    window.removeEventListener("scroll", fromLamp);
+    window.removeEventListener("resize", fromLamp);
     for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn);
   };
 }

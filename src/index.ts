@@ -47,6 +47,7 @@ export {
   type BarChart3DOptions,
   type ViewOptions,
   type InteractiveOptions,
+  type Vec,
 } from "./solids.js";
 export { type Shade } from "./engine/shade.js";
 export { sketch, type SketchOptions } from "./engine/sketch.js";

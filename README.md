@@ -338,6 +338,32 @@ drawIcon("#love", heart, { shade: "solid", color: "#c63d24" });
 drawChart("#stats", { type: "bar", data, fill: "cross" });
 ```
 
+## Light and shadow
+
+On 3D shapes and 3D bar charts the shading follows the light: a face gets darker the further it turns away (Lambert's cosine law), and `shadow: true` casts its shadow on the ground.
+
+```js
+drawSolid("#ball", { shape: "sphere", shade: "solid", shadow: true, follow: true }); // light follows the pointer
+renderSolid({ shape: "cube", shade: "hatch", shadow: true, light: [1, 1, 0.5] });   // [right, up, towards you]
+```
+
+To let people choose where the light comes from, give any element as a `lamp`. It becomes draggable, stays where it is dropped, and can be shared:
+
+```js
+drawSolid("#ball", { shape: "sphere", shade: "solid", shadow: true, lamp: "#sun" });
+```
+
+Control the cast shadow with `shadowDarkness` (0 to 1, default 0.3), `shadowSoftness` (0 hard, default, to 1) and `shadowColor`.
+
+The lamp is only a design tool if you want it to be: read the position with `onLight`, then pass it as `light` and remove the lamp. To keep a lamp working but unseen, use `opacity: 0` with `pointer-events: none` (not `display: none`, and `visibility: hidden` will not hide a glyphed drawing).
+
+```js
+drawSolid("#ball", { shape: "sphere", shade: "solid", shadow: true, lamp: "#sun", onLight: console.log });
+drawSolid("#ball", { shape: "sphere", shade: "solid", shadow: true, light: [-1.2, 0.8, 0.6], shadowDarkness: 0.6, shadowSoftness: 0.5 });
+```
+
+Flat drawings (icons, 2D charts, diagrams) are not lit.
+
 ## Export
 
 Save a drawing as a standalone SVG or an animated GIF (browser only).

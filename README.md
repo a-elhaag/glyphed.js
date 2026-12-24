@@ -315,6 +315,19 @@ stop(); // disconnects the scroll observer
 renderText("Chalk talk", { pen: "chalk", strokeWidth: 2.5 });
 ```
 
+## 3D
+
+Hand-drawn solids (`cube`, `sphere`, `cylinder`, `cone`, `pyramid`) and 3D bar charts. Drag to turn, or use the arrow keys.
+
+```js
+import { drawSolid, drawBarChart3D } from "glyphed.js";
+
+const stop = drawSolid("#shape", { shape: "cube", spin: 30 }); // degrees per second
+drawBarChart3D("#sales", { data: [{ label: "Mon", value: 12 }, { label: "Tue", value: 19 }] });
+```
+
+`renderSolid()` and `renderBarChart3D()` return SVG strings. Options: `turn`, `tilt`, `size` (or `width` and `height` for the chart), `color`, `pen`, `roughness`, `seed`, `animate`. Hidden faces are filled with `--hw-paper` (default white), so set it to your background color.
+
 ## Export
 
 Save a drawing as a standalone SVG or an animated GIF (browser only).

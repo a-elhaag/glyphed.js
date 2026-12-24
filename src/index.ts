@@ -37,6 +37,17 @@ export {
   type DiagramOptions,
   type DrawDiagramOptions,
 } from "./diagram.js";
+export {
+  renderSolid,
+  drawSolid,
+  renderBarChart3D,
+  drawBarChart3D,
+  type SolidShape,
+  type SolidOptions,
+  type BarChart3DOptions,
+  type ViewOptions,
+  type InteractiveOptions,
+} from "./solids.js";
 export { sketch, type SketchOptions } from "./engine/sketch.js";
 export * as shapes from "./engine/shapes.js";
 

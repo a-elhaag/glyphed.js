@@ -34,3 +34,8 @@ test("seeded shading repeats exactly", () => {
 test("charts are unshaded unless asked", () => {
   for (const type of ["bar", "line", "area", "pie", "donut"]) assert.doesNotMatch(renderChart({ type, data }), /hw-shade/);
 });
+
+test("a hostile icon path cannot break out of its attribute", () => {
+  const bad = { name: "x", strokes: ['M0 0"/><script>alert(1)</script><path d="Z'] };
+  for (const roughness of [0, 1]) assert.doesNotMatch(renderIcon(bad, { shade: "hatch", roughness }), /<script/);
+});

@@ -138,7 +138,7 @@ export function strokePath(options: StrokeOptions): string {
   const cls = className ? `${STROKE_CLASS} ${className}` : STROKE_CLASS;
 
   return (
-    `<path d="${d}"${transform ? ` transform="${transform}"` : ""} stroke="${escapeAttr(color)}" fill="none" ` +
+    `<path d="${escapeAttr(d)}"${transform ? ` transform="${transform}"` : ""} stroke="${escapeAttr(color)}" fill="none" ` +
     `stroke-width="${fmt(width * penWidth)}" stroke-linecap="${linecap}" stroke-linejoin="round"` +
     `${alpha === 1 ? "" : ` stroke-opacity="${fmt(alpha)}"`} pathLength="1" style="${style}" class="${cls}" />`
   );

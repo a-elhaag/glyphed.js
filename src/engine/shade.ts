@@ -2,7 +2,7 @@
 import type { Rng } from "./random.js";
 import { sketch } from "./sketch.js";
 import { hatch } from "./shapes.js";
-import { fmt, strokePath, type Pen } from "./stroke.js";
+import { escapeAttr, fmt, strokePath, type Pen } from "./stroke.js";
 
 /** "hatch" is parallel lines, "cross" hatches twice, "solid" colors in like a marker. */
 export type Shade = "hatch" | "cross" | "solid";
@@ -46,7 +46,7 @@ export function shade(shape: string, box: [number, number, number, number], styl
     }),
   );
   return (
-    `<clipPath id="${id}"><path d="${shape}"${evenodd ? ` clip-rule="evenodd"` : ""} /></clipPath>` +
+    `<clipPath id="${id}"><path d="${escapeAttr(shape)}"${evenodd ? ` clip-rule="evenodd"` : ""} /></clipPath>` +
     `<g class="hw-shade" data-gap="${fmt(gap)}" clip-path="url(#${id})">${lines.join("")}</g>`
   );
 }

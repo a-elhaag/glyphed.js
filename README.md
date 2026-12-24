@@ -364,6 +364,12 @@ drawSolid("#ball", { shape: "sphere", shade: "solid", shadow: true, light: [-1.2
 
 Flat drawings (icons, 2D charts, diagrams) are not lit.
 
+## Editing a shape
+
+`dimensions: { width, height, depth }` stretches a solid; `cube` and `sphere` ignore it and keep their proportions (change `size`), so use `box` for unequal sides. `color`, `faceColor`, `shadeColor` and `shadowColor` set its colors, `strokeWidth` the line thickness, and `edges: "round" | "square" | "pointed"` how lines end and turn corners.
+
+`corners: "round" | "squircle"` with `cornerRadius` (0 to 1) rounds cubes, boxes and 3D bars. The squircle eases into the curve, like an app icon.
+
 ## Export
 
 Save a drawing as a standalone SVG or an animated GIF (browser only).

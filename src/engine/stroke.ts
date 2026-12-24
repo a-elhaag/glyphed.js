@@ -97,6 +97,7 @@ export interface StrokeOptions {
   width?: number;
   opacity?: number;
   linecap?: "round" | "butt" | "square";
+  linejoin?: "round" | "bevel" | "miter";
   /** Extra classes after `hw-stroke`. */
   className?: string;
   /**
@@ -119,6 +120,7 @@ export function strokePath(options: StrokeOptions): string {
     opacity,
     pen = "pen",
     linecap = "round",
+    linejoin = "round",
     className,
     dots = false,
   } = options;
@@ -139,7 +141,7 @@ export function strokePath(options: StrokeOptions): string {
 
   return (
     `<path d="${escapeAttr(d)}"${transform ? ` transform="${transform}"` : ""} stroke="${escapeAttr(color)}" fill="none" ` +
-    `stroke-width="${fmt(width * penWidth)}" stroke-linecap="${linecap}" stroke-linejoin="round"` +
+    `stroke-width="${fmt(width * penWidth)}" stroke-linecap="${linecap}" stroke-linejoin="${linejoin}"` +
     `${alpha === 1 ? "" : ` stroke-opacity="${fmt(alpha)}"`} pathLength="1" style="${style}" class="${cls}" />`
   );
 }

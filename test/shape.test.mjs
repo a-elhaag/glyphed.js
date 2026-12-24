@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { renderSolid } from "../dist/index.js";
+
+const cube = (extra) => renderSolid({ shape: "cube", seed: 1, animate: false, ...extra });
+
+test("edge style sets how lines end and turn", () => {
+  assert.match(cube({ edges: "pointed" }), /stroke-linecap="butt" stroke-linejoin="miter"/);
+  assert.match(cube({ edges: "square" }), /stroke-linecap="square" stroke-linejoin="bevel"/);
+  assert.match(cube({}), /stroke-linecap="round" stroke-linejoin="round"/);
+});
+
+test("colors, thickness and dimensions are used", () => {
+  const svg = cube({ color: "#111", faceColor: "#222", shade: "hatch", shadeColor: "#333", strokeWidth: 6 });
+  for (const part of ['stroke="#111"', 'fill="#222"', 'stroke="#333"', 'stroke-width="6"']) assert.ok(svg.includes(part), part);
+  assert.notEqual(renderSolid({ shape: "box", seed: 1, animate: false, dimensions: { width: 2 } }), renderSolid({ shape: "box", seed: 1, animate: false }));
+  for (const shape of ["cube", "box", "sphere", "cylinder", "cone", "pyramid"]) {
+    assert.doesNotMatch(renderSolid({ shape, dimensions: { width: 2, height: 0.3, depth: NaN }, shade: "solid", shadow: true }), /NaN|Infinity/);
+  }
+});
+
+test("a cube keeps equal sides; a box stretches", () => {
+  const tall = { dimensions: { height: 2, depth: 0.5 } };
+  assert.equal(cube(tall), cube({}));
+  const box = (extra) => renderSolid({ shape: "box", seed: 1, animate: false, ...extra });
+  assert.notEqual(box(tall), box({}));
+});
+
+test("round and squircle corners change the shape and stay finite", () => {
+  const looks = ["sharp", "round", "squircle"].map((corners) => cube({ corners }));
+  assert.equal(new Set(looks).size, 3);
+  for (const cornerRadius of [0, 0.5, 1, 7, NaN]) {
+    const svg = renderSolid({ shape: "box", corners: "squircle", cornerRadius, dimensions: { width: 2, height: 0.3 }, shade: "hatch", shadow: true });
+    assert.doesNotMatch(svg, /NaN|Infinity/);
+  }
+});

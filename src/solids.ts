@@ -10,7 +10,7 @@ import { DRAW_CLASS, applyPen, escapeAttr, fmt, strokePath, type Pen } from "./e
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
 
-export type SolidShape = "cube" | "sphere" | "cylinder" | "cone" | "pyramid";
+export type SolidShape = "cube" | "box" | "sphere" | "cylinder" | "cone" | "pyramid";
 
 export type Vec = [number, number, number];
 
@@ -21,6 +21,18 @@ interface Mesh {
 }
 
 export interface ViewOptions {
+  /** Corners of cubes, boxes and 3D bars. "squircle" is the smooth, app-icon kind. Default "sharp". */
+  corners?: "sharp" | "round" | "squircle";
+  /** How big those corners are, from 0 to 1 (default 0.5). */
+  cornerRadius?: number;
+  /** Line thickness (default 2). */
+  strokeWidth?: number;
+  /** How lines end and turn corners (default "round"). The difference shows with thicker lines. */
+  edges?: "round" | "square" | "pointed";
+  /** Color of the faces (default the `--hw-paper` variable, or white). */
+  faceColor?: string;
+  /** Color of the shading lines (default: the line color). */
+  shadeColor?: string;
   /**
    * Where the light comes from, as seen by the viewer: [right, up, towards you]. Default upper left, a little in front.
    * Affects `shade` and `shadow`.
@@ -54,6 +66,8 @@ export interface ViewOptions {
 
 export interface SolidOptions extends ViewOptions {
   shape: SolidShape;
+  /** Stretch: 1 is the regular shape. Ignored by "cube" and "sphere", which keep their proportions (use `size`); use "box" to stretch. */
+  dimensions?: { width?: number; height?: number; depth?: number };
 }
 
 export interface BarChart3DOptions extends ViewOptions {
@@ -66,6 +80,8 @@ const INK = "var(--hw-color, #000)";
 const LIGHT: Vec = [-0.5, 0.6, 0.62];
 const PAPER = "var(--hw-paper, #fff)";
 const SIDES = 32;
+/** [stroke-linecap, stroke-linejoin] for each edge style. */
+const EDGES = { round: ["round", "round"], square: ["square", "bevel"], pointed: ["butt", "miter"] } as const;
 
 function box(x: number, y: number, z: number, w: number, h: number, d: number): Mesh {
   const points: Vec[] = [];
@@ -91,7 +107,7 @@ function extrude(sides: number, top: number, smooth: boolean, spin = 0): Mesh {
 }
 
 function mesh(shape: Exclude<SolidShape, "sphere">): Mesh {
-  if (shape === "cube") return box(-1, -1, -1, 2, 2, 2);
+  if (shape === "cube" || shape === "box") return box(-1, -1, -1, 2, 2, 2);
   if (shape === "cylinder") return extrude(SIDES, 1, true);
   if (shape === "cone") return extrude(SIDES, 0, true);
   return extrude(4, 0, false, Math.PI / 4);
@@ -163,10 +179,11 @@ function hand(options: ViewOptions, seed: number) {
   let count = 0;
   const { animate = true, roughness = 1, color = INK, pen } = options;
   let delay = 0;
-  const draw = (d: string, ink = color) => {
+  const draw = (d: string, ink = color, loose = 1.3) => {
     // A seed per stroke, so one outline changing length while turning doesn't reshuffle the others.
     const rng = seeded(seed + ++count * 7919);
-    const markup = strokePath({ d: sketch(d, rng, { roughness: roughness * 1.3 }), animate, pen, color: ink, delay, duration: 450, className: "hw-solid-stroke" });
+    const [linecap, linejoin] = EDGES[options.edges ?? "round"] ?? EDGES.round;
+    const markup = strokePath({ d: sketch(d, rng, { roughness: roughness * loose }), animate, pen, color: ink, delay, duration: 450, width: options.strokeWidth, linecap, linejoin, className: "hw-solid-stroke" });
     delay += 120;
     return markup;
   };
@@ -179,9 +196,9 @@ function hand(options: ViewOptions, seed: number) {
     const rng = seeded(seed + ++slot * 104729);
     if (!style || !shape) return "";
     const [gap, opacity] = [[8, 0.14], [5, 0.28], [3.2, 0.45]][level - 1];
-    return shade(shape, box, style, { rng, color: ink, animate, delay, roughness, pen, gap, opacity: strength ?? (style === "solid" ? opacity : undefined) }, evenodd);
+    return shade(shape, box, style, { rng, color: ink === color ? (options.shadeColor ?? color) : ink, animate, delay, roughness, pen, gap, opacity: strength ?? (style === "solid" ? opacity : undefined) }, evenodd);
   };
-  return Object.assign(draw, { fill, light: normalize(options.light ?? LIGHT) });
+  return Object.assign(draw, { fill, light: normalize(options.light ?? LIGHT), face: escapeAttr(options.faceColor ?? PAPER) });
 }
 
 function normalize(v: Vec): Vec {
@@ -283,7 +300,7 @@ function solidMarkup(m: Mesh, turn: number, tilt: number, to: (p: Vec) => Point,
   const turned = m.points.map((p) => rotate(p, turn, tilt));
   const screen = turned.map(to);
   const front = m.faces.filter((f) => facing(turned, f.at));
-  const fills = front.map((f) => `<path d="${poly(f.at.map((i) => screen[i]), true)}" fill="${PAPER}" stroke="none" />`);
+  const fills = front.map((f) => `<path d="${poly(f.at.map((i) => screen[i]), true)}" fill="${stroke.face}" stroke="none" />`);
   const lines = chain(visibleEdges(m, turn, tilt)).map((path) => stroke(poly(path.map((i) => screen[i])), ink));
   return fills.join("") + toneMarkup(turned, screen, front, stroke, ink) + lines.join("");
 }
@@ -329,9 +346,9 @@ function litCap(light: Vec, t: number): Vec[] {
 }
 
 /** A sphere's outline is a circle from every side; two great circles show it turning. */
-function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, shaded: boolean): string {
+function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, shaded: boolean, size: number): string {
   const [cx, cy] = to([0, 0, 0]);
-  const radius = to([1, 0, 0])[0] - cx;
+  const radius = to([size, 0, 0])[0] - cx;
   const guides: Vec[][] = [(a: number): Vec => [Math.cos(a), 0, Math.sin(a)], (a: number): Vec => [0, Math.sin(a), Math.cos(a)]].map((at) =>
     Array.from({ length: SIDES }, (_, i) => rotate(at((i / SIDES) * Math.PI * 2), turn, tilt)),
   );
@@ -340,14 +357,14 @@ function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke:
     const start = ring.findIndex((p, i) => p[2] > 0 && ring[(i + SIDES - 1) % SIDES][2] <= 0);
     const from = Math.max(start, 0);
     const run = [...ring.slice(from), ...ring.slice(0, from)].filter((p) => p[2] > 0);
-    return run.length > 1 ? stroke(poly(run.map(to))) : "";
+    return run.length > 1 ? stroke(poly(run.map(([x, y, z]): Point => to([x * size, y * size, z * size])))) : "";
   });
   // The ball looks the same however it turns, so its lighting depends only on the light.
   let shading = "";
   if (shaded) {
     const box: [number, number, number, number] = [cx - radius, cy - radius, radius * 2, radius * 2];
     // Each tone is the band between two lines of equal brightness; the darkest runs out to the outline.
-    const caps = [0.7, 0.45, 0.15].map((t) => litCap(stroke.light, t).map(to));
+    const caps = [0.7, 0.45, 0.15].map((t) => litCap(stroke.light, t).map(([x, y, z]): Point => to([x * size, y * size, z * size])));
     const outline = circle(cx, cy, radius);
     const path = (cap: Point[]) => (cap.length ? poly(cap, true) : "");
     shading = [1, 2, 3]
@@ -357,7 +374,7 @@ function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke:
       })
       .join("");
   }
-  return `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" fill="${PAPER}" />${shading}${stroke(circle(cx, cy, radius))}${front.join("")}`;
+  return `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" fill="${stroke.face}" />${shading}${stroke(circle(cx, cy, radius))}${front.join("")}`;
 }
 
 function frame(w: number, h: number, title: string, body: string, pen?: Pen): string {
@@ -369,17 +386,108 @@ function frame(w: number, h: number, title: string, body: string, pen?: Pen): st
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
+/**
+ * How a corner curves: [its size as a share of half the shortest side, how close its handles pull to the corner,
+ * the superellipse power of its surface,
+ * how far face outlines sit inside the edge (in radii), more where the surface falls away sooner]. A squircle is bigger and hugs the corner, so the curve eases in.
+ */
+const CORNERS = { round: [0.65, 0.55, 2, 0.75], squircle: [0.95, 0.8, 4, 0.45] } as const;
+
+/** A box from `low` to `low + sides`, with its corners worn down. */
+function rounded(low: Vec, sides: Vec, options: ViewOptions) {
+  const [share, handle, power, inset] = CORNERS[options.corners as keyof typeof CORNERS];
+  const radius = Number.isFinite(options.cornerRadius) ? Math.min(1, Math.max(0, options.cornerRadius!)) : 0.5;
+  const half = sides.map((n) => n / 2) as Vec;
+  const middle = low.map((n, i) => n + half[i]) as Vec;
+  const r = Math.min(...half) * radius * share;
+
+  // Points all over the corners. The box is convex, so their hull on screen is its outline.
+  const points: Vec[] = [];
+  const steps = Array.from({ length: 13 }, (_, i) => (i * Math.PI) / 24);
+  for (let corner = 0; corner < 8; corner++) {
+    const sign = [corner & 1 ? 1 : -1, corner & 2 ? 1 : -1, corner & 4 ? 1 : -1];
+    for (const a of steps) {
+      for (const b of steps) {
+        const d = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)];
+        const length = d.reduce((sum, n) => sum + Math.abs(n) ** power, 0) ** (1 / power);
+        points.push(d.map((n, i) => middle[i] + sign[i] * (half[i] - r + (n / length) * r)) as Vec);
+      }
+    }
+  }
+
+  /** The flat part of each of the six faces: its normal, and its outline as a path once projected. */
+  const faces = [0, 1, 2].flatMap((axis) =>
+    [-1, 1].map((side) => {
+      const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+      const normal: Vec = [0, 0, 0];
+      normal[axis] = side;
+      // Pulled in from the edge, leaving the curved band between neighbouring faces.
+      const [a, b] = [half[u] - r * inset, half[v] - r * inset];
+      const e = Math.min(r, a, b);
+      const path = (to: (p: Vec) => Point) => {
+        const at = (x: number, y: number) => {
+          const p: Vec = [...middle];
+          p[axis] += side * half[axis];
+          p[u] += x;
+          p[v] += y;
+          return to(p).map(fmt).join(" ");
+        };
+        let d = `M${at(-a + e, -b)}`;
+        // Each corner: a straight side up to it, then one curve. Orthographic projection keeps the curve exact.
+        for (const [cx, cy, inX, inY, outX, outY] of [[a, -b, -1, 0, 0, 1], [a, b, 0, -1, -1, 0], [-a, b, 1, 0, 0, -1], [-a, -b, 0, 1, 1, 0]]) {
+          d += ` L${at(cx + inX * e, cy + inY * e)} C${at(cx + inX * e * (1 - handle), cy + inY * e * (1 - handle))} ${at(cx + outX * e * (1 - handle), cy + outY * e * (1 - handle))} ${at(cx + outX * e, cy + outY * e)}`;
+        }
+        return `${d} Z`;
+      };
+      return { normal, path };
+    }),
+  );
+  return { points, faces };
+}
+
+function roundedMarkup(shape: ReturnType<typeof rounded>, turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, ink?: string): string {
+  const screen = (p: Vec) => to(rotate(p, turn, tilt));
+  const outline = hull(shape.points.map(screen));
+  const front = shape.faces.filter((f) => rotate(f.normal, turn, tilt)[2] > 0.02);
+  const box = bounds(outline);
+  const shading = front.map((f) => {
+    const lit = Math.max(0, rotate(f.normal, turn, tilt).reduce((sum, n, i) => sum + n * stroke.light[i], 0));
+    const level = lit > 0.7 ? 0 : lit > 0.45 ? 1 : lit > 0.15 ? 2 : 3;
+    return level ? stroke.fill(f.path(screen), box, level, ink) : "";
+  });
+  return (
+    `<path d="${poly(outline, true)}" fill="${stroke.face}" stroke="none" />${shading.join("")}` +
+    stroke(poly(outline, true), ink, 0.2) +
+    front.map((f) => stroke(f.path(screen), ink, 0.5)).join("")
+  );
+}
+
+const isRounded = (options: ViewOptions) => options.corners === "round" || options.corners === "squircle";
+
 /** Renders a hand-drawn 3D shape as an <svg> string. Pure — no DOM, SSR-safe. */
 export function renderSolid(options: SolidOptions): string {
   const { shape, size = 200, tilt = 25, turn = 35, seed = newSeed() } = options;
+  const stretch = (n: number | undefined) => (Number.isFinite(n) && n! > 0 ? n! : 1);
+  const w = stretch(options.dimensions?.width);
+  const even = shape === "cube" || shape === "sphere";
+  const [h, d] = even ? [w, w] : [stretch(options.dimensions?.height), stretch(options.dimensions?.depth)];
   // Room for the farthest corner at any angle, so nothing clips while turning.
-  const scale = size / 2 / 1.8;
+  const scale = size / 2 / (1.8 * (shape === "sphere" ? w : Math.hypot(w, h, d) / Math.sqrt(3)));
   const to = ([x, y]: Vec): Point => [size / 2 + x * scale, size / 2 - y * scale];
   const stroke = hand(options, seed);
-  const solid = shape === "sphere" ? ball() : mesh(shape);
-  const floor = Math.min(...solid.points.map((p) => p[1]));
-  const shadow = shadowMarkup(solid.points, floor, turn, tilt, to, stroke, options);
-  const body = shadow + (shape === "sphere" ? sphereMarkup(turn, tilt, to, stroke, !!options.shade) : solidMarkup(solid, turn, tilt, to, stroke));
+  const plain = shape === "sphere" ? ball() : mesh(shape);
+  const solid: Mesh = { ...plain, points: plain.points.map(([x, y, z]): Vec => [x * w, y * h, z * d]) };
+  const soft = isRounded(options) && (shape === "cube" || shape === "box") ? rounded([-w, -h, -d], [w * 2, h * 2, d * 2], options) : undefined;
+  const points = soft?.points ?? solid.points;
+  const floor = Math.min(...points.map((p) => p[1]));
+  const shadow = shadowMarkup(points, floor, turn, tilt, to, stroke, options);
+  const body =
+    shadow +
+    (shape === "sphere"
+      ? sphereMarkup(turn, tilt, to, stroke, !!options.shade, w)
+      : soft
+        ? roundedMarkup(soft, turn, tilt, to, stroke)
+        : solidMarkup(solid, turn, tilt, to, stroke));
   return frame(size, size, options.title ?? shape, body, options.pen);
 }
 
@@ -420,7 +528,9 @@ export function renderBarChart3D(options: BarChart3DOptions): string {
     .sort((a, b) => a.depth - b.depth)
     .map(({ d, i, x, tall }) => {
       const ink = d.color ?? options.color ?? INK;
-      const shapes = solidMarkup(box(x, -1.5, -0.5, 1, tall, 1), turn, tilt, to, stroke, ink);
+      const shapes = isRounded(options)
+        ? roundedMarkup(rounded([x, -1.5, -0.5], [1, tall, 1], options), turn, tilt, to, stroke, ink)
+        : solidMarkup(box(x, -1.5, -0.5, 1, tall, 1), turn, tilt, to, stroke, ink);
       const [vx, vy] = to(rotate([x + 0.5, -1.5 + tall, 0], turn, tilt));
       const [lx, ly] = to(rotate([x + 0.5, -1.5, 0.5], turn, tilt));
       return `<g>${shapes}${text(String(values[i]), [vx, vy - 20])}${text(d.label, [lx, ly + 16])}</g>`;

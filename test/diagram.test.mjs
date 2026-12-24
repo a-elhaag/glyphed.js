@@ -49,3 +49,11 @@ test("seed repeats, default differs, animate:false is static", () => {
   assert.notEqual(renderDiagram(spec), renderDiagram(spec));
   assert.ok(!renderDiagram({ ...spec, animate: false }).includes("dashoffset"));
 });
+
+test("colors cannot add CSS declarations or load URLs", () => {
+  for (const bad of ["red;background:url(//x)", "url(//x)", "red}a{", "u\\72l(//x)"]) {
+    const svg = renderDiagram({ color: bad, nodes: [{ id: "a", label: "a", color: bad }], edges: [] });
+    assert.doesNotMatch(svg, /\/\/x/);
+  }
+  assert.match(renderDiagram({ color: "rgb(1, 2, 3)", nodes: [{ id: "a", label: "a" }], edges: [] }), /--hw-color:rgb\(1, 2, 3\)/);
+});

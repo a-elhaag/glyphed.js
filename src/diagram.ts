@@ -40,6 +40,9 @@ export interface DiagramOptions {
 }
 
 const INK = "var(--hw-color, #000)";
+
+/** A color goes into a style attribute, so it must not be able to start another declaration or load a URL. */
+const cssColor = (value: string) => (/[;{}\\]|\/\*|url\s*\(/i.test(value) ? "" : escapeAttr(value));
 const NODE_SCALE = 0.6;
 const EDGE_SCALE = 0.45;
 const NODE_MS = 500;
@@ -287,7 +290,7 @@ export function renderDiagram(options: DiagramOptions): string {
           : rect(x - w / 2, y - h / 2, w, h, 6);
     bound(x - w / 2, y - h / 2);
     bound(x + w / 2, y + h / 2);
-    const tint = own ? ` style="--hw-color:${escapeAttr(own)}"` : "";
+    const tint = own && cssColor(own) ? ` style="--hw-color:${cssColor(own)}"` : "";
     return `<g class="hw-diagram-node" data-id="${escapeAttr(id)}"${tint}>${stroke(outline, NODE_MS)}${text(label, x, y, NODE_SCALE)}</g>`;
   };
 
@@ -347,7 +350,7 @@ export function renderDiagram(options: DiagramOptions): string {
   return (
     `<svg class="hw-diagram ${DRAW_CLASS}" xmlns="http://www.w3.org/2000/svg" width="${fmt(w)}" height="${fmt(h)}" ` +
     `viewBox="${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)}" role="img" aria-label="${escapeAttr(title)}" ` +
-    `style="overflow:visible${color ? `;--hw-color:${escapeAttr(color)}` : ""}">${applyPen(options.pen, parts.join(""))}</svg>`
+    `style="overflow:visible${color && cssColor(color) ? `;--hw-color:${cssColor(color)}` : ""}">${applyPen(options.pen, parts.join(""))}</svg>`
   );
 }
 

@@ -1,0 +1,22 @@
+# Changelog
+
+## 3.0.0
+
+### Breaking
+- License changed from ISC to PolyForm Shield 1.0.0. Versions up to 2.0.1 stay ISC.
+- Charts are no longer shaded by default. Pass `fill: "hatch"` for the old look.
+
+### Added
+- Hand-drawn 3D solids and 3D bar charts, with lighting, shadows, and round or squircle corners.
+- Diagrams with boxes and arrows.
+- Area, scatter, grouped bar and stacked bar charts.
+- Wavy, arrow, check and scribble annotations.
+- Pen styles and animation controls (speed, pause, resume, replay, `onFinish`).
+- React components (`glyphed.js/react`) and SVG/GIF export.
+- Arabic with joined letters, Cyrillic, Greek, accented Latin, and many more symbols.
+- 99 new icons.
+
+### Fixed
+- Characters such as `%`, `$`, `/` and `#` no longer disappear.
+- Reduced-motion setting is respected.
+- Untrusted colors and path data can no longer inject CSS or markup.

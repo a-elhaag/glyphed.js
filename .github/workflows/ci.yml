@@ -16,9 +16,6 @@ jobs:
   build:
     name: Typecheck & build
     runs-on: ubuntu-latest
-    env:
-      # Playwright is only used for local screenshots; CI never needs its browsers.
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
     steps:
       - uses: actions/checkout@v7
 
@@ -34,6 +31,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Test
+        run: npm test
 
       - name: Smoke test the built package
         run: |

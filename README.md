@@ -467,8 +467,6 @@ src/
     punctuation/punct-<name>.ts — one file per punctuation glyph
 scripts/
   extract-glyphs.ts            — stub, not implemented
-demo/
-  index.html                   — live playground + full glyph gallery
 ```
 
 Each glyph file exports a single `GlyphEntry`:
@@ -491,27 +489,6 @@ npm test
 ```
 
 `npm test` builds and runs the checks in `test/`. There is no lint script yet.
-
-## Demo
-
-`demo/index.html` is a static page (loads `../dist/index.js`, so run `npm run build` first) with:
-
-- a live playground — type any text, change stroke color, toggle animate on/off, replay
-- the full glyph gallery — every supported letter, digit, and punctuation mark, animated on scroll
-
-Open it with any static file server, e.g. `npx serve .` then visit `/demo/`.
-
-## Showcase video
-
-`docs/social/glyphed-js-showcase.mp4` is a 52-second, 1080p60 tour of the library: handwriting, icons, annotations, charts, and copyable text, timed to a 120 BPM grid, with sound only from the objects on screen: bouncing balls, popping icons, flipping cards, the rocket, keys and mouse clicks. The pens stay silent.
-
-It's rendered from `docs/social/showcase/showcase.html`, which uses the built package. Open that file directly to preview it in real time (add `?t=12` to start 12 seconds in). To render the video:
-
-```bash
-npm run showcase   # needs ffmpeg with libx264 on PATH, or FFMPEG=/path/to/ffmpeg
-```
-
-The renderer drives the page on a virtual clock and captures every frame, so output is smooth and identical on every run. Set `FPS`, `FROM`, and `TO` for quick partial drafts, or `AUDIO_ONLY=1` to re-score the existing video without re-rendering frames. `VERTICAL=1 npm run showcase` renders the 1080×1920 story cut (`docs/social/glyphed-js-showcase-vertical.mp4`), laid out inside the Instagram Stories safe area; preview it with `showcase.html?vertical`.
 
 ## License
 

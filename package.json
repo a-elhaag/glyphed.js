@@ -1,6 +1,6 @@
 {
   "name": "glyphed.js",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "description": "Renders text, icons, annotations and charts as animated hand-drawn SVG",
   "type": "module",
   "main": "dist/index.js",
@@ -27,8 +27,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "tsc && node --test test/*.test.mjs",
-    "showcase": "npm run build && node docs/social/showcase/render.mjs",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "rm -rf dist && npm test"
   },
   "repository": {
     "type": "git",
@@ -53,7 +52,6 @@
   "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {
     "@types/react": "^19.3.4",
-    "playwright": "^1.62.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2"

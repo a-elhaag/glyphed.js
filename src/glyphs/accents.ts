@@ -32,7 +32,7 @@ const COMBOS: Record<string, string> = {
 };
 
 /** Where the ogonek joins each letter: its right foot, or the bottom of the e. */
-const OGONEK_AT: Record<string, [number, number]> = { a: [11, 20], A: [15, 20], e: [5.5, 20.2], E: [8, 20] };
+const OGONEK_AT: Record<string, [number, number]> = { a: [10.75, 20], A: [12.75, 20], e: [6, 20.2], E: [9, 20] };
 
 const shift = (d: string, dx: number, dy: number) => mapPoints(d, (x, y) => [x + dx, y + dy]);
 

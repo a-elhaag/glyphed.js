@@ -3,6 +3,7 @@ import { sketch } from "./engine/sketch.js";
 import { arcTo, circle, curve, line, poly, polar, rect, type Point } from "./engine/shapes.js";
 import { DRAW_CLASS, STAGGER_MS, escapeAttr, escapeText, fmt, strokePath, applyPen, type Pen } from "./engine/stroke.js";
 import { shade, type Shade } from "./engine/shade.js";
+import { fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
 
@@ -381,7 +382,9 @@ export function drawChart(target: HTMLElement | string, options: DrawChartOption
   if (!el) return () => {};
 
   el.innerHTML = renderChart(options);
-  return options.animate !== false ? attach(el, options) : () => {};
+  if (options.animate !== false) return attach(el, options);
+  fitGrain(el);
+  return () => {};
 }
 
 export interface SparklineOptions {

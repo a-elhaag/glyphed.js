@@ -3,6 +3,7 @@ import { rngFor } from "./engine/random.js";
 import { shade, type Shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
 import { DRAW_CLASS, applyPen, escapeAttr, fmt, jitterTransform, randomJitter, strokePath, type Pen } from "./engine/stroke.js";
+import { fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 
 const ICON_STROKE_STAGGER_MS = 90;
@@ -137,5 +138,7 @@ export function drawIcon(target: HTMLElement | string, icon: Icon, options: Draw
   if (!el) return () => {};
 
   el.innerHTML = renderIcon(icon, options);
-  return options.animate !== false ? attach(el, options) : () => {};
+  if (options.animate !== false) return attach(el, options);
+  fitGrain(el);
+  return () => {};
 }

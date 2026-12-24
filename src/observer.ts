@@ -1,5 +1,5 @@
 import { animateWriting, controls, type PlayOptions } from "./renderer.js";
-import { DRAW_CLASS } from "./engine/stroke.js";
+import { DRAW_CLASS, fitGrain } from "./engine/stroke.js";
 
 export interface AttachOptions extends PlayOptions {
   root?: Element | null;
@@ -31,6 +31,7 @@ export function attach(el: HTMLElement, options: AttachOptions = {}): () => void
     }
   }, observerOptions);
 
+  fitGrain(el);
   observer.observe(el);
   return () => observer.disconnect();
 }

@@ -6,7 +6,7 @@ import { seeded } from "./engine/random.js";
 import { shade, type Shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
 import { circle, poly, type Point } from "./engine/shapes.js";
-import { DRAW_CLASS, applyPen, escapeAttr, fmt, strokePath, type Pen } from "./engine/stroke.js";
+import { DRAW_CLASS, applyPen, escapeAttr, fmt, strokePath, type Pen, fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
 
@@ -761,7 +761,10 @@ function interactive(
 
   const { spin = 0, drag = true, follow = false, animate = true } = options;
   const view = { turn: options.turn ?? 35, tilt: options.tilt ?? 25, seed: options.seed ?? newSeed(), light: options.light ?? LIGHT };
-  const redraw = () => (el.innerHTML = render({ ...view, animate: false }));
+  const redraw = () => {
+    el.innerHTML = render({ ...view, animate: false });
+    fitGrain(el);
+  };
   const turnBy = (turn: number, tilt: number) => {
     view.turn += turn;
     view.tilt = Math.max(-80, Math.min(80, view.tilt + tilt));
@@ -834,7 +837,7 @@ function interactive(
   }
   const detach = animate
     ? attach(el, { ...options, onFinish: (done) => (start(), options.onFinish?.(done)) })
-    : (start(), () => {});
+    : (fitGrain(el), start(), () => {});
 
   const listeners = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, keydown: key } as unknown as Record<string, EventListener>;
   if (drag) {

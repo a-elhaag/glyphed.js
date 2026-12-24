@@ -75,12 +75,28 @@ export function applyPen(pen: Pen | undefined, markup: string): string {
   const [frequency, shift, slope, offset] = grain;
   const id = `hw-${pen}-${Math.random().toString(36).slice(2, 10)}`;
   return (
-    `<filter id="${id}" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">` +
+    `<filter id="${id}" data-grain="${frequency} ${shift}" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">` +
     `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="2" seed="${Math.floor(Math.random() * 1000)}" result="noise" />` +
     `<feDisplacementMap in="SourceGraphic" in2="noise" scale="${shift}" xChannelSelector="R" yChannelSelector="G" result="rough" />` +
     `<feColorMatrix in="noise" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${slope} 0 0 0 ${offset}" result="grain" />` +
     `<feComposite in="rough" in2="grain" operator="in" /></filter><g filter="url(#${id})">${markup}</g>`
   );
+}
+
+/**
+ * Keeps pencil and chalk grain the same size on screen. Filter noise is measured in drawing units, so a
+ * drawing shown large would otherwise turn to blotches.
+ * ponytail: measured when drawn, not on later resizes; add a ResizeObserver if that shows.
+ */
+export function fitGrain(root: Element): void {
+  for (const filter of root.querySelectorAll<SVGFilterElement>("filter[data-grain]")) {
+    const matrix = filter.closest("svg")?.getScreenCTM();
+    const scale = matrix && Math.hypot(matrix.a, matrix.b);
+    if (!scale) continue;
+    const [frequency, shift] = filter.getAttribute("data-grain")!.split(" ").map(Number);
+    filter.querySelector("feTurbulence")?.setAttribute("baseFrequency", String(frequency * scale));
+    filter.querySelector("feDisplacementMap")?.setAttribute("scale", String(shift / scale));
+  }
 }
 
 export interface StrokeOptions {

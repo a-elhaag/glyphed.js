@@ -3,6 +3,7 @@ import { shade, type Shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
 import { curve, ellipse, head, poly, rect, type Point } from "./engine/shapes.js";
 import { DRAW_CLASS, STAGGER_MS, escapeAttr, fmt, strokePath, applyPen, type Pen } from "./engine/stroke.js";
+import { fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
 
@@ -369,5 +370,7 @@ export function drawDiagram(target: HTMLElement | string, options: DrawDiagramOp
   if (!el) return () => {};
 
   el.innerHTML = renderDiagram(options);
-  return options.animate !== false ? attach(el, options) : () => {};
+  if (options.animate !== false) return attach(el, options);
+  fitGrain(el);
+  return () => {};
 }

@@ -6,8 +6,9 @@ export {
   type PlayOptions,
   type DrawingControls,
 } from "./renderer.js";
-export { type Pen } from "./engine/stroke.js";
+export { fitGrain, type Pen } from "./engine/stroke.js";
 export { attach, type AttachOptions } from "./observer.js";
+export { applyTheme, themes, type Theme, type ThemeName } from "./themes.js";
 export { renderIcon, drawIcon, type RenderIconOptions, type DrawIconOptions } from "./icon.js";
 export { icon, type Icon } from "./icons/types.js";
 export {
@@ -54,6 +55,7 @@ export { sketch, type SketchOptions } from "./engine/sketch.js";
 export * as shapes from "./engine/shapes.js";
 
 import { renderText, type RenderTextOptions } from "./renderer.js";
+import { fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 
 export interface WriteOptions extends RenderTextOptions, AttachOptions {}
@@ -72,6 +74,8 @@ export function write(
   if (!el) return () => {};
 
   el.innerHTML = renderText(text, options);
-  return options.animate !== false ? attach(el, options) : () => {};
+  if (options.animate !== false) return attach(el, options);
+  fitGrain(el);
+  return () => {};
 }
 export { toSVG, toGIF, type GifOptions } from "./export.js";

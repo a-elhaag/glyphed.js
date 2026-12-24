@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToString } from "react-dom/server";
-import { Glyphed, GlyphedAnnotation, GlyphedChart, GlyphedDiagram, GlyphedIcon } from "../dist/react.js";
+import { Glyphed, GlyphedBody, GlyphedAnnotation, GlyphedChart, GlyphedDiagram, GlyphedIcon } from "../dist/react.js";
 import { icons } from "../dist/icons/index.js";
 
 const page = () =>
@@ -15,6 +15,7 @@ const page = () =>
     h(GlyphedChart, { type: "bar", data: [{ label: "a", value: 1 }] }),
     h(GlyphedDiagram, { nodes: [{ id: "a", label: "a" }], edges: [] }),
     h(GlyphedAnnotation, { type: "underline" }, "marked"),
+    h(GlyphedBody, { font: "Kalam", className: "body" }, "long text"),
   );
 
 test("server rendering needs no DOM and is deterministic, so hydration matches", () => {
@@ -23,6 +24,7 @@ test("server rendering needs no DOM and is deterministic, so hydration matches",
   assert.equal(html, renderToString(page()));
   assert.match(html, /<h1 class="title"><span><\/span><span>a &lt; b<\/span><\/h1>/);
   assert.match(html, />marked</);
+  assert.match(html, /<div class="body">long text<\/div>/);
 });
 
 test("the core entry does not import react", () => {

@@ -8,6 +8,7 @@ export {
 } from "./renderer.js";
 export { fitGrain, type Pen } from "./engine/stroke.js";
 export { attach, type AttachOptions } from "./observer.js";
+export { applyFont, bodyFonts, type BodyFont } from "./fonts.js";
 export { applyTheme, themes, type Theme, type ThemeName } from "./themes.js";
 export { renderIcon, drawIcon, type RenderIconOptions, type DrawIconOptions } from "./icon.js";
 export { icon, type Icon } from "./icons/types.js";

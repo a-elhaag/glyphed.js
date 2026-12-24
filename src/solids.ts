@@ -166,7 +166,7 @@ function hand(options: ViewOptions, seed: number) {
   const draw = (d: string, ink = color) => {
     // A seed per stroke, so one outline changing length while turning doesn't reshuffle the others.
     const rng = seeded(seed + ++count * 7919);
-    const markup = strokePath({ d: sketch(d, rng, { roughness: roughness * 0.8 }), animate, pen, color: ink, delay, duration: 450, className: "hw-solid-stroke" });
+    const markup = strokePath({ d: sketch(d, rng, { roughness: roughness * 1.3 }), animate, pen, color: ink, delay, duration: 450, className: "hw-solid-stroke" });
     delay += 120;
     return markup;
   };

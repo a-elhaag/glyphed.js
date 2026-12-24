@@ -39,3 +39,18 @@ test("a hostile icon path cannot break out of its attribute", () => {
   const bad = { name: "x", strokes: ['M0 0"/><script>alert(1)</script><path d="Z'] };
   for (const roughness of [0, 1]) assert.doesNotMatch(renderIcon(bad, { shade: "hatch", roughness }), /<script/);
 });
+
+test("shading is uneven by hand, and ruled when roughness is 0", () => {
+  const angles = (roughness) => {
+    const d = renderIcon(heart, { shade: "hatch", roughness, seed: 1 }).match(/<path d="([^"]*)"[^>]*hw-shade-stroke/)[1];
+    return new Set(
+      d.split("M").slice(1).map((line) => {
+        const n = line.match(/-?[\d.]+/g).map(Number);
+        const deg = (Math.atan2(n.at(-1) - n[1], n.at(-2) - n[0]) * 180) / Math.PI;
+        return Math.round(((deg % 180) + 180) % 180);
+      }),
+    ).size;
+  };
+  assert.equal(angles(0), 1);
+  assert.ok(angles(1) > 1);
+});

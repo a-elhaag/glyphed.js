@@ -1,7 +1,6 @@
 /** Pencil-style shading: pen strokes clipped to a shape, so it draws in like everything else. */
-import type { Rng } from "./random.js";
-import { sketch } from "./sketch.js";
-import { hatch } from "./shapes.js";
+import { signed, type Rng } from "./random.js";
+import { curve, type Point } from "./shapes.js";
 import { escapeAttr, fmt, strokePath, type Pen } from "./stroke.js";
 
 /** "hatch" is parallel lines, "cross" hatches twice, "solid" colors in like a marker. */
@@ -24,6 +23,35 @@ export interface ShadeOptions {
   opacity?: number;
 }
 
+/**
+ * Hatching the way a hand does it: no two gaps the same, the angle drifting from stroke to stroke, and each
+ * stroke a bit bent and shaky. `amount` 0 gives ruled lines, 1 a normal hand.
+ */
+function scribble(box: [number, number, number, number], gap: number, deg: number, rng: Rng, amount: number, loose: number): string {
+  const [x, y, w, h] = box;
+  const half = Math.hypot(w, h) / 2;
+  // Points along a stroke, close enough together to show a tremor at the scale of the gap.
+  const steps = Math.max(2, Math.min(24, Math.ceil((half * 2) / (gap * 4))));
+  const parts: string[] = [];
+  let forward = 1;
+  for (let o = -half; o <= half; o += gap * (1 + signed(rng, loose * amount)), forward = -forward) {
+    const angle = ((deg + signed(rng, 4 * amount)) * Math.PI) / 180;
+    const [dx, dy] = [Math.cos(angle) * forward, Math.sin(angle) * forward];
+    const base = (deg * Math.PI) / 180;
+    const [cx, cy] = [x + w / 2 - Math.sin(base) * o, y + h / 2 + Math.cos(base) * o];
+    const bend = signed(rng, gap * 0.9 * amount);
+    const points = Array.from({ length: steps + 1 }, (_, i): Point => {
+      const t = i / steps;
+      // One lazy bow over the whole stroke, plus a small shake at every point.
+      const off = bend * Math.sin(t * Math.PI) + signed(rng, gap * 0.22 * amount);
+      const along = (t * 2 - 1) * half;
+      return [cx + dx * along - dy * off, cy + dy * along + dx * off];
+    });
+    parts.push(curve(points));
+  }
+  return parts.join(" ");
+}
+
 /** Shades inside the path `shape`, whose bounding box is `box`. `evenodd` cuts overlapping parts of `shape` out. */
 export function shade(shape: string, box: [number, number, number, number], style: Shade, options: ShadeOptions, evenodd = false): string {
   const { rng, color, animate, delay = 0, duration = 900, roughness = 1, pen, dots, deg = 45, gap = 4.5 } = options;
@@ -32,7 +60,8 @@ export function shade(shape: string, box: [number, number, number, number], styl
   const solid = style === "solid";
   const lines = (style === "cross" ? [deg, deg + 90] : [deg]).map((angle, i) =>
     strokePath({
-      d: sketch(hatch(...box, solid ? gap * 0.8 : gap, angle), rng, { roughness: roughness * 0.6 }),
+      // A marker fill keeps its strokes close, or unevenness would leave bare stripes.
+      d: scribble(box, solid ? gap * 0.65 : gap, angle, rng, Math.min(roughness, 2), solid ? 0.1 : 0.45),
       animate,
       pen,
       dots,

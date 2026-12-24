@@ -198,7 +198,7 @@ function hand(options: ViewOptions, seed: number) {
     const [gap, opacity] = [[8, 0.14], [5, 0.28], [3.2, 0.45]][level - 1];
     return shade(shape, box, style, { rng, color: ink === color ? (options.shadeColor ?? color) : ink, animate, delay, roughness, pen, gap, opacity: strength ?? (style === "solid" ? opacity : undefined) }, evenodd);
   };
-  return Object.assign(draw, { fill, light: normalize(options.light ?? LIGHT), face: escapeAttr(options.faceColor ?? PAPER) });
+  return Object.assign(draw, { fill, shaded: !!options.shade, light: normalize(options.light ?? LIGHT), face: escapeAttr(options.faceColor ?? PAPER) });
 }
 
 function normalize(v: Vec): Vec {
@@ -442,13 +442,59 @@ function rounded(low: Vec, sides: Vec, options: ViewOptions) {
       return { normal, path };
     }),
   );
-  return { points, faces };
+  const core = Array.from({ length: 8 }, (_, i) => middle.map((n, k) => n + (i & (1 << k) ? 1 : -1) * (half[k] - r)) as Vec);
+  const flats = faces.map(({ normal }) => {
+    const axis = normal.findIndex(Boolean);
+    const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+    const quad = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      const p: Vec = [...middle];
+      p[axis] += normal[axis] * half[axis];
+      p[u] += a * (half[u] - r);
+      p[v] += b * (half[v] - r);
+      return p;
+    });
+    return { points: quad, normal };
+  });
+  return { points, faces, core, r, power, flats };
 }
 
 interface Soft {
   points: Vec[];
   /** `line` is false for the facets of a curved side, which are shaded but not outlined. */
   faces: { normal: Vec; path: (to: (p: Vec) => Point) => string; line?: boolean }[];
+  /** The surface again, for shading: the shape is `core` grown by a ball of radius `r`, with `flats` as its flat parts. */
+  core: Vec[];
+  r: number;
+  power: number;
+  flats: { points: Vec[]; normal: Vec }[];
+}
+
+/**
+ * The whole surface of a rounded shape as small patches, corners and edges included, each with the way it faces.
+ * A patch spans four neighbouring directions: its corners are the farthest points of the shape in each.
+ */
+function patches({ core, r, power, flats }: Soft): { points: Vec[]; normal: Vec }[] {
+  const [rows, columns] = [18, 36];
+  const direction = (row: number, column: number): Vec => {
+    const [a, b] = [(column / columns) * Math.PI * 2, (row / rows - 0.5) * Math.PI];
+    return [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)];
+  };
+  const farthest = (n: Vec): Vec => {
+    const along = (p: Vec) => p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
+    const from = core.reduce((best, p) => (along(p) > along(best) ? p : best));
+    // Where a ball with a superellipse profile faces `n`.
+    const bent = n.map((v) => Math.sign(v) * Math.abs(v) ** (1 / (power - 1)));
+    const length = bent.reduce((sum, v) => sum + Math.abs(v) ** power, 0) ** (1 / power);
+    return from.map((v, i) => v + (bent[i] / length) * r) as Vec;
+  };
+  const grid = Array.from({ length: rows + 1 }, (_, row) => Array.from({ length: columns }, (_, column) => farthest(direction(row, column))));
+  const curved = grid.slice(1).flatMap((above, row) =>
+    above.map((_, column) => {
+      const next = (column + 1) % columns;
+      return { points: [grid[row][column], grid[row][next], above[next], above[column]], normal: direction(row + 0.5, column + 0.5) };
+    }),
+  );
+  return [...flats, ...curved];
 }
 
 /**
@@ -531,7 +577,12 @@ function roundedMesh(m: Mesh, [w, h, d]: Vec, shape: "cylinder" | "cone" | "pyra
     };
     return { normal, path, line: !smooth };
   });
-  return { points, faces };
+  // The curved sides come out of the patches; only the flat faces are added to them.
+  const flats = m.faces.filter((f) => !f.smooth).map(({ at }) => {
+    const normal = normalOf(m.points, at);
+    return { points: at.map((i) => core[i].map((n, k) => n + normal[k] * r) as Vec), normal };
+  });
+  return { points, faces, core, r, power, flats };
 }
 
 function roundedMarkup(shape: Soft, turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, ink?: string): string {
@@ -539,11 +590,21 @@ function roundedMarkup(shape: Soft, turn: number, tilt: number, to: (p: Vec) => 
   const outline = hull(shape.points.map(screen));
   const front = shape.faces.filter((f) => rotate(f.normal, turn, tilt)[2] > 0.02);
   const box = bounds(outline);
-  const tones = front.map((f) => {
-    const lit = Math.max(0, rotate(f.normal, turn, tilt).reduce((sum, n, i) => sum + n * stroke.light[i], 0));
-    return lit > 0.7 ? 0 : lit > 0.45 ? 1 : lit > 0.15 ? 2 : 3;
-  });
-  const shading = [1, 2, 3].map((level) => stroke.fill(front.filter((_, i) => tones[i] === level).map((f) => f.path(screen)).join(" "), box, level, ink));
+  const tones: string[][] = [[], [], [], []];
+  if (stroke.shaded) {
+    for (const patch of patches(shape)) {
+      const normal = rotate(patch.normal, turn, tilt);
+      if (normal[2] <= 0) continue;
+      const lit = Math.max(0, normal.reduce((sum, n, i) => sum + n * stroke.light[i], 0));
+      const level = lit > 0.7 ? 0 : lit > 0.45 ? 1 : lit > 0.15 ? 2 : 3;
+      if (!level) continue;
+      const on = patch.points.map(screen);
+      // All wound the same way, so patches that overlap add up instead of cutting holes.
+      const area = on.reduce((sum, [x, y], i) => sum + x * on[(i + 1) % on.length][1] - on[(i + 1) % on.length][0] * y, 0);
+      tones[level].push(poly(area < 0 ? on.reverse() : on, true));
+    }
+  }
+  const shading = [1, 2, 3].map((level) => stroke.fill(tones[level].join(" "), box, level, ink));
   return (
     `<path d="${poly(outline, true)}" fill="${stroke.face}" stroke="none" />${shading.join("")}` +
     stroke(poly(outline, true), ink, 0.2) +

@@ -44,3 +44,9 @@ test("corners apply to cylinder, cone and pyramid", () => {
     }
   }
 });
+
+test("shading covers the rounded corners, not just the flat faces", () => {
+  // Seen square on, lit from the right: only the curved right-hand side of the front is turned away enough to shade.
+  const svg = renderSolid({ shape: "cube", corners: "round", cornerRadius: 1, turn: 0, tilt: 0, light: [1, 0, 1], shade: "solid", seed: 1, animate: false });
+  assert.match(svg, /<clipPath/);
+});

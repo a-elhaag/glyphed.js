@@ -48,6 +48,7 @@ export {
   type ViewOptions,
   type InteractiveOptions,
 } from "./solids.js";
+export { type Shade } from "./engine/shade.js";
 export { sketch, type SketchOptions } from "./engine/sketch.js";
 export * as shapes from "./engine/shapes.js";
 

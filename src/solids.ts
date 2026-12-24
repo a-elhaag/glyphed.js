@@ -3,6 +3,7 @@
  * Every solid here is convex, so hiding the faces that look away is exact hidden-line removal.
  */
 import { seeded } from "./engine/random.js";
+import { shade, type Shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
 import { circle, poly, type Point } from "./engine/shapes.js";
 import { DRAW_CLASS, applyPen, escapeAttr, fmt, strokePath, type Pen } from "./engine/stroke.js";
@@ -20,6 +21,8 @@ interface Mesh {
 }
 
 export interface ViewOptions {
+  /** Shade it in: "hatch", "cross" or "solid". Default none. */
+  shade?: Shade;
   /** Width and height in px (default 200 for a solid; a chart uses `width` and `height`). */
   size?: number;
   /** Tilt towards the viewer in degrees (default 25). */
@@ -146,28 +149,67 @@ function hand(options: ViewOptions, seed: number) {
   let count = 0;
   const { animate = true, roughness = 1, color = INK, pen } = options;
   let delay = 0;
-  return (d: string, ink = color) => {
+  const draw = (d: string, ink = color) => {
     // A seed per stroke, so one outline changing length while turning doesn't reshuffle the others.
     const rng = seeded(seed + ++count * 7919);
     const markup = strokePath({ d: sketch(d, rng, { roughness: roughness * 0.8 }), animate, pen, color: ink, delay, duration: 450, className: "hw-solid-stroke" });
     delay += 120;
     return markup;
   };
+  /** `dark` shading is drawn denser. */
+  const fill = (shape: string, box: [number, number, number, number], dark: boolean, ink = color, evenodd = false) => {
+    if (!options.shade) return "";
+    const rng = seeded(seed + ++count * 7919);
+    const markup = shade(shape, box, options.shade, { rng, color: ink, animate, delay, roughness, pen, gap: dark ? 3.5 : 6.5, opacity: options.shade === "solid" && dark ? 0.42 : undefined }, evenodd);
+    delay += 120;
+    return markup;
+  };
+  return Object.assign(draw, { fill });
+}
+
+type Hand = ReturnType<typeof hand>;
+
+/** Light comes from the upper left, a little in front. */
+const LIGHT: Vec = [-0.5, 0.6, 0.62];
+
+/** How lit a face is, from -1 to 1: its outward normal against the light. */
+function light(points: Vec[], at: number[]): number {
+  const [a, b, c] = [points[at[0]], points[at[1]], points[at[2]]];
+  const [u, v] = [b.map((n, i) => n - a[i]), c.map((n, i) => n - a[i])];
+  const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  return normal.reduce((sum, n, i) => sum + n * LIGHT[i], 0) / (Math.hypot(...normal) || 1);
+}
+
+/** Shades the faces turned from the light, grouped by tone so a curved side reads as one patch. */
+function toneMarkup(points: Vec[], screen: Point[], faces: Mesh["faces"], stroke: Hand, ink?: string): string {
+  const tone = (f: Mesh["faces"][number]) => {
+    const lit = light(points, f.at);
+    return lit > 0.7 ? 0 : lit > 0.2 ? 1 : 2;
+  };
+  return [1, 2]
+    .map((level) => {
+      const patch = faces.filter((f) => tone(f) === level).map((f) => f.at.map((i) => screen[i]));
+      if (!patch.length) return "";
+      const all = patch.flat();
+      const [xs, ys] = [all.map((p) => p[0]), all.map((p) => p[1])];
+      const [x, y] = [Math.min(...xs), Math.min(...ys)];
+      return stroke.fill(patch.map((p) => poly(p, true)).join(" "), [x, y, Math.max(...xs) - x, Math.max(...ys) - y], level === 2, ink);
+    })
+    .join("");
 }
 
 /** Paper-colored faces hide what is behind; the edges go on top. */
-function solidMarkup(m: Mesh, turn: number, tilt: number, to: (p: Vec) => Point, stroke: (d: string) => string): string {
+function solidMarkup(m: Mesh, turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, ink?: string): string {
   const turned = m.points.map((p) => rotate(p, turn, tilt));
   const screen = turned.map(to);
-  const fills = m.faces
-    .filter((f) => facing(turned, f.at))
-    .map((f) => `<path d="${poly(f.at.map((i) => screen[i]), true)}" fill="${PAPER}" stroke="none" />`);
-  const lines = chain(visibleEdges(m, turn, tilt)).map((path) => stroke(poly(path.map((i) => screen[i]))));
-  return fills.join("") + lines.join("");
+  const front = m.faces.filter((f) => facing(turned, f.at));
+  const fills = front.map((f) => `<path d="${poly(f.at.map((i) => screen[i]), true)}" fill="${PAPER}" stroke="none" />`);
+  const lines = chain(visibleEdges(m, turn, tilt)).map((path) => stroke(poly(path.map((i) => screen[i])), ink));
+  return fills.join("") + toneMarkup(turned, screen, front, stroke, ink) + lines.join("");
 }
 
 /** A sphere's outline is a circle from every side; two great circles show it turning. */
-function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke: (d: string) => string): string {
+function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke: Hand, seed: number): string {
   const [cx, cy] = to([0, 0, 0]);
   const radius = to([1, 0, 0])[0] - cx;
   const guides: Vec[][] = [(a: number): Vec => [Math.cos(a), 0, Math.sin(a)], (a: number): Vec => [0, Math.sin(a), Math.cos(a)]].map((at) =>
@@ -180,7 +222,17 @@ function sphereMarkup(turn: number, tilt: number, to: (p: Vec) => Point, stroke:
     const run = [...ring.slice(from), ...ring.slice(0, from)].filter((p) => p[2] > 0);
     return run.length > 1 ? stroke(poly(run.map(to))) : "";
   });
-  return `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" fill="${PAPER}" />${stroke(circle(cx, cy, radius))}${front.join("")}`;
+  // The shadow is a crescent along the lower right: the ball minus the same circle pushed towards the light.
+  const box: [number, number, number, number] = [cx - radius, cy - radius, radius * 2, radius * 2];
+  const crescent = (shift: number) => `${circle(cx, cy, radius)} ${circle(cx - radius * shift, cy - radius * shift, radius)}`;
+  const inside = (markup: string) => {
+    // Even-odd also keeps the sliver of the pushed circle outside the ball, so clip to the ball as well.
+    if (!markup) return "";
+    const id = `hw-ball-${seed.toString(36)}`;
+    return `<clipPath id="${id}"><circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" /></clipPath><g clip-path="url(#${id})">${markup}</g>`;
+  };
+  const shadow = inside(stroke.fill(crescent(0.45), box, false, undefined, true) + stroke.fill(crescent(0.18), box, true, undefined, true));
+  return `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" fill="${PAPER}" />${shadow}${stroke(circle(cx, cy, radius))}${front.join("")}`;
 }
 
 function frame(w: number, h: number, title: string, body: string, pen?: Pen): string {
@@ -199,7 +251,7 @@ export function renderSolid(options: SolidOptions): string {
   const scale = size / 2 / 1.8;
   const to = ([x, y]: Vec): Point => [size / 2 + x * scale, size / 2 - y * scale];
   const stroke = hand(options, seed);
-  const body = shape === "sphere" ? sphereMarkup(turn, tilt, to, stroke) : solidMarkup(mesh(shape), turn, tilt, to, stroke);
+  const body = shape === "sphere" ? sphereMarkup(turn, tilt, to, stroke, seed) : solidMarkup(mesh(shape), turn, tilt, to, stroke);
   return frame(size, size, options.title ?? shape, body, options.pen);
 }
 
@@ -238,7 +290,7 @@ export function renderBarChart3D(options: BarChart3DOptions): string {
     .sort((a, b) => a.depth - b.depth)
     .map(({ d, i, x, tall }) => {
       const ink = d.color ?? options.color ?? INK;
-      const shapes = solidMarkup(box(x, -1.5, -0.5, 1, tall, 1), turn, tilt, to, (path) => stroke(path, ink));
+      const shapes = solidMarkup(box(x, -1.5, -0.5, 1, tall, 1), turn, tilt, to, stroke, ink);
       const [vx, vy] = to(rotate([x + 0.5, -1.5 + tall, 0], turn, tilt));
       const [lx, ly] = to(rotate([x + 0.5, -1.5, 0.5], turn, tilt));
       return `<g>${shapes}${text(String(values[i]), [vx, vy - 20])}${text(d.label, [lx, ly + 16])}</g>`;

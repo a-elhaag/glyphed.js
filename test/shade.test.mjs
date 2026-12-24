@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { renderSolid, renderBarChart3D, renderChart, renderDiagram, renderIcon } from "../dist/index.js";
+import { heart, check } from "../dist/icons/index.js";
+
+const data = [{ label: "a", value: 3 }, { label: "b", value: 5 }];
+const renders = (shade) => [
+  ...["cube", "sphere", "cylinder", "cone", "pyramid"].map((shape) => renderSolid({ shape, shade })),
+  renderBarChart3D({ data, shade }),
+  renderDiagram({ nodes: [{ id: "a", label: "a" }], edges: [], shade }),
+  renderIcon(heart, { shade }),
+  ...["bar", "line", "area", "pie", "donut"].map((type) => renderChart({ type, data, fill: shade })),
+];
+
+test("every style shades, without NaN", () => {
+  for (const style of ["hatch", "cross", "solid"]) {
+    for (const svg of renders(style)) assert.ok(svg.includes("hw-shade") && !/NaN|Infinity/.test(svg));
+  }
+});
+
+test("off by default, and open icons have nothing to shade", () => {
+  assert.doesNotMatch(renderSolid({ shape: "cube" }), /hw-shade/);
+  assert.doesNotMatch(renderChart({ type: "bar", data, fill: "none" }), /hw-shade/);
+  assert.doesNotMatch(renderIcon(check, { shade: "hatch" }), /hw-shade/);
+});
+
+test("seeded shading repeats exactly", () => {
+  // Chart lettering is random even with a seed, so compare only the shading.
+  const shading = () => renderChart({ type: "pie", data, seed: 2, fill: "hatch" }).match(/<clipPath.*?<\/g>/g).join("");
+  assert.equal(shading(), shading());
+  assert.equal(renderSolid({ shape: "sphere", shade: "cross", seed: 2 }), renderSolid({ shape: "sphere", shade: "cross", seed: 2 }));
+});
+
+test("charts are unshaded unless asked", () => {
+  for (const type of ["bar", "line", "area", "pie", "donut"]) assert.doesNotMatch(renderChart({ type, data }), /hw-shade/);
+});

@@ -1,5 +1,6 @@
 import type { Icon } from "./icons/types.js";
 import { rngFor } from "./engine/random.js";
+import { shade, type Shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
 import { DRAW_CLASS, applyPen, escapeAttr, fmt, jitterTransform, randomJitter, strokePath, type Pen } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
@@ -7,6 +8,8 @@ import { attach, type AttachOptions } from "./observer.js";
 const ICON_STROKE_STAGGER_MS = 90;
 
 export interface RenderIconOptions {
+  /** Shade the icon's closed shapes: "hatch", "cross" or "solid". Default none. */
+  shade?: Shade;
   /** Draw strokes in one after another (default true). False renders fully drawn. */
   animate?: boolean;
   /** Rendered size in px (default 24 — one line of glyphed text). */
@@ -84,7 +87,19 @@ export function renderIcon(icon: Icon, options: RenderIconOptions = {}): string 
   } = options;
   const rng = rngFor(seed);
   const transform = jitterTransform(0, 0, 12, 12, randomJitter(rng, 0.5 * roughness));
-  const strokes = icon.strokes
+  // Only closed shapes have an inside to shade.
+  const shading = options.shade
+    ? icon.strokes
+        .filter((d) => /Z\s*$/i.test(d))
+        .map((d) => {
+          const n = d.match(/-?[\d.]+/g)!.map(Number);
+          const [xs, ys] = [n.filter((_, i) => i % 2 === 0), n.filter((_, i) => i % 2)];
+          const box: [number, number, number, number] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+          return shade(d, box, options.shade!, { rng, color: color ?? "var(--hw-color, #000)", animate, delay, roughness: roughness * 0.5, pen, dots, gap: 3 });
+        })
+        .join("")
+    : "";
+  const strokes = shading + icon.strokes
     .map((d, i) =>
       strokePath({
         d: sketch(d, rng, { roughness }),

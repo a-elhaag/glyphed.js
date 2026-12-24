@@ -1,4 +1,5 @@
 import { rngFor } from "./engine/random.js";
+import { shade, type Shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
 import { curve, ellipse, head, poly, rect, type Point } from "./engine/shapes.js";
 import { DRAW_CLASS, STAGGER_MS, escapeAttr, fmt, strokePath, applyPen, type Pen } from "./engine/stroke.js";
@@ -21,6 +22,8 @@ export interface DiagramEdge {
 }
 
 export interface DiagramOptions {
+  /** Shade it in: "hatch", "cross" or "solid". Default none. */
+  shade?: Shade;
   /** What it is drawn with (default "pen"). */
   pen?: Pen;
   nodes: DiagramNode[];
@@ -291,7 +294,11 @@ export function renderDiagram(options: DiagramOptions): string {
     bound(x - w / 2, y - h / 2);
     bound(x + w / 2, y + h / 2);
     const tint = own && cssColor(own) ? ` style="--hw-color:${cssColor(own)}"` : "";
-    return `<g class="hw-diagram-node" data-id="${escapeAttr(id)}"${tint}>${stroke(outline, NODE_MS)}${text(label, x, y, NODE_SCALE)}</g>`;
+    // Kept light so the label stays readable on top.
+    const shading = options.shade
+      ? `<g opacity="0.45">${shade(outline, [x - w / 2, y - h / 2, w, h], options.shade, { rng, color: INK, animate, delay: clock, roughness, pen: options.pen, dots, gap: 6 })}</g>`
+      : "";
+    return `<g class="hw-diagram-node" data-id="${escapeAttr(id)}"${tint}>${shading}${stroke(outline, NODE_MS)}${text(label, x, y, NODE_SCALE)}</g>`;
   };
 
   // Edges between the same two nodes would lie on top of each other, so they bow apart.

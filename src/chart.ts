@@ -1,7 +1,8 @@
 import { rngFor, type Rng } from "./engine/random.js";
 import { sketch } from "./engine/sketch.js";
-import { arcTo, circle, curve, hatch, line, poly, polar, rect, type Point } from "./engine/shapes.js";
+import { arcTo, circle, curve, line, poly, polar, rect, type Point } from "./engine/shapes.js";
 import { DRAW_CLASS, STAGGER_MS, escapeAttr, escapeText, fmt, strokePath, applyPen, type Pen } from "./engine/stroke.js";
+import { shade, type Shade } from "./engine/shade.js";
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
 
@@ -33,8 +34,8 @@ export interface ChartOptions {
   color?: string;
   /** Categorical colors for series and for pie and donut slices, assigned in order. Default `chartPalette`. */
   colors?: string[];
-  /** Hatched shading inside bars, slices, and under lines (default), or outlines only. */
-  fill?: "hatch" | "none";
+  /** Shading inside bars and slices and under lines. Default "none": outlines only. */
+  fill?: Shade | "none";
   /** How values print in labels. Stick to characters glyphed.js can draw (digits, `. , - + :`, letters). */
   format?: (value: number) => string;
   /** Accessible name. Defaults to a summary of the data. */
@@ -62,8 +63,6 @@ const SERIES_HATCH = [45, 135, 0, 90, 20, 110];
 type Datum = ChartDatum & { value: number };
 type Style = Required<Pick<ChartOptions, "color" | "fill" | "format">>;
 
-let clipCounter = 0;
-
 /** Everything one chart render shares: the pen, the clock, and the output buffer. */
 class Canvas {
   readonly parts: string[] = [];
@@ -77,6 +76,7 @@ class Canvas {
     readonly roughness: number,
     readonly dots: boolean,
     readonly pen?: Pen,
+    readonly fill: Shade | "none" = "hatch",
   ) {}
 
   stroke(d: string, opts: { color?: string; width?: number; duration?: number; opacity?: number; roughness?: number; advance?: number } = {}) {
@@ -97,13 +97,12 @@ class Canvas {
     return markup;
   }
 
-  /** Hatch lines clipped to `shape` — one path, so it shades in as a single zig-zag stroke. */
+  /** Shading clipped to `shape`, in the chart's fill style. */
   hatch(shape: string, box: [number, number, number, number], color: string, deg: number, gap = 4.5) {
-    const id = `hw-clip-${++clipCounter}`;
-    this.defs.push(`<clipPath id="${id}"><path d="${shape}" /></clipPath>`);
-    const d = hatch(...box, gap, deg);
-    const markup = this.stroke(d, { color, width: 1.3, duration: HATCH_MS, opacity: 0.75, roughness: this.roughness * 0.6, advance: 90 });
-    return `<g clip-path="url(#${id})">${markup}</g>`;
+    const style = this.fill === "none" ? "hatch" : this.fill;
+    const markup = shade(shape, box, style, { rng: this.rng, color, animate: this.animate, delay: this.clock, roughness: this.roughness, pen: this.pen, dots: this.dots, deg, gap });
+    this.clock += 90;
+    return markup;
   }
 
   /** Handwritten label. `y` is the vertical center of the text. */
@@ -136,7 +135,7 @@ function barChart(c: Canvas, data: Datum[], w: number, h: number, o: Style) {
     const color = d.color ?? o.color;
     const outline = rect(x, barTop, barW, bottom - barTop);
     const marks = [c.stroke(poly([[x, bottom], [x, barTop], [x + barW, barTop], [x + barW, bottom]]), { color })];
-    if (o.fill === "hatch" && bottom - barTop > 3) {
+    if (o.fill !== "none" && bottom - barTop > 3) {
       marks.push(c.hatch(outline, [x, barTop, barW, bottom - barTop], color, 45));
     }
     marks.push(c.text(o.format(d.value), cx, barTop - 10, "middle", VALUE_SCALE, slot - 4));
@@ -158,7 +157,7 @@ function seriesBarChart(c: Canvas, data: Datum[], w: number, h: number, names: s
     const color = colors[j] ?? INK;
     const swatch = rect(x, y - 5, 10, 10);
     c.parts.push(c.stroke(swatch, { color, width: 1.5, duration: 200, advance: 40, roughness: c.roughness * 0.5 }));
-    if (o.fill === "hatch") c.parts.push(c.hatch(swatch, [x, y - 5, 10, 10], color, SERIES_HATCH[j % SERIES_HATCH.length], 3));
+    if (o.fill !== "none") c.parts.push(c.hatch(swatch, [x, y - 5, 10, 10], color, SERIES_HATCH[j % SERIES_HATCH.length], 3));
     c.parts.push(c.text(name, x + 15, y, "start", VALUE_SCALE, col - 24));
   });
 
@@ -185,7 +184,7 @@ function seriesBarChart(c: Canvas, data: Datum[], w: number, h: number, names: s
       const [bx, bw] = stacked ? [x, barW] : [x + 1, Math.max(barW - 2, 1)];
       const outline = rect(bx, y, bw, y0 - y);
       const marks = [c.stroke(outline, { color })];
-      if (o.fill === "hatch" && y0 - y > 3) marks.push(c.hatch(outline, [bx, y, bw, y0 - y], color, SERIES_HATCH[j % SERIES_HATCH.length]));
+      if (o.fill !== "none" && y0 - y > 3) marks.push(c.hatch(outline, [bx, y, bw, y0 - y], color, SERIES_HATCH[j % SERIES_HATCH.length]));
       // Narrow bars would shrink the number past reading; the tooltip still has it.
       if (!stacked && barW >= 16) marks.push(c.text(o.format(v), bx + bw / 2, y - 9, "middle", VALUE_SCALE, barW));
       c.parts.push(hitArea(outline, `${d.label}, ${name}: ${o.format(v)}`, marks.join("")));
@@ -246,8 +245,8 @@ function lineChart(c: Canvas, data: Datum[], w: number, h: number, area: boolean
   if (points.length > 1) {
     const under = `${path} L${fmt(right)} ${fmt(bottom)} L${fmt(left)} ${fmt(bottom)} Z`;
     const box: [number, number, number, number] = [left, top, right - left, bottom - top];
-    if (o.fill === "hatch") c.parts.push(c.hatch(under, box, o.color, 135, area ? 6 : 5.5));
-    if (o.fill === "hatch" && area) c.parts.push(c.hatch(under, box, o.color, 45, 6));
+    if (o.fill !== "none") c.parts.push(c.hatch(under, box, o.color, 135, area ? 6 : 5.5));
+    if (o.fill === "hatch" && area) /* "cross" already crosses */ c.parts.push(c.hatch(under, box, o.color, 45, 6));
     if (area) {
       for (const [px, py] of [points[0], points[points.length - 1]]) c.parts.push(c.stroke(line(px, bottom, px, py), { color: o.color, duration: 250 }));
     }
@@ -293,7 +292,7 @@ function pieChart(c: Canvas, data: Datum[], w: number, h: number, donut: boolean
     }
 
     const marks = [c.stroke(shape, { color, duration: 350 + sweep * 2 })];
-    if (o.fill === "hatch") {
+    if (o.fill !== "none") {
       // Alternate hatch direction as a second cue beside color, so neighbours read apart without it.
       marks.push(c.hatch(shape, [cx - r, cy - r, r * 2, r * 2], color, i % 2 === 0 ? 45 : 135, 4 + (i % 3)));
     }
@@ -323,7 +322,7 @@ export function renderChart(options: ChartOptions): string {
     height = 220,
     color = INK,
     colors = chartPalette,
-    fill = "hatch",
+    fill = "none",
     format = (v: number) => String(Math.round(v * 100) / 100),
     animate = true,
     roughness = 1,
@@ -351,7 +350,7 @@ export function renderChart(options: ChartOptions): string {
       values: [...series!.slice(0, keep).map((_, j) => d.values?.[j] ?? 0), (d.values?.slice(keep, end) ?? []).reduce((a, b) => a + b, 0)],
     }));
   }
-  const c = new Canvas(rngFor(seed), animate, roughness, dots, options.pen);
+  const c = new Canvas(rngFor(seed), animate, roughness, dots, options.pen, fill);
 
   const style: Style = { color, fill, format };
   if (series) seriesBarChart(c, data, width, height, series, hues, options.stacked ?? false, style);

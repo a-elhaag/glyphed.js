@@ -132,7 +132,7 @@ mark.remove();
 
 ### Charts
 
-Bar, line, pie, and donut charts with hatched fills and handwritten labels. No charting dependency.
+Bar, line, pie, and donut charts with handwritten labels and optional shading. No charting dependency.
 
 ```js
 import { drawChart, renderSparkline } from "glyphed.js";
@@ -149,7 +149,7 @@ drawChart("#stats", {
 el.innerHTML = renderSparkline([3, 5, 4, 8, 12], { label: "Rising" }); // one text-line tall
 ```
 
-Pie and donut slices take colors from `chartPalette` in order (colorblind-checked) and alternate hatch direction as a second cue; slices past the palette fold into "Other". Each mark carries a native hover tooltip.
+Pie and donut slices take colors from `chartPalette` in order (colorblind-checked) and, when shaded, alternate hatch direction as a second cue; slices past the palette fold into "Other". Each mark carries a native hover tooltip.
 
 ## API
 
@@ -218,7 +218,7 @@ Options: `type` (required), `color`, `strokeWidth`, `padding` (px, default 4), `
 
 ### `renderChart(options)` / `drawChart(target, options)`
 
-Options: `type` (`"bar" | "line" | "pie" | "donut"`), `data` (`{ label, value, color? }[]`, non-negative values), `width` (360), `height` (220), `color` (bar/line), `colors` (pie/donut, default `chartPalette`), `fill` (`"hatch"` or `"none"`), `format` (value → label string), `title`, `animate`, `roughness`, `seed`, `dots`.
+Options: `type` (`"bar" | "line" | "pie" | "donut"`), `data` (`{ label, value, color? }[]`, non-negative values), `width` (360), `height` (220), `color` (bar/line), `colors` (pie/donut, default `chartPalette`), `fill` (`"none"` by default, or `"hatch"`, `"cross"`, `"solid"`), `format` (value → label string), `title`, `animate`, `roughness`, `seed`, `dots`.
 
 ### `renderSparkline(values, options?)`
 
@@ -327,6 +327,16 @@ drawBarChart3D("#sales", { data: [{ label: "Mon", value: 12 }, { label: "Tue", v
 ```
 
 `renderSolid()` and `renderBarChart3D()` return SVG strings. Options: `turn`, `tilt`, `size` (or `width` and `height` for the chart), `color`, `pen`, `roughness`, `seed`, `animate`. Hidden faces are filled with `--hw-paper` (default white), so set it to your background color.
+
+## Shading
+
+`shade: "hatch" | "cross" | "solid"` colors in icons, 3D shapes, 3D bar charts and diagram nodes. On 3D shapes, sides turned from the light are shaded darker. Charts use `fill` for the same three styles. Shading is off unless you ask for it.
+
+```js
+drawSolid("#ball", { shape: "sphere", shade: "hatch" });
+drawIcon("#love", heart, { shade: "solid", color: "#c63d24" });
+drawChart("#stats", { type: "bar", data, fill: "cross" });
+```
 
 ## Export
 

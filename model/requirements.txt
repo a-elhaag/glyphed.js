@@ -1,0 +1,6 @@
+mlx
+numpy
+pillow
+scikit-image
+matplotlib
+jupyter

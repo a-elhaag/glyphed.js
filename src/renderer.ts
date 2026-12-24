@@ -118,7 +118,7 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
     const width = entry.variantWidths?.[variantIndex] ?? entry.width;
 
     if (d) {
-      const transform = jitterTransform(x, 0, width / 2, LETTER_HEIGHT / 2, randomJitter());
+      const transform = jitterTransform(x, 0, width / 2, LETTER_HEIGHT / 2, randomJitter(Math.random, 0.35));
       paths.push(strokePath({ d, transform, animate, delay, dots, pen, width: strokeWidth, className: "hw-letter" }));
     }
 

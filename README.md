@@ -460,4 +460,6 @@ The renderer drives the page on a virtual clock and captures every frame, so out
 
 ## License
 
-ISC
+[PolyForm Shield 1.0.0](LICENSE). Source-available, not open source. You may use glyphed.js for any purpose, including commercial websites and apps, except to provide a product that competes with glyphed.js or with a product its author provides using it.
+
+Versions up to 2.0.1 were released under the ISC license and stay under it.

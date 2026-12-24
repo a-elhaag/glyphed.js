@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0
+
+### Added
+- `applyTheme()` and `themes`: chalkboard, notebook and blueprint.
+- `fitGrain()`, to size pencil and chalk grain for drawings you insert yourself.
+
+### Fixed
+- Pencil and chalk grain no longer turns to blotches on large drawings.
+
 ## 3.0.0
 
 ### Breaking

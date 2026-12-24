@@ -1,7 +1,7 @@
 import type { Icon } from "./icons/types.js";
 import { rngFor } from "./engine/random.js";
 import { sketch } from "./engine/sketch.js";
-import { DRAW_CLASS, escapeAttr, fmt, jitterTransform, randomJitter, strokePath } from "./engine/stroke.js";
+import { DRAW_CLASS, applyPen, escapeAttr, fmt, jitterTransform, randomJitter, strokePath, type Pen } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 
 const ICON_STROKE_STAGGER_MS = 90;
@@ -15,6 +15,8 @@ export interface RenderIconOptions {
   color?: string;
   /** Pen width in grid units (default 2, same as the letters). */
   strokeWidth?: number;
+  /** Pen style: "pen" (default), "marker", "pencil" or "chalk". */
+  pen?: Pen;
   /** How shaky the hand is: 0 = clean, 1 = default, 2 = loose. */
   roughness?: number;
   /** Seed for a repeatable drawing (e.g. to match SSR and client). Omit for a fresh hand every render. */
@@ -78,6 +80,7 @@ export function renderIcon(icon: Icon, options: RenderIconOptions = {}): string 
     label,
     dots,
     hover = false,
+    pen,
   } = options;
   const rng = rngFor(seed);
   const transform = jitterTransform(0, 0, 12, 12, randomJitter(rng, 0.5 * roughness));
@@ -90,6 +93,7 @@ export function renderIcon(icon: Icon, options: RenderIconOptions = {}): string 
         delay: delay + i * ICON_STROKE_STAGGER_MS,
         color,
         width: strokeWidth,
+        pen,
         className: "hw-icon-stroke",
       }),
     )
@@ -99,20 +103,24 @@ export function renderIcon(icon: Icon, options: RenderIconOptions = {}): string 
   return (
     `<svg class="hw-icon ${DRAW_CLASS}" data-icon="${escapeAttr(icon.name)}" xmlns="http://www.w3.org/2000/svg" ` +
     `width="${fmt(size)}" height="${fmt(size)}" viewBox="0 0 24 24" style="overflow:visible" ${a11y}>` +
-    (hover
-      ? `${hoverStyle(icon.name)}<g transform="${transform}"><g class="hw-hover hw-hover-${escapeAttr(icon.name.replace(/[^a-z0-9-]/gi, ""))}">${strokes}</g></g>`
-      : `<g transform="${transform}">${strokes}</g>`) +
+    (hover ? hoverStyle(icon.name) : "") +
+    applyPen(
+      pen,
+      hover
+        ? `<g transform="${transform}"><g class="hw-hover hw-hover-${escapeAttr(icon.name.replace(/[^a-z0-9-]/gi, ""))}">${strokes}</g></g>`
+        : `<g transform="${transform}">${strokes}</g>`,
+    ) +
     `</svg>`
   );
 }
 
 export interface DrawIconOptions extends RenderIconOptions, AttachOptions {}
 
-/** Renders `icon` into `target` and draws it in when scrolled into view (unless `animate: false`). */
-export function drawIcon(target: HTMLElement | string, icon: Icon, options: DrawIconOptions = {}): void {
+/** Renders `icon` into `target` and draws it in when scrolled into view (unless `animate: false`). Returns a cleanup. */
+export function drawIcon(target: HTMLElement | string, icon: Icon, options: DrawIconOptions = {}): () => void {
   const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
-  if (!el) return;
+  if (!el) return () => {};
 
   el.innerHTML = renderIcon(icon, options);
-  if (options.animate !== false) attach(el, options);
+  return options.animate !== false ? attach(el, options) : () => {};
 }

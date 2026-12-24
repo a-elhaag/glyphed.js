@@ -84,9 +84,27 @@ import { punctEquals } from "./punctuation/punct-equals.js";
 import { punctPlus } from "./punctuation/punct-plus.js";
 import { punctAt } from "./punctuation/punct-at.js";
 import { punctColon } from "./punctuation/punct-colon.js";
+import { punctHash } from "./punctuation/punct-hash.js";
+import { punctDollar } from "./punctuation/punct-dollar.js";
+import { punctPercent } from "./punctuation/punct-percent.js";
+import { punctSlash } from "./punctuation/punct-slash.js";
+import { punctBackslash } from "./punctuation/punct-backslash.js";
+import { punctSemicolon } from "./punctuation/punct-semicolon.js";
+import { punctLessThan } from "./punctuation/punct-less-than.js";
+import { punctGreaterThan } from "./punctuation/punct-greater-than.js";
+import { punctCaret } from "./punctuation/punct-caret.js";
+import { punctUnderscore } from "./punctuation/punct-underscore.js";
+import { punctPipe } from "./punctuation/punct-pipe.js";
+import { punctTilde } from "./punctuation/punct-tilde.js";
+import { punctEuro } from "./punctuation/punct-euro.js";
+import { cyrillic } from "./cyrillic.js";
+import { greek } from "./greek.js";
+import { arabicDigits } from "./arabic-digits.js";
+import { latinExtra } from "./latin-extra.js";
+import { accented } from "./accents.js";
 import { space } from "./space.js";
 
-export const glyphs: GlyphDatabase = {
+const drawn: GlyphDatabase = {
   " ": space,
   A: letterAUpper,
   a: letterA,
@@ -171,4 +189,35 @@ export const glyphs: GlyphDatabase = {
   "+": punctPlus,
   "@": punctAt,
   ":": punctColon,
+  "#": punctHash,
+  "$": punctDollar,
+  "%": punctPercent,
+  "/": punctSlash,
+  "\\": punctBackslash,
+  ";": punctSemicolon,
+  "<": punctLessThan,
+  ">": punctGreaterThan,
+  "^": punctCaret,
+  "_": punctUnderscore,
+  "|": punctPipe,
+  "~": punctTilde,
+  "€": punctEuro,
 };
+
+const scripts: GlyphDatabase = { ...drawn, ...latinExtra, ...cyrillic, ...greek, ...arabicDigits };
+
+/** Cyrillic and Greek letters shaped like an already drawn one reuse its drawing. */
+const LOOKALIKES: Record<string, string> = {
+  А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H", О: "O", Р: "P", С: "C", Т: "T", Х: "X",
+  а: "a", е: "e", о: "o", р: "p", с: "c", у: "y", х: "x",
+  Α: "A", Β: "B", Γ: "Г", Ε: "E", Ζ: "Z", Η: "H", Ι: "I", Κ: "K", Μ: "M", Ν: "N",
+  Ο: "O", Π: "П", Ρ: "P", Τ: "T", Υ: "Y", Φ: "Ф", Χ: "X",
+  κ: "к", ν: "v", ο: "o",
+};
+
+const letters: GlyphDatabase = {
+  ...scripts,
+  ...Object.fromEntries(Object.entries(LOOKALIKES).map(([alias, source]) => [alias, scripts[source]])),
+};
+
+export const glyphs: GlyphDatabase = { ...letters, ...accented(letters) };

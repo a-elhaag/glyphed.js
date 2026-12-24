@@ -1,4 +1,12 @@
-export { renderText, animateWriting, type RenderTextOptions } from "./renderer.js";
+export {
+  renderText,
+  animateWriting,
+  controls,
+  type RenderTextOptions,
+  type PlayOptions,
+  type DrawingControls,
+} from "./renderer.js";
+export { type Pen } from "./engine/stroke.js";
 export { attach, type AttachOptions } from "./observer.js";
 export { renderIcon, drawIcon, type RenderIconOptions, type DrawIconOptions } from "./icon.js";
 export { icon, type Icon } from "./icons/types.js";
@@ -21,6 +29,14 @@ export {
   type DrawChartOptions,
   type SparklineOptions,
 } from "./chart.js";
+export {
+  renderDiagram,
+  drawDiagram,
+  type DiagramNode,
+  type DiagramEdge,
+  type DiagramOptions,
+  type DrawDiagramOptions,
+} from "./diagram.js";
 export { sketch, type SketchOptions } from "./engine/sketch.js";
 export * as shapes from "./engine/shapes.js";
 
@@ -32,15 +48,17 @@ export interface WriteOptions extends RenderTextOptions, AttachOptions {}
 /**
  * One-call entry point: renders `text` into `target` and wires up the scroll-triggered
  * draw-in animation. Pass `{ animate: false }` for static, fully-drawn output (no observer).
+ * Returns a cleanup that disconnects the observer.
  */
 export function write(
   target: HTMLElement | string,
   text: string,
   options: WriteOptions = {}
-): void {
+): () => void {
   const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
-  if (!el) return;
+  if (!el) return () => {};
 
   el.innerHTML = renderText(text, options);
-  if (options.animate !== false) attach(el, options);
+  return options.animate !== false ? attach(el, options) : () => {};
 }
+export { toSVG, toGIF, type GifOptions } from "./export.js";

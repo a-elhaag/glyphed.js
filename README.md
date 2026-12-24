@@ -3,10 +3,10 @@
 Renders text, icons, annotations, and charts as animated hand-drawn SVG. Each letter is a real monoline glyph path (not a font), drawn in with a stroke animation as its word scrolls into view — with per-letter randomness (rotation, baseline drift, scale, and multiple hand-drawn variants per character) so the same word never renders identically twice.
 
 - Zero dependencies, ESM, TypeScript strict, ~small
-- Full a–z, A–Z, 0–9, and punctuation (`. , ! ? ' - & ( ) — " \` { } [ ] * = + @ :`) coverage
+- Latin (with German, French, Spanish, Nordic and Czech accented letters), Russian Cyrillic, joined right-to-left Arabic, 0–9, and punctuation; full a–z, A–Z (`. , ! ? ' - & ( ) — " \` { } [ ] * = + @ : ; # $ % € / \ < > ^ _ | ~`) coverage
 - Scroll-triggered draw-in animation via `IntersectionObserver`, or static fully-drawn output
 - Styleable with one CSS custom property (`--hw-color`)
-- 68 hand-drawn icons, text annotations (underline, circle, highlight…), and sketchy bar / line / pie / donut charts — all drawn by the same engine, so they match the lettering
+- 167 hand-drawn icons, text annotations (underline, circle, highlight…), and sketchy bar (grouped, stacked) / line / area / scatter / pie / donut charts, flowchart diagrams — all drawn by the same engine, so they match the lettering
 
 ## Install
 
@@ -106,7 +106,7 @@ import { icons } from "glyphed.js/icons"; // the whole set, keyed by name
 write("#hello", "Ship it :rocket: with :heart:", { icons });
 ```
 
-Bundled: `activity` `alert` `arrow-down` `arrow-left` `arrow-right` `arrow-up` `arrow-up-right` `bar-chart` `bell` `bolt` `bookmark` `bulb` `calendar` `camera` `cart` `check` `chevron-down` `chevron-left` `chevron-right` `chevron-up` `clock` `cloud` `code` `coffee` `download` `edit` `external-link` `eye` `file` `flag` `flame` `folder` `gift` `globe` `heart` `help` `home` `image` `info` `leaf` `link` `lock` `mail` `menu` `message` `minus` `moon` `music` `pie-chart` `pin` `plus` `refresh` `rocket` `search` `send` `sliders` `smile` `sparkle` `star` `sun` `terminal` `trash` `trending-down` `trending-up` `unlock` `upload` `user` `x`.
+Bundled: `activity` `alert` `anchor` `apple` `arrow-down` `arrow-left` `arrow-right` `arrow-up` `arrow-up-right` `bag` `balloon` `bar-chart` `battery` `bell` `bike` `bluetooth` `bolt` `book` `bookmark` `briefcase` `brush` `bug` `bulb` `cake` `calendar` `camera` `campfire` `car` `cart` `cat` `check` `chevron-down` `chevron-left` `chevron-right` `chevron-up` `clipboard` `clock` `cloud` `code` `coffee` `coin` `compass` `copy` `cpu` `credit-card` `crown` `database` `diamond` `dice` `disc` `download` `droplet` `earth` `edit` `external-link` `eye` `fast-forward` `file` `film` `fish` `flag` `flame` `flower` `folder` `gift` `git-branch` `glasses` `globe` `headphones` `heart` `help` `home` `hourglass` `image` `info` `key` `keyboard` `laptop` `leaf` `lifebuoy` `link` `lock` `mail` `map` `medal` `menu` `message` `mic` `minus` `monitor` `moon` `mountain` `mouse` `music` `paperclip` `pause` `paw` `pencil` `phone` `pie-chart` `pin` `pizza` `plane` `planet` `play` `plug` `plus` `podcast` `power` `printer` `puzzle` `qr-code` `radio` `rain` `record` `refresh` `repeat` `rewind` `rocket` `ruler` `save` `scissors` `search` `send` `server` `settings` `shield` `shuffle` `skip-back` `skip-forward` `sliders` `smile` `snow` `snowflake` `sparkle` `sprout` `star` `stop` `store` `storm` `sun` `sunrise` `tablet` `tag` `target` `terminal` `thermometer` `thumbs-up` `trash` `tree` `trending-down` `trending-up` `trophy` `truck` `tv` `umbrella` `unlock` `upload` `user` `video` `volume` `volume-off` `wallet` `watch` `wifi` `wind` `x`.
 
 Make your own with `icon(name, strokes)` — strokes are path strings (absolute `M L C Z`) or built with the `shapes` helpers:
 
@@ -255,6 +255,99 @@ Both layers use `Math.random()` directly and are **not deterministic** — re-re
 
 Color is the one themeable value, via the `--hw-color` custom property (see [Styling color](#styling-color)). Stroke width (`2`) and letter height (`24` units, viewBox-relative) are currently fixed, not configurable.
 
+## Arabic
+
+Arabic text is shaped and joined automatically and draws right to left, including inside English sentences. A sentence whose first letter is Arabic gets `dir="rtl"`; set `dir="rtl"` on your container too if you want it right-aligned. Randomness is per letter shape, with join points held fixed, and each joined word tilts as one piece.
+
+## Charts: area, scatter, grouped and stacked
+
+```js
+drawChart("#traffic", { type: "bar", series: ["Web", "Mobile"], stacked: true, // omit for side by side
+  data: [{ label: "Q1", values: [12, 19] }, { label: "Q2", values: [15, 11] }] });
+drawChart("#fit", { type: "scatter", data: [{ label: "Ada", x: 1, value: 3 }, { label: "Lin", x: 4, value: 9 }] });
+drawChart("#growth", { type: "area", data: [{ label: "Mon", value: 12 }, { label: "Tue", value: 19 }] });
+```
+
+## Diagrams
+
+Flowcharts with automatic layout. `renderDiagram(options)` returns a string, `drawDiagram(target, options)` draws it.
+
+```js
+drawDiagram("#flow", {
+  direction: "down", // or "right"
+  nodes: [
+    { id: "start", label: "Start", shape: "ellipse" },
+    { id: "check", label: "Valid?", shape: "diamond" },
+    { id: "save", label: "Save" },
+  ],
+  edges: [{ from: "start", to: "check" }, { from: "check", to: "save", label: "yes" }],
+});
+```
+
+## More annotations
+
+```js
+annotate("#typo", { type: "wavy", color: "#d33" });
+annotate("#price", { type: "arrow", note: "new!", side: "right" }); // or left, top, bottom
+annotate("#task", { type: "check", color: "green" });
+annotate("#old", { type: "scribble" });
+```
+
+Arrows, notes and checks sit outside the element and take no layout space, so leave room.
+
+## Animation controls
+
+```js
+const stop = write("#hello", "Hello!", { speed: 1.5, onFinish: (el) => console.log("done", el) });
+const drawing = controls(document.querySelector("#hello"));
+drawing.pause();
+drawing.resume();
+drawing.replay();
+await drawing.finished; // resolves at once if nothing is drawing yet
+stop(); // disconnects the scroll observer
+```
+
+## Pen styles
+
+`pen` is `"pen"` (default), `"marker"`, `"pencil"` or `"chalk"`, on text, icons, charts, diagrams and annotations.
+
+```js
+renderText("Chalk talk", { pen: "chalk", strokeWidth: 2.5 });
+```
+
+## Export
+
+Save a drawing as a standalone SVG or an animated GIF (browser only).
+
+```js
+import { toSVG, toGIF } from "glyphed.js";
+
+const el = document.querySelector("#note");
+const svg = new Blob([toSVG(el)], { type: "image/svg+xml" });
+const gif = await toGIF(el, { scale: 2 }); // fps 20, white background by default
+```
+
+Only glyphed.js drawings are exported, not ordinary HTML text or CSS around them.
+
+## React
+
+```bash
+npm install glyphed.js react
+```
+
+```tsx
+import { Glyphed, GlyphedAnnotation, GlyphedChart, GlyphedDiagram, GlyphedIcon } from "glyphed.js/react";
+import { icons } from "glyphed.js/icons";
+
+<Glyphed as="h1" text="Hello :heart:" icons={icons} pen="marker" speed={2} />
+<GlyphedIcon icon={icons.rocket} size={48} />
+<GlyphedChart type="bar" data={[{ label: "Mon", value: 3 }]} />
+<GlyphedDiagram nodes={[{ id: "a", label: "Draft" }, { id: "b", label: "Ship" }]} edges={[{ from: "a", to: "b" }]} />
+<p>This is <GlyphedAnnotation type="circle">important</GlyphedAnnotation>.</p>
+```
+
+A drawing is redrawn only when a prop's value changes. React 18 and 19.
+
 ## Copying text
 
 With `copyable` on (the default), each word carries a transparent `<span class="hw-copy">` holding the real characters, stretched over the drawn word. Selecting the handwriting highlights it like text, and copying gives the original string, spaces and line breaks included. Each copyable render also includes one small `<style>` rule so selected copy text stays invisible under a translucent highlight; override it with your own `.hw-copy::selection` rule.
@@ -270,6 +363,7 @@ Keep `.hw-sentence` and `.hw-token` inline (not flex or grid): browsers add line
 
 ## Accessibility
 
+- With `prefers-reduced-motion: reduce`, drawings appear at once instead of drawing in.
 - The outer `hw-sentence` span carries `aria-label="<original text>"` (HTML-escaped), so screen readers announce the real text rather than trying to parse decorative SVG paths.
 - Every `hw-word` SVG has `aria-hidden="true"`, removing the decorative glyph paths from the accessibility tree.
 
@@ -280,9 +374,15 @@ Keep `.hw-sentence` and `.hw-token` inline (not flex or grid): browsers add line
 | Lowercase   | `a`–`z`                 |
 | Uppercase   | `A`–`Z`                 |
 | Digits      | `0`–`9`                 |
-| Punctuation | `.` `,` `!` `?` `'` `-` `&` `(` `)` `—` `"` `` ` `` `{` `}` `[` `]` `*` `=` `+` `@` `:` |
+| Punctuation | `.` `,` `!` `?` `'` `-` `&` `(` `)` `—` `"` `` ` `` `{` `}` `[` `]` `*` `=` `+` `@` `:` `;` `#` `$` `%` `€` `/` `\` `<` `>` `^` `_` `\|` `~` |
+| European    | `ß` `ẞ` `ø` `Ø` `æ` `œ` `¿` `¡` `«` `»` `„` `“` `”` `‘` `’` `–` `…`, plus accented letters such as `ä` `é` `ñ` `ç` `å` `č` |
+| Greek       | modern alphabet including `ς`, tonos and dialytika (no polytonic) |
+| Polish      | `ą` `ć` `ę` `ł` `ń` `ó` `ś` `ź` `ż` and capitals |
+| Digits      | Arabic-Indic `٠`–`٩`, Persian `۰`–`۹`, `٪` |
+| Cyrillic    | `а`–`я`, `А`–`Я`, `ё`, `Ё` |
+| Arabic      | all letters with their joined shapes, lam-alef, short vowels, `،` `؛` `؟` |
 
-Characters outside this set (other punctuation, whitespace beyond the plain space used to split words, non-Latin scripts, emoji) are silently skipped — they contribute no path and no width. Unsupported _uppercase_ input falls back to the lowercase glyph if one exists (e.g. an accidental extra capital); punctuation is matched exactly, with no case folding.
+Characters outside this set (other punctuation, whitespace beyond the plain space used to split words, other scripts such as Hebrew, emoji) are silently skipped — they contribute no path and no width. Unsupported _uppercase_ input falls back to the lowercase glyph if one exists (e.g. an accidental extra capital); punctuation is matched exactly, with no case folding.
 
 ## Project structure
 
@@ -301,7 +401,8 @@ src/
     random.ts                  — Math.random or a seeded generator
   icons/
     index.ts                   — named exports + `icons` map (the `glyphed.js/icons` entry)
-    arrows.ts, interface.ts, objects.ts — icon definitions
+    arrows.ts, interface.ts, objects.ts,
+    media.ts, tech.ts, nature.ts, things.ts — icon definitions
   glyphs/
     types.ts                   — GlyphEntry / GlyphDatabase types
     glyphs.ts                  — aggregates every glyph module into one lookup table
@@ -331,9 +432,10 @@ Adding or editing a glyph means editing its own file under `glyphs/letters`, `gl
 ```bash
 npm run build      # tsc — compiles src/ to dist/ (ESM + .d.ts)
 npm run typecheck  # tsc --noEmit
+npm test
 ```
 
-There is no test suite or lint script yet.
+`npm test` builds and runs the checks in `test/`. There is no lint script yet.
 
 ## Demo
 

@@ -47,7 +47,45 @@ export function jitterTransform(
   );
 }
 
+/** What the drawing is made with. "pencil" and "chalk" get their grain from `applyPen()`. */
+export type Pen = "pen" | "marker" | "pencil" | "chalk";
+
+/** Width and opacity multipliers per pen. */
+const PENS: Record<Pen, [width: number, opacity: number]> = {
+  pen: [1, 1],
+  marker: [1.8, 0.75],
+  pencil: [0.75, 0.85],
+  chalk: [1.6, 0.95],
+};
+
+/** Noise [frequency, edge displacement, alpha slope, alpha offset] for the pens with grain. */
+const GRAIN: Partial<Record<Pen, [number, number, number, number]>> = {
+  pencil: [1.3, 0.7, 3, -0.6],
+  chalk: [0.9, 1.3, 4, -1.15],
+};
+
+/**
+ * Wraps drawn strokes in the pen's grain filter; other pens return `markup` untouched. Wrap once per
+ * <svg>: the filter region is relative to it, so flat lines (zero-height boxes) don't vanish. The id is
+ * random so server- and client-rendered drawings on one page don't clash.
+ */
+export function applyPen(pen: Pen | undefined, markup: string): string {
+  const grain = pen && GRAIN[pen];
+  if (!grain || !markup) return markup;
+  const [frequency, shift, slope, offset] = grain;
+  const id = `hw-${pen}-${Math.random().toString(36).slice(2, 10)}`;
+  return (
+    `<filter id="${id}" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="2" seed="${Math.floor(Math.random() * 1000)}" result="noise" />` +
+    `<feDisplacementMap in="SourceGraphic" in2="noise" scale="${shift}" xChannelSelector="R" yChannelSelector="G" result="rough" />` +
+    `<feColorMatrix in="noise" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${slope} 0 0 0 ${offset}" result="grain" />` +
+    `<feComposite in="rough" in2="grain" operator="in" /></filter><g filter="url(#${id})">${markup}</g>`
+  );
+}
+
 export interface StrokeOptions {
+  /** Scales `width` and `opacity` to match the pen (default "pen"). */
+  pen?: Pen;
   d: string;
   animate: boolean;
   /** ms before this stroke starts drawing. */
@@ -79,10 +117,13 @@ export function strokePath(options: StrokeOptions): string {
     color = "var(--hw-color, #000)",
     width = 2,
     opacity,
+    pen = "pen",
     linecap = "round",
     className,
     dots = false,
   } = options;
+  const [penWidth, penOpacity] = PENS[pen];
+  const alpha = (opacity ?? 1) * penOpacity;
   const ms = Math.round(duration);
   const wait = Math.round(delay);
   // A zero-length dash still gets its round cap painted, which shows as a dot at every undrawn
@@ -98,8 +139,8 @@ export function strokePath(options: StrokeOptions): string {
 
   return (
     `<path d="${d}"${transform ? ` transform="${transform}"` : ""} stroke="${escapeAttr(color)}" fill="none" ` +
-    `stroke-width="${fmt(width)}" stroke-linecap="${linecap}" stroke-linejoin="round"` +
-    `${opacity === undefined ? "" : ` stroke-opacity="${fmt(opacity)}"`} pathLength="1" style="${style}" class="${cls}" />`
+    `stroke-width="${fmt(width * penWidth)}" stroke-linecap="${linecap}" stroke-linejoin="round"` +
+    `${alpha === 1 ? "" : ` stroke-opacity="${fmt(alpha)}"`} pathLength="1" style="${style}" class="${cls}" />`
   );
 }
 

@@ -1,10 +1,13 @@
 import { glyphs, type GlyphEntry } from "./glyphs/glyphs.js";
+import { ARABIC_CHARS, draw, shape } from "./glyphs/arabic.js";
 import type { Icon } from "./icons/types.js";
 import { sketch } from "./engine/sketch.js";
 import {
   DRAW_CLASS,
   STAGGER_MS,
   STROKE_CLASS,
+  applyPen,
+  type Pen,
   escapeAttr,
   escapeText,
   fmt,
@@ -22,6 +25,18 @@ const INLINE_ICON_BEARING = 1;
 const INLINE_ICON_ADVANCE = 24 * INLINE_ICON_SCALE + INLINE_ICON_BEARING * 2;
 const ICON_STROKE_STAGGER_MS = 45;
 const SHORTCODE = /^:([a-z0-9-]+):/;
+const HAS_ARABIC = new RegExp(`[${ARABIC_CHARS}]`);
+/** A run of Arabic, including the spaces inside it, so several words keep their right-to-left order. */
+const ARABIC_RUN = new RegExp(`([${ARABIC_CHARS}]+(?: +[${ARABIC_CHARS}]+)*)`);
+const MIRRORED: Record<string, string> = { "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<", "«": "»", "»": "«" };
+
+type Direction = "ltr" | "rtl";
+
+/** Direction of the first letter, the same rule browsers use for `dir="auto"`. */
+function direction(text: string, fallback: Direction): Direction {
+  const letter = /\p{L}/u.exec(text)?.[0];
+  return letter ? (/\p{Script=Arabic}/u.test(letter) ? "rtl" : "ltr") : fallback;
+}
 
 /** Tracks the last variant index picked per character so the same glyph never repeats back-to-back. */
 const lastVariant = new Map<string, number>();
@@ -55,6 +70,10 @@ export interface LineOptions {
   animate?: boolean;
   icons?: Record<string, Icon>;
   dots?: boolean;
+  /** Pen style (default "pen"). For "pencil" / "chalk", wrap the returned paths in `applyPen()`. */
+  pen?: Pen;
+  /** Pen width in glyph units (default 2). */
+  strokeWidth?: number;
 }
 
 /**
@@ -62,11 +81,13 @@ export interface LineOptions {
  * `:name:` shortcodes become inline icons when `icons` has that name.
  */
 export function layoutLine(text: string, options: LineOptions = {}): LineLayout {
-  const { delayOffset = 0, animate = true, icons, dots = false } = options;
+  if (HAS_ARABIC.test(text)) return layoutMixed(text, options);
+  const { delayOffset = 0, animate = true, icons, dots = false, pen, strokeWidth = 2 } = options;
   let x = 0;
   const paths: string[] = [];
   let index = 0;
-  const chars = [...text];
+  // NFC so a letter typed as base + combining accent still finds its glyph.
+  const chars = [...text.normalize("NFC")];
 
   for (let i = 0; i < chars.length; i++) {
     const rawChar = chars[i];
@@ -76,7 +97,7 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
       const match = SHORTCODE.exec(chars.slice(i, i + 40).join(""));
       const icon = match && icons[match[1]];
       if (icon) {
-        paths.push(inlineIcon(icon, x, delay, animate, dots));
+        paths.push(inlineIcon(icon, x, delay, options));
         x += INLINE_ICON_ADVANCE;
         index++;
         i += match[0].length - 1;
@@ -98,7 +119,7 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
 
     if (d) {
       const transform = jitterTransform(x, 0, width / 2, LETTER_HEIGHT / 2, randomJitter());
-      paths.push(strokePath({ d, transform, animate, delay, dots, className: "hw-letter" }));
+      paths.push(strokePath({ d, transform, animate, delay, dots, pen, width: strokeWidth, className: "hw-letter" }));
     }
 
     x += width;
@@ -108,7 +129,50 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
   return { paths: paths.join(""), width: x, count: index };
 }
 
-function inlineIcon(icon: Icon, x: number, delay: number, animate: boolean, dots: boolean): string {
+/** Arabic words are joined, so they wobble as one piece instead of letter by letter. */
+function layoutArabic(text: string, options: LineOptions): LineLayout {
+  const { delayOffset = 0, animate = true, dots = false, pen, strokeWidth: ink = 2 } = options;
+  const letters = shape(text).map((l) => (l.char === " " ? { d: "", width: 7 } : draw(l)));
+  const width = letters.reduce((sum, l) => sum + (l?.width ?? 0), 0);
+  let x = width;
+  let count = 0;
+  const paths: string[] = [];
+  for (const letter of letters) {
+    if (!letter) continue;
+    x -= letter.width; // first letter sits furthest right
+    if (letter.d) {
+      const delay = (delayOffset + count) * STAGGER_MS;
+      paths.push(strokePath({ d: letter.d, transform: `translate(${fmt(x)} 0)`, animate, delay, dots, pen, width: ink, className: "hw-letter" }));
+    }
+    count++;
+  }
+  const jitter = jitterTransform(0, 0, width / 2, LETTER_HEIGHT / 2, randomJitter(Math.random, 0.25));
+  return { paths: `<g transform="${jitter}">${paths.join("")}</g>`, width, count };
+}
+
+/** Lays out each script run on its own, then places the runs in the line's reading direction. */
+function layoutMixed(text: string, options: LineOptions): LineLayout {
+  const rtl = direction(text, "ltr") === "rtl";
+  let count = 0;
+  const runs = text.split(ARABIC_RUN).filter(Boolean).map((run) => {
+    const delayOffset = (options.delayOffset ?? 0) + count;
+    const layout = HAS_ARABIC.test(run)
+      ? layoutArabic(run, { ...options, delayOffset })
+      : layoutLine(rtl ? [...run].map((c) => MIRRORED[c] ?? c).join("") : run, { ...options, delayOffset });
+    count += layout.count;
+    return layout;
+  });
+  let x = 0;
+  const paths = (rtl ? [...runs].reverse() : runs).map((run) => {
+    const placed = `<g transform="translate(${fmt(x)} 0)">${run.paths}</g>`;
+    x += run.width;
+    return placed;
+  });
+  return { paths: paths.join(""), width: x, count };
+}
+
+function inlineIcon(icon: Icon, x: number, delay: number, options: LineOptions): string {
+  const { animate = true, dots = false, pen, strokeWidth = 2 } = options;
   const transform = jitterTransform(
     x + INLINE_ICON_BEARING,
     (LETTER_HEIGHT - 24 * INLINE_ICON_SCALE) / 2,
@@ -125,7 +189,8 @@ function inlineIcon(icon: Icon, x: number, delay: number, animate: boolean, dots
         dots,
         delay: delay + i * ICON_STROKE_STAGGER_MS,
         // Compensate for the scale so icon ink matches letter ink.
-        width: 2 / INLINE_ICON_SCALE,
+        width: strokeWidth / INLINE_ICON_SCALE,
+        pen,
         className: "hw-icon-stroke",
       }),
     )
@@ -135,6 +200,8 @@ function inlineIcon(icon: Icon, x: number, delay: number, animate: boolean, dots
 
 interface WordOptions extends LineOptions {
   copyable: boolean;
+  /** Direction of the box the word sits in; decides which side the copy layer is pulled back from. */
+  dir?: Direction;
 }
 
 /** Monospace advance at the copy layer's 20px size; used to stretch the text across the drawn word. */
@@ -148,23 +215,25 @@ const COPY_CHAR_PX = COPY_FONT_PX * 0.6;
  * insert line breaks between words when copying. `overflow:hidden` puts its baseline at its bottom
  * edge, the same place an inline svg sits, so the two line up without extra rules.
  */
-function copyLayer(text: string, width: number): string {
+function copyLayer(text: string, width: number, dir: Direction = "ltr"): string {
   const length = [...text].length;
   if (!length || width <= 0) return "";
   const spacing = (width - length * COPY_CHAR_PX) / length;
   return (
     `<span class="hw-copy" aria-hidden="true" style="display:inline-block;width:${fmt(width)}px;height:${LETTER_HEIGHT}px;` +
-    `margin-left:${fmt(-width)}px;overflow:hidden;color:transparent;white-space:pre;` +
+    `margin-${dir === "rtl" ? "right" : "left"}:${fmt(-width)}px;overflow:hidden;color:transparent;white-space:pre;` +
     `font:${COPY_FONT_PX}px/${LETTER_HEIGHT}px monospace;letter-spacing:${fmt(spacing)}px">${escapeText(text)}</span>`
   );
 }
 
 function renderWord(word: string, options: WordOptions): { svg: string; letterCount: number } {
   const { paths, width, count } = layoutLine(word, options);
+  // Heavier ink than the default can reach past the glyph box; don't clip it.
+  const heavy = (options.pen && options.pen !== "pen") || (options.strokeWidth ?? 2) > 2;
   const svg =
     `<svg class="hw-word ${DRAW_CLASS}" xmlns="http://www.w3.org/2000/svg" width="${width}" height="${LETTER_HEIGHT}" ` +
-    `viewBox="0 0 ${width} ${LETTER_HEIGHT}" aria-hidden="true">${paths}</svg>` +
-    (options.copyable ? copyLayer(word, width) : "");
+    `viewBox="0 0 ${width} ${LETTER_HEIGHT}"${heavy ? ' style="overflow:visible"' : ""} aria-hidden="true">${applyPen(options.pen, paths)}</svg>` +
+    (options.copyable ? copyLayer(word, width, options.dir) : "");
 
   return { svg, letterCount: count };
 }
@@ -225,6 +294,10 @@ export interface RenderTextOptions {
    * text (default true). Set false for purely decorative output.
    */
   copyable?: boolean;
+  /** Pen style: "pen" (default), "marker", "pencil" or "chalk". */
+  pen?: Pen;
+  /** Line thickness in glyph units (default 2); pen styles scale it further. */
+  strokeWidth?: number;
 }
 
 /**
@@ -236,11 +309,15 @@ export function renderText(
   text: string,
   options: RenderTextOptions = {},
 ): string {
-  const { animate = true, icons, dots = false, copyable = true } = options;
+  const { animate = true, icons, dots = false, copyable = true, pen, strokeWidth } = options;
   const parts = splitText(text);
   let delayOffset = 0;
   const markup: string[] = [];
   let pendingWhitespace = "";
+  const base = direction(text, "ltr");
+  /** Direction of the isolate we're inside: words that read the other way are grouped in their own. */
+  let current = base;
+  const shared = { animate, dots, copyable, pen, strokeWidth };
 
   for (const part of parts) {
     if (/^\s+$/.test(part)) {
@@ -248,39 +325,126 @@ export function renderText(
       continue;
     }
 
-    const word = part;
-    const { svg, letterCount } = renderWord(word, { delayOffset, animate, icons, dots, copyable });
-    const { markup: space, letterCount: spaceCount } = renderWhitespace(pendingWhitespace, {
-      delayOffset,
-      animate,
-      dots,
-      copyable,
-    });
-    markup.push(`${TOKEN_OPEN}${space}${svg}</span>`);
+    const dir = direction(part, base);
+    if (current !== base && dir === base) {
+      markup.push("</span>");
+      current = base;
+    }
+    const { markup: space, letterCount: spaceCount } = renderWhitespace(pendingWhitespace, { ...shared, delayOffset, dir: current });
+    delayOffset += spaceCount;
+    const opening = current === base && dir !== base;
+    // The space before a group belongs outside it, or it would land on the group's far side.
+    if (opening) {
+      if (space) markup.push(`${TOKEN_OPEN}${space}</span>`);
+      markup.push(`<span dir="${dir}">`);
+      current = dir;
+    }
+    const { svg, letterCount } = renderWord(part, { ...shared, delayOffset, icons, dir: current });
+    markup.push(`${TOKEN_OPEN}${opening ? "" : space}${svg}</span>`);
     pendingWhitespace = "";
-    delayOffset += spaceCount + letterCount;
+    delayOffset += letterCount;
   }
 
+  if (current !== base) markup.push("</span>");
   if (pendingWhitespace) {
-    const { markup: space } = renderWhitespace(pendingWhitespace, { delayOffset, animate, dots, copyable });
+    const { markup: space } = renderWhitespace(pendingWhitespace, { ...shared, delayOffset, dir: base });
     markup.push(`${TOKEN_OPEN}${space}</span>`);
   }
 
   const label = icons
     ? text.replace(/:([a-z0-9-]+):/g, (code, name: string) => (icons[name] ? name : code))
     : text;
-  return `<span class="hw-sentence" aria-label="${escapeAttr(label)}">${copyable ? COPY_STYLE : ""}${markup.join("")}</span>`;
+  return `<span class="hw-sentence"${base === "rtl" ? ' dir="rtl"' : ""} aria-label="${escapeAttr(label)}">${copyable ? COPY_STYLE : ""}${markup.join("")}</span>`;
+}
+
+export interface PlayOptions {
+  /** Playback speed multiplier for delays and strokes (default 1; 2 is twice as fast). */
+  speed?: number;
+}
+
+export interface DrawingControls {
+  /** Freezes the drawing; also holds anything inside `el` that hasn't started yet. */
+  pause(): void;
+  resume(): void;
+  /** Draws everything inside `el` again from the start. */
+  replay(): void;
+  /** Resolves once the strokes drawing now have finished (immediately if none are). */
+  readonly finished: Promise<void>;
+}
+
+/** The draw-in transitions currently in flight inside `el`, as Web Animations. */
+function strokeAnimations(el: Element): Animation[] {
+  return (el.getAnimations?.({ subtree: true }) ?? []).filter((a) =>
+    (a.effect as KeyframeEffect | null)?.target?.classList.contains(STROKE_CLASS),
+  );
+}
+
+/** Applies the speed and paused marks on `el` or an ancestor, so later draws and redraws keep them. */
+function sync(el: Element): void {
+  const speed = Number(el.closest?.("[data-hw-speed]")?.getAttribute("data-hw-speed")) || 1;
+  const paused = el.closest?.("[data-hw-paused]");
+  for (const animation of strokeAnimations(el)) {
+    animation.playbackRate = speed;
+    if (paused) animation.pause();
+    else animation.play();
+  }
+}
+
+async function settled(el: Element): Promise<void> {
+  // Loop: replay() cancels the old animations and starts new ones.
+  let running: Animation[];
+  while ((running = strokeAnimations(el)).length) await Promise.allSettled(running.map((a) => a.finished));
+}
+
+/** Pause, resume, replay and await whatever glyphed.js drew inside `el`, without starting it. */
+export function controls(el: Element): DrawingControls {
+  return {
+    pause() {
+      el.setAttribute("data-hw-paused", "");
+      sync(el);
+    },
+    resume() {
+      el.removeAttribute("data-hw-paused");
+      sync(el);
+    },
+    replay() {
+      el.removeAttribute("data-hw-paused");
+      const strokes = [...el.querySelectorAll<SVGPathElement>(`.${STROKE_CLASS}`)].filter((p) => p.style.strokeDasharray);
+      // Toggle the property longhand only: the browser serializes the `transition` shorthand lossily
+      // (it drops a 0s duration, so re-assigning it would turn the delay into the duration).
+      const properties = strokes.map((p) => p.style.transitionProperty);
+      strokes.forEach((path, i) => {
+        path.style.transitionProperty = "none";
+        path.style.strokeDashoffset = "1";
+        if (properties[i].includes("visibility")) path.style.visibility = "hidden";
+      });
+      el.getBoundingClientRect(); // flush, so the reset doesn't transition
+      strokes.forEach((path, i) => (path.style.transitionProperty = properties[i]));
+      animateWriting(el);
+    },
+    get finished() {
+      return settled(el);
+    },
+  };
 }
 
 /**
  * Starts the draw-in transition for everything glyphed.js drew inside `el` — words, icons,
  * annotations, charts: adds `hw-visible` and sets each stroke's `stroke-dashoffset` to `0`.
+ * Returns controls for the drawing.
  */
-export function animateWriting(el: Element): void {
+export function animateWriting(el: Element, options: PlayOptions = {}): DrawingControls {
+  if (options.speed) el.setAttribute("data-hw-speed", String(options.speed));
   el.classList.add("hw-visible");
+  el.getBoundingClientRect?.(); // flush, so markup inserted this tick still transitions
+  const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   for (const path of el.querySelectorAll<SVGPathElement>(`.${STROKE_CLASS}`)) {
+    // Reduced motion: drop the inline transition (and its delay) so the drawing just appears.
+    if (still) path.style.transition = "none";
     path.style.strokeDashoffset = "0";
     // Hidden strokes (dots: false) become visible exactly when their own delay starts.
     path.style.visibility = "visible";
   }
+  sync(el);
+  return controls(el);
 }

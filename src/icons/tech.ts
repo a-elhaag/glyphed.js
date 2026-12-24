@@ -1,0 +1,25 @@
+import { arc, circle, dot, ellipse, line, poly, rect } from "../engine/shapes.js";
+import { icon } from "./types.js";
+
+export const laptop = icon("laptop", [rect(4.5, 5, 15, 11, 1.5), line(2, 19, 22, 19)]);
+export const monitor = icon("monitor", [rect(2.5, 4, 19, 13, 2), line(12, 17, 12, 21), line(8, 21, 16, 21)]);
+export const phone = icon("phone", [rect(6.5, 2.5, 11, 19, 2.5), line(10.5, 18.5, 13.5, 18.5)]);
+export const tablet = icon("tablet", [rect(4.5, 2.5, 15, 19, 2), dot(12, 18.5)]);
+export const watch = icon("watch", [circle(12, 12, 6), poly([[12, 9], [12, 12], [14, 13]]), poly([[9, 6.5], [9.5, 2.5], [14.5, 2.5], [15, 6.5]]), poly([[9, 17.5], [9.5, 21.5], [14.5, 21.5], [15, 17.5]])]);
+export const keyboard = icon("keyboard", [rect(2, 6, 20, 12, 2), dot(6, 10), dot(10, 10), dot(14, 10), dot(18, 10), line(7, 14.5, 17, 14.5)]);
+export const mouse = icon("mouse", [rect(6.5, 2.5, 11, 19, 5.5), line(12, 6, 12, 10)]);
+export const printer = icon("printer", [poly([[7, 8], [7, 3], [17, 3], [17, 8]]), poly([[7, 17], [3, 17], [3, 8], [21, 8], [21, 17], [17, 17]]), rect(7, 13.5, 10, 7.5)]);
+export const cpu = icon("cpu", [rect(6, 6, 12, 12, 1.5), rect(9.5, 9.5, 5, 5), line(9, 2.5, 9, 6), line(15, 2.5, 15, 6), line(9, 18, 9, 21.5), line(15, 18, 15, 21.5), line(2.5, 9, 6, 9), line(2.5, 15, 6, 15), line(18, 9, 21.5, 9), line(18, 15, 21.5, 15)]);
+export const database = icon("database", [ellipse(12, 5.5, 8, 3), "M4 5.5 L4 18.5 C4 20.2 7.6 21.5 12 21.5 C16.4 21.5 20 20.2 20 18.5 L20 5.5", arc(12, 12, 8, 3, 0, 180)]);
+export const server = icon("server", [rect(3, 3.5, 18, 7, 1.5), rect(3, 13.5, 18, 7, 1.5), dot(7, 7), dot(7, 17)]);
+export const wifi = icon("wifi", [arc(12, 19, 14, 13, 228, 312), arc(12, 19, 9, 8.5, 228, 312), arc(12, 19, 4.5, 4, 228, 312), dot(12, 19.5)]);
+export const bluetooth = icon("bluetooth", [poly([[6.5, 7], [17, 17], [12, 21.5], [12, 2.5], [17, 7], [6.5, 17]])]);
+export const battery = icon("battery", [rect(2.5, 7.5, 17, 9, 2), line(22, 10.5, 22, 13.5), line(6, 10.5, 6, 13.5), line(9.5, 10.5, 9.5, 13.5)]);
+export const power = icon("power", [arc(12, 13, 8, 8, -55, 235), line(12, 2.5, 12, 12)]);
+export const plug = icon("plug", [line(9, 2.5, 9, 7.5), line(15, 2.5, 15, 7.5), "M6 7.5 L18 7.5 L18 11 C18 14.5 15.3 17 12 17 C8.7 17 6 14.5 6 11 Z", line(12, 17, 12, 21.5)]);
+export const save = icon("save", [poly([[4, 4], [16, 4], [20, 8], [20, 20], [4, 20]], true), rect(8, 13, 8, 7), poly([[8, 4], [8, 9], [15, 9], [15, 4]])]);
+export const copy = icon("copy", [rect(8.5, 8.5, 12, 12, 2), poly([[15.5, 4.5], [15.5, 3.5], [3.5, 3.5], [3.5, 15.5], [5, 15.5]])]);
+export const gitBranch = icon("git-branch", [circle(6, 5.5, 2.5), circle(6, 18.5, 2.5), circle(18, 7, 2.5), line(6, 8, 6, 16), "M18 9.5 C18 14 13 14 6.5 15.5"]);
+export const bug = icon("bug", [rect(8, 7.5, 8, 13, 4), "M9 8 C8 3 16 3 15 8", line(3, 9, 8, 11), line(2.5, 14.5, 8, 14.5), line(3, 20.5, 8, 17.5), line(21, 9, 16, 11), line(21.5, 14.5, 16, 14.5), line(21, 20.5, 16, 17.5)]);
+export const qrCode = icon("qr-code", [rect(3.5, 3.5, 6.5, 6.5), rect(14, 3.5, 6.5, 6.5), rect(3.5, 14, 6.5, 6.5), line(14, 14, 17, 14), line(20.5, 14, 20.5, 17), line(14, 17.5, 14, 20.5), line(17.5, 20.5, 20.5, 20.5), dot(17, 17)]);
+export const settings = icon("settings", [circle(12, 12, 3), "M10 2.5 L14 2.5 L14.5 5.5 L17 6.5 L19.5 5 L21.5 8.5 L19 10.5 L19 13.5 L21.5 15.5 L19.5 19 L17 17.5 L14.5 18.5 L14 21.5 L10 21.5 L9.5 18.5 L7 17.5 L4.5 19 L2.5 15.5 L5 13.5 L5 10.5 L2.5 8.5 L4.5 5 L7 6.5 L9.5 5.5 Z"]);

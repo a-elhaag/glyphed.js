@@ -1,0 +1,23 @@
+import { arc, circle, dot, line, poly, rays } from "../engine/shapes.js";
+import { icon } from "./types.js";
+
+const rainCloud = "M7 15 C4.5 15 3 13.3 3 11.3 C3 9.2 4.6 7.7 6.7 7.7 C7.4 4.9 9.7 3 12.5 3 C15.7 3 18 5.2 18.3 8.2 C20 8.7 21 9.9 21 11.6 C21 13.6 19.6 15 17.5 15 Z";
+export const rain = icon("rain", [rainCloud, line(8, 17.5, 6.5, 21), line(13, 17.5, 11.5, 21), line(18, 17.5, 16.5, 21)]);
+export const snow = icon("snow", [rainCloud, dot(8, 18), dot(12, 21), dot(16, 18)]);
+export const storm = icon("storm", [rainCloud, poly([[12.5, 16], [10, 19], [13.5, 19], [11, 22]])]);
+export const snowflake = icon("snowflake", [line(12, 2.5, 12, 21.5), line(3.8, 7.3, 20.2, 16.7), line(3.8, 16.7, 20.2, 7.3), poly([[9.5, 3.5], [12, 6], [14.5, 3.5]]), poly([[9.5, 20.5], [12, 18], [14.5, 20.5]])]);
+export const wind = icon("wind", ["M3 8.5 L13 8.5 C17 8.5 17 3.5 13.5 4", "M3 12.5 L18 12.5 C22.5 12.5 22 18 18 17", "M3 16.5 L10 16.5 C13 16.5 13 20.5 10.5 20"]);
+export const droplet = icon("droplet", ["M12 3 C15 7.5 18.5 11 18.5 14.8 C18.5 18.5 15.6 21 12 21 C8.4 21 5.5 18.5 5.5 14.8 C5.5 11 9 7.5 12 3 Z"]);
+export const umbrella = icon("umbrella", ["M2.5 12 C3 6.5 7 3.5 12 3.5 C17 3.5 21 6.5 21.5 12 Z", "M12 12 L12 18.5 C12 21.5 8 21.5 8 18.5"]);
+export const thermometer = icon("thermometer", ["M10 14 L10 5 C10 2.5 14 2.5 14 5 L14 14 C17.5 16 16 21.5 12 21.5 C8 21.5 6.5 16 10 14 Z", line(12, 9, 12, 17)]);
+export const sunrise = icon("sunrise", [arc(12, 18, 5, 5, 180, 360), line(2.5, 18, 21.5, 18), line(6, 21.5, 18, 21.5), ...rays(12, 18, 8, 10.5, 8, 180).slice(0, 5)]);
+export const mountain = icon("mountain", [poly([[2.5, 19.5], [9, 6.5], [13, 14], [16, 10], [21.5, 19.5]], true)]);
+export const tree = icon("tree", [poly([[12, 2.5], [6, 10], [9, 10], [4.5, 17], [19.5, 17], [15, 10], [18, 10]], true), line(12, 17, 12, 21.5)]);
+export const flower = icon("flower", [circle(12, 8, 2), circle(12, 4, 2), circle(16, 7, 2), circle(14.5, 11.5, 2), circle(9.5, 11.5, 2), circle(8, 7, 2), line(12, 13.5, 12, 21.5), "M12 19 C13 16.5 15 15.5 17.5 16 C17 18.5 15 19.5 12 19"]);
+export const sprout = icon("sprout", [line(12, 21.5, 12, 11), "M12 13 C11.5 9 8.5 7 4 7.5 C4 11.5 7.5 14 12 13", "M12 11 C12 6.5 15 4 20 4.5 C20 9 17 11.5 12 11", line(7, 21.5, 17, 21.5)]);
+export const paw = icon("paw", [circle(5.5, 10, 2), circle(9.5, 5.5, 2), circle(14.5, 5.5, 2), circle(18.5, 10, 2), "M12 11 C15 11 17.5 15.5 17.5 18 C17.5 21.5 14 19.5 12 19.5 C10 19.5 6.5 21.5 6.5 18 C6.5 15.5 9 11 12 11 Z"]);
+export const fish = icon("fish", ["M3 12 C6 6.5 13 5 17 12 C13 19 6 17.5 3 12 Z", poly([[17, 12], [21.5, 7.5], [21.5, 16.5]], true), dot(7, 10.5)]);
+export const cat = icon("cat", [poly([[4, 13], [4.5, 3.5], [9, 6.5], [15, 6.5], [19.5, 3.5], [20, 13]]), "M20 13 C20 18 16.5 20.5 12 20.5 C7.5 20.5 4 18 4 13", dot(9, 12), dot(15, 12), poly([[10.5, 15.5], [12, 16.5], [13.5, 15.5]])]);
+export const earth = icon("earth", [circle(12, 12, 9), "M4 8 C7 7 10 8 9.5 10.5 C9 12.5 12 12 12 14.5 C12 16.5 10 17 10.5 20.5", "M15 3.8 C13.5 5.5 15 8 17 7.5 C18.5 7.2 19 9 21 10"]);
+export const planet = icon("planet", [circle(12, 12, 6), "M6.3 10 C3 12.5 1.5 15 2.5 16.3 C4 18.3 10 16.8 15 13.8 C20 10.8 22.8 7.5 21.5 6 C20.7 5 19 5 17 5.7"]);
+export const campfire = icon("campfire", ["M12 3 C14 6.5 17 8 17 11.5 C17 14.5 14.8 16 12 16 C9.2 16 7 14.5 7 11.5 C7 9.5 8.5 8.5 9 7 C10 8.5 10.5 9 10.5 10 C12 8.5 12.5 6 12 3 Z", line(4, 17.5, 20, 21.5), line(4, 21.5, 20, 17.5)]);

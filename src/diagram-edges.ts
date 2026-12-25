@@ -91,7 +91,8 @@ export function dashed(points: Point[], dash: number, gap: number, straight = fa
     const [a, b] = [path[i], path[i + 1] ?? path[i]];
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   };
-  const count = total > dash ? Math.max(2, Math.round((total + gap) / (dash + gap) || 0)) : 1;
+  // Capped: a line to a far pin would otherwise ask for billions of dashes.
+  const count = total > dash ? Math.min(2000, Math.max(2, Math.round((total + gap) / (dash + gap) || 0))) : 1;
   const step = count > 1 ? (total - dash) / (count - 1) : 0;
   return Array.from({ length: count }, (_, i) => line(...at(i * step), ...at(Math.min(total, i * step + dash)))).join(" ");
 }

@@ -52,6 +52,9 @@ function pickVariant(char: string, entry: GlyphEntry): number {
   return index;
 }
 
+/** Own names only: `:constructor:` in someone's text is not an icon. */
+const iconNamed = (icons: Record<string, Icon>, name: string) => (Object.prototype.hasOwnProperty.call(icons, name) ? icons[name] : undefined);
+
 function splitText(text: string): string[] {
   return text.split(/(\s+)/).filter((part) => part.length > 0);
 }
@@ -95,7 +98,7 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
 
     if (rawChar === ":" && icons) {
       const match = SHORTCODE.exec(chars.slice(i, i + 40).join(""));
-      const icon = match && icons[match[1]];
+      const icon = match && iconNamed(icons, match[1]);
       if (icon) {
         paths.push(inlineIcon(icon, x, delay, options));
         x += INLINE_ICON_ADVANCE;
@@ -352,7 +355,7 @@ export function renderText(
   }
 
   const label = icons
-    ? text.replace(/:([a-z0-9-]+):/g, (code, name: string) => (icons[name] ? name : code))
+    ? text.replace(/:([a-z0-9-]+):/g, (code, name: string) => (iconNamed(icons, name) ? name : code))
     : text;
   return `<span class="hw-sentence"${base === "rtl" ? ' dir="rtl"' : ""} aria-label="${escapeAttr(label)}">${copyable ? COPY_STYLE : ""}${markup.join("")}</span>`;
 }

@@ -25,6 +25,17 @@ interface Stroke {
   hides: boolean;
 }
 
+/** Where on screen the shape that clips `group` is; getBoundingClientRect() is empty inside a <clipPath>. */
+function clipBounds(svg: Element, group: SVGGraphicsElement) {
+  const id = /#([\w-]+)/.exec(group.getAttribute("clip-path") ?? "")?.[1];
+  const box = svg.querySelector<SVGGraphicsElement>(`[id="${id}"] path`)?.getBBox();
+  const m = group.getScreenCTM();
+  if (!box || !m) return;
+  const corners = [box.x, box.x + box.width].flatMap((x) => [box.y, box.y + box.height].map((y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]));
+  const [xs, ys] = [corners.map((c) => c[0]), corners.map((c) => c[1])];
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+}
+
 /** One standalone <svg> holding every drawing inside `el`, placed as it sits on screen. */
 function compose(el: Element) {
   const live = el.matches(DRAWINGS) ? [el] : [...el.querySelectorAll(DRAWINGS)];
@@ -34,7 +45,7 @@ function compose(el: Element) {
   live.sort((a, b) => depth(a) - depth(b));
 
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  const fit = (r: DOMRect) => {
+  const fit = (r: Pick<DOMRect, "left" | "top" | "right" | "bottom">) => {
     [x0, y0, x1, y1] = [Math.min(x0, r.left), Math.min(y0, r.top), Math.max(x1, r.right), Math.max(y1, r.bottom)];
   };
 
@@ -47,9 +58,15 @@ function compose(el: Element) {
     const originals = svg.querySelectorAll("path");
     copy.querySelectorAll("path").forEach((path, i) => {
       const original = originals[i];
-      if (!original.classList.contains(STROKE_CLASS)) return;
-      // Ink can overflow its svg (diagrams, heavy pens). Clipped hatching can't, and its box is bigger than what shows.
-      if (!original.closest("[clip-path]")) fit(original.getBoundingClientRect());
+      if (!original.classList.contains(STROKE_CLASS)) {
+        // The paper behind a solid's faces is a variable too.
+        if (original.getAttribute("fill")?.includes("var(")) path.setAttribute("fill", getComputedStyle(original).fill);
+        return;
+      }
+      // Ink can overflow its svg (diagrams, heavy pens, shadows). Hatching's own box is bigger than what shows,
+      // so there the shape it is clipped to is measured instead.
+      const clipped = original.closest<SVGGraphicsElement>("[clip-path]");
+      fit(clipped ? clipBounds(svg, clipped) ?? rect : original.getBoundingClientRect());
       // Resolves var(--hw-color), currentColor and page CSS, none of which travel with the file.
       const computed = getComputedStyle(original);
       for (const name of ["fill", "stroke", "stroke-width", "stroke-opacity"]) path.setAttribute(name, computed.getPropertyValue(name));

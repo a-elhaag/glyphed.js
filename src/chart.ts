@@ -240,7 +240,8 @@ function lineChart(c: Canvas, data: Datum[], w: number, h: number, area: boolean
   if (points.length === 0) return;
 
   // Low tension: a data line should pass through its points, not swing past them.
-  const path = curve(points, false, 0.45);
+  // The smoothing swings past a zero; holding every point of the curve above the axis keeps data from reading negative.
+  const path = curve(points, false, 0.45).replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${x} ${Math.min(Number(y), bottom)}`);
   // Pen draws the line first, then shades under it; shading sits beneath the line in the markup.
   const trend = c.stroke(path, { color: o.color, duration: 400 + data.length * 120, roughness: c.roughness * 0.7 });
   if (points.length > 1) {
@@ -368,7 +369,7 @@ export function renderChart(options: ChartOptions): string {
   const title = options.title ?? `${kind} chart: ${summary.join(series ? "; " : ", ")}`;
 
   return (
-    `<svg class="hw-chart ${DRAW_CLASS}" data-chart="${type}" xmlns="http://www.w3.org/2000/svg" width="${fmt(width)}" ` +
+    `<svg class="hw-chart ${DRAW_CLASS}" data-chart="${escapeAttr(type)}" xmlns="http://www.w3.org/2000/svg" width="${fmt(width)}" ` +
     `height="${fmt(height)}" viewBox="0 0 ${fmt(width)} ${fmt(height)}" role="img" aria-label="${escapeAttr(title)}" ` +
     `style="overflow:visible"><defs>${c.defs.join("")}</defs>${applyPen(options.pen, c.parts.join(""))}</svg>`
   );
@@ -409,8 +410,9 @@ export function renderSparkline(values: number[], options: SparklineOptions = {}
   values = values.filter(Number.isFinite);
   const top = 5;
   const bottom = LETTER_HEIGHT - 4;
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min || 1;
+  // Not Math.min(...values): a long series overflows the call stack.
+  const min = values.reduce((a, b) => Math.min(a, b), Infinity);
+  const span = values.reduce((a, b) => Math.max(a, b), -Infinity) - min || 1;
   const step = values.length > 1 ? (width - 6) / (values.length - 1) : 0;
   const points: Point[] = values.map((v, i) => [3 + step * i, bottom - ((v - min) / span) * (bottom - top)]);
   const rng = rngFor(seed);

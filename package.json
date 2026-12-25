@@ -26,6 +26,7 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "studio": "npm run build && npm --prefix studio run dev",
     "test": "tsc && node --test test/*.test.mjs",
     "prepublishOnly": "rm -rf dist && npm test"
   },

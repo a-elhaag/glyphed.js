@@ -112,7 +112,7 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     return (
       `<svg class="hw-${kind === "seq" ? "sequence" : kind} ${DRAW_CLASS}" xmlns="http://www.w3.org/2000/svg" width="${fmt(w)}" height="${fmt(h)}" ` +
       `viewBox="${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)}" role="img" aria-label="${escapeAttr(title)}" ` +
-      `style="overflow:visible${color && cssColor(color) ? `;--hw-color:${cssColor(color)}` : ""}">${applyPen(options.pen, parts.join(""), seed)}</svg>`
+      `style="overflow:visible${color && cssColor(color) ? `;--hw-color:${cssColor(color)}` : ""}">${applyPen(options.pen, parts.join(""), seed, [x, y, w, h])}</svg>`
     );
   };
 

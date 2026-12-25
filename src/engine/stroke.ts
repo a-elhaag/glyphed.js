@@ -66,19 +66,24 @@ const GRAIN: Partial<Record<Pen, [number, number, number, number]>> = {
 
 /**
  * Wraps drawn strokes in the pen's grain filter; other pens return `markup` untouched. Wrap once per
- * <svg>: the filter region is relative to it, so flat lines (zero-height boxes) don't vanish. The id is
+ * <svg>: the filter region is relative to it, so flat lines (zero-height boxes) don't vanish. Pass the
+ * svg's `viewBox` when it doesn't start at 0,0, or the region misses what is drawn there. The id is
  * random so server- and client-rendered drawings on one page don't clash. With a `seed` it repeats: the
  * id comes from the markup, so only identical drawings share one, and the grain stays put across edits.
  */
-export function applyPen(pen: Pen | undefined, markup: string, seed?: number): string {
+export function applyPen(pen: Pen | undefined, markup: string, seed?: number, viewBox?: [x: number, y: number, width: number, height: number]): string {
   const grain = pen && GRAIN[pen];
   if (!grain || !markup) return markup;
   const [frequency, shift, slope, offset] = grain;
   const seeded = seed !== undefined;
   const id = `hw-${pen}-${seeded ? hash(`${seed} ${markup}`).toString(36) : Math.random().toString(36).slice(2, 10)}`;
   const noise = seeded ? (seed >>> 0) % 1000 : Math.floor(Math.random() * 1000);
+  // Half a box of slack on every side.
+  const [x, y, width, height] = viewBox
+    ? [viewBox[0] - viewBox[2] / 2, viewBox[1] - viewBox[3] / 2, viewBox[2] * 2, viewBox[3] * 2].map(fmt)
+    : ["-50%", "-50%", "200%", "200%"];
   return (
-    `<filter id="${id}" data-grain="${frequency} ${shift}" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">` +
+    `<filter id="${id}" data-grain="${frequency} ${shift}" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${width}" height="${height}" color-interpolation-filters="sRGB">` +
     `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="2" seed="${noise}" result="noise" />` +
     `<feDisplacementMap in="SourceGraphic" in2="noise" scale="${shift}" xChannelSelector="R" yChannelSelector="G" result="rough" />` +
     `<feColorMatrix in="noise" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${slope} 0 0 0 ${offset}" result="grain" />` +

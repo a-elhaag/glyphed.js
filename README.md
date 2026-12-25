@@ -621,6 +621,21 @@ export interface GlyphEntry {
 
 Adding or editing a glyph means editing its own file under `glyphs/letters`, `glyphs/digits`, or `glyphs/punctuation` — no other file needs to change except `glyphs.ts`'s import/lookup if you're adding a brand-new character.
 
+## glyphed Studio
+
+A diagram editor built on the library, in `studio/` (Next.js, static export, no server). It is not part of the npm
+package. From the repo root:
+
+```sh
+npm --prefix studio install   # once
+npm run studio                # builds the library, then serves the editor
+```
+
+Add shapes from the island at the top, connect them from their edge dots, style them in the left rail, or write
+Mermaid flowcharts in the code panel. Play draws the canvas in; Export writes an SVG (still or self-drawing) or an
+animated GIF. Canvases are kept in the browser's `localStorage`. `npm --prefix studio run build` writes the static
+site to `studio/out/`; `npm --prefix studio test` runs its tests.
+
 ## Development
 
 ```bash

@@ -4,3 +4,4 @@ pillow
 scikit-image
 matplotlib
 jupyter
+pypdfium2

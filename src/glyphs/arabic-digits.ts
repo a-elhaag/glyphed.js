@@ -1,8 +1,8 @@
-import { threeVariants } from "./vary.js";
+import { table } from "./types.js";
 import type { GlyphDatabase } from "./types.js";
 
 /** Arabic-Indic digits ٠-٩ and ٪. They are not in ARABIC_CHARS, so they lay out left to right like any number. */
-const arabicIndic = threeVariants({
+const arabicIndic = table({
   "٠": [8, "M3.5 12 L5 13.5 L3.5 15 L2 13.5 L3.5 12"],
   "١": [8, "M3 5 C 4 8 4.5 12 4.5 20"],
   "٢": [11, "M1.5 5 C 2 9.5 5 10.5 9 7 M2.8 8.8 C 4 12 4.5 15 4.5 20"],
@@ -20,7 +20,7 @@ const arabicIndic = threeVariants({
 export const arabicDigits: GlyphDatabase = {
   ...arabicIndic,
   ...Object.fromEntries([..."۰۱۲۳۷۸۹"].map((c) => [c, arabicIndic[String.fromCharCode(c.charCodeAt(0) - 0x90)]])),
-  ...threeVariants({
+  ...table({
     "۴": [11, "M8.5 5 C 5.5 4.5 3.5 6 4.5 8 C 5 9.5 7 10 8.5 9.5 M8.5 9.5 C 5 8.5 2 10 2.5 12.5 C 3 14.5 6 14 8 13 M2.5 12.5 L3 20"],
     "۵": [12, "M5.5 6 C 3 9 1 13 1.5 16.5 C 2 20 5 20 5.5 16 C 6 20 9 20 9.5 16.5 C 10 13 8 9 5.5 6"],
     "۶": [11, "M8.5 6.5 C 7 4 2.5 4.5 2.5 8 C 2.5 11.5 7 11.5 9 9 C 8 13 5 17 1.5 20"],

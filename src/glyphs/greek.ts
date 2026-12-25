@@ -1,7 +1,7 @@
-import { threeVariants } from "./vary.js";
+import { table } from "./types.js";
 
 /** Greek letters that have no Latin or Cyrillic look-alike (look-alikes are aliased in glyphs.ts). */
-export const greek = threeVariants({
+export const greek = table({
   Δ: [14, "M6.5 4 L12 20 L1 20 L6.5 4"],
   Θ: [13, "M11 12 C 11 6.5 8.5 4 6 4 C 3 4 0.5 6.5 0.5 12 C 0.5 17.5 3 20 6 20 C 8.5 20 11 17.5 11 12 M3.5 12 L8 12"],
   Λ: [13, "M1 20 L6 4 L11 20"],

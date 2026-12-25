@@ -1,10 +1,10 @@
-import { threeVariants } from "./vary.js";
+import { table } from "./types.js";
 
 /**
  * The "rounded" hand: Latin letters and digits. Grid: capitals and ascenders from y 4, x-height 10,
  * baseline 20, descenders 24. Each entry is [advance, path] with 1.75 of space either side.
  */
-export const rounded = threeVariants({
+export const rounded = table({
   "a": [12.5, "M10.75 12 C8.75 10 6.75 10 5.75 10 C3.25 10 1.75 12 1.75 15 C1.75 18 3.75 20 5.75 20 C7.75 20 9.75 19 10.75 16 M10.75 10 L10.75 20"],
   "b": [12.5, "M1.75 4 L1.75 20 M1.75 14 C2.75 11 4.75 10 6.75 10 C9.25 10 10.75 12 10.75 15 C10.75 18 8.75 20 6.75 20 C4.75 20 2.75 19 1.75 16"],
   "c": [11.5, "M9.75 12 C8.75 10.5 7.75 10 6.25 10 C3.25 10 1.75 12 1.75 15 C1.75 18 3.75 20 6.25 20 C7.75 20 8.75 19.5 9.75 18"],

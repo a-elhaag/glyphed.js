@@ -252,13 +252,6 @@ export function shape(text: string): ShapedLetter[] {
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-/** A fresh hand every call: nudges every point except the two joins. */
-export function wobble(d: string, width: number, rng: () => number = Math.random): string {
-  return d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (pair, x, y) =>
-    +y === 17 && (+x === 0 || +x === width) ? pair : `${round(+x + (rng() - 0.5) * 0.6)} ${round(+y + (rng() - 0.5) * 0.6)}`,
-  );
-}
-
 /** The drawing for one shaped letter: body, then dots, then vowels. `null` if we don't draw it. */
 export function draw({ char, form, vowels }: ShapedLetter): { d: string; width: number } | null {
   const letter = LETTERS[char];
@@ -275,5 +268,5 @@ export function draw({ char, form, vowels }: ShapedLetter): { d: string; width: 
     const y = side === "above" ? Math.max(1.5, above - (taken(side) ? 3.5 : 0)) : Math.min(22.5, below + (taken(side) ? 2 : 0));
     parts.push(d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, px, py) => `${round(x + +px)} ${round(y + +py)}`));
   }
-  return { d: wobble(parts.join(" "), s.w), width: s.w };
+  return { d: parts.join(" "), width: s.w };
 }

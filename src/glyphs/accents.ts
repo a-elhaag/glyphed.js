@@ -1,5 +1,4 @@
 import type { GlyphDatabase } from "./types.js";
-import { mapPoints } from "./vary.js";
 
 /** Accent strokes around x = 0, y = 0, keyed by Unicode combining mark. */
 const MARKS: Record<string, string> = {
@@ -34,7 +33,8 @@ const COMBOS: Record<string, string> = {
 /** Where the ogonek joins each letter: its right foot, or the bottom of the e. */
 const OGONEK_AT: Record<string, [number, number]> = { a: [10.75, 20], A: [12.75, 20], e: [6, 20.2], E: [9, 20] };
 
-const shift = (d: string, dx: number, dy: number) => mapPoints(d, (x, y) => [x + dx, y + dy]);
+const shift = (d: string, dx: number, dy: number) =>
+  d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${Math.round((+x + dx) * 10) / 10} ${Math.round((+y + dy) * 10) / 10}`);
 
 /** Builds precomposed accented glyphs (é, Ü, ñ, ё …) from base letters already in `base`. */
 export function accented(base: GlyphDatabase): GlyphDatabase {
@@ -49,14 +49,9 @@ export function accented(base: GlyphDatabase): GlyphDatabase {
         mark === "\u0328"
           ? OGONEK_AT[letter]
           : [entry.width / 2 - 0.5, mark === "\u0327" ? 20.5 : letter === letter.toUpperCase() ? 1.5 : 5.5];
-      out[char] = {
-        width: entry.width,
-        variants: entry.variants.map((d) => {
-          // An accented i loses its own dot.
-          const body = letter === "i" ? d.slice(0, d.lastIndexOf("M")).trim() : d;
-          return `${body} ${shift(MARKS[mark], x, y)}`;
-        }),
-      };
+      // An accented i loses its own dot.
+      const body = letter === "i" ? entry.d.slice(0, entry.d.lastIndexOf("M")).trim() : entry.d;
+      out[char] = { width: entry.width, d: `${body} ${shift(MARKS[mark], x, y)}` };
     }
   }
   // ΐ and ΰ carry two marks: the tonos goes between the dots of ϊ and ϋ.
@@ -64,7 +59,7 @@ export function accented(base: GlyphDatabase): GlyphDatabase {
     const entry = out[letter];
     if (!entry) continue;
     const tonos = shift("M0.5 -2 L-0.3 0.5", entry.width / 2 - 0.5, 5);
-    out[`${letter}\u0301`.normalize("NFC")] = { width: entry.width, variants: entry.variants.map((d) => `${d} ${tonos}`) };
+    out[`${letter}\u0301`.normalize("NFC")] = { width: entry.width, d: `${entry.d} ${tonos}` };
   }
   // Greek capitals take the tonos to their upper left, not on top.
   for (const letter of "ΑΕΗΙΟΥΩ") {
@@ -72,7 +67,7 @@ export function accented(base: GlyphDatabase): GlyphDatabase {
     if (!entry) continue;
     out[`${letter}\u0301`.normalize("NFC")] = {
       width: entry.width + 3,
-      variants: entry.variants.map((d) => `M2.5 3 L1.2 7 ${shift(d, 3, 0)}`),
+      d: `M2.5 3 L1.2 7 ${shift(entry.d, 3, 0)}`,
     };
   }
   return out;

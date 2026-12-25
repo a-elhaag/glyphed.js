@@ -32,6 +32,12 @@ with `hand.set_cut`. Cuts are remembered in `page.cuts.json` next to the scan.
 
 Permission should name: commercial use, training a model, and publishing the generated letters.
 
+## Real pages
+
+`pages.py` turns photos, scans and PDFs into clean pages in `data/pages/<writer>/`. The
+labeling cells in the notebook then show one word at a time: type it, check the cuts, save.
+Labels are kept in `data/labels.json`.
+
 ## Notebook
 
 `hand.ipynb` does everything: cut pages into letters, train (`out/weights.npz`), then show

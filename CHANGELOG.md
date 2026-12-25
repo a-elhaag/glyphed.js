@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Text is written by a new engine: each letter has one drawing, bent anew each time by movements learned from real handwriting. The per-letter tilt and size jitter and the three drawings per letter are gone.
+
+### Added
+- `hand` option and `hands`: natural, clean, neat, loose, slanted, tall, round, bold, random, or your own.
+
 ## 3.1.0
 
 ### Added

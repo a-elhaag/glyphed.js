@@ -23,6 +23,9 @@ export interface ShadeOptions {
   opacity?: number;
 }
 
+/** Most hatch lines one pass may draw, so a huge shape can't freeze the page. */
+const MAX_LINES = 2000;
+
 /**
  * Hatching the way a hand does it: no two gaps the same, the angle drifting from stroke to stroke, and each
  * stroke a bit bent and shaky. `amount` 0 gives ruled lines, 1 a normal hand.
@@ -30,6 +33,9 @@ export interface ShadeOptions {
 function scribble(box: [number, number, number, number], gap: number, deg: number, rng: Rng, amount: number, loose: number): string {
   const [x, y, w, h] = box;
   const half = Math.hypot(w, h) / 2;
+  if (!Number.isFinite(x + y + half)) return "";
+  // Very big shapes get wider gaps instead of more lines.
+  gap = Math.max(gap, (half * 2) / MAX_LINES);
   // Points along a stroke, close enough together to show a tremor at the scale of the gap.
   const steps = Math.max(2, Math.min(24, Math.ceil((half * 2) / (gap * 4))));
   const parts: string[] = [];

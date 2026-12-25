@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeGif } from "../dist/export.js";
+import { encodeGif, toSVG } from "../dist/export.js";
 
 /** Minimal GIF reader: composites each frame and returns it with its delay. */
 function decode(gif) {
@@ -69,4 +69,44 @@ test("GIF frames survive encoding, including a full LZW table and unchanged fram
   assert.equal(frames.length, 3);
   assert.deepEqual(frames.map((f) => f.delay), [50, 100, 50]);
   assert.deepEqual([frames[0].pixels, frames[1].pixels, frames[2].pixels], [a, b, flat]);
+});
+
+/** Just enough DOM for toSVG(): one svg holding a paper face and a shadow hatched past the svg's right edge. */
+test("toSVG resolves the paper color and keeps a shadow that reaches outside its svg", () => {
+  const box = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
+  const path = (attributes, stroke, clip) => ({
+    attributes: { ...attributes },
+    style: { transitionProperty: "", strokeDasharray: "" },
+    classList: { contains: () => stroke },
+    closest: (selector) => (selector === "[clip-path]" ? clip : null),
+    getAttribute(name) { return this.attributes[name] ?? null; },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    getBoundingClientRect: () => box(0, 0, 100, 100),
+  });
+  const clip = { getAttribute: () => "url(#c)", getScreenCTM: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) };
+  const originals = [path({ fill: "var(--hw-paper, #fff)" }, false), path({}, true, clip)];
+  const copies = originals.map((p) => path(p.attributes, true));
+  const attributes = {};
+  const copy = { setAttribute: (n, v) => (attributes[n] = v), querySelectorAll: (s) => (s === "path" ? copies : []) };
+  const svg = {
+    style: {},
+    matches: () => true,
+    getBoundingClientRect: () => box(0, 0, 100, 100),
+    cloneNode: () => copy,
+    querySelectorAll: () => originals,
+    querySelector: (s) => (s === '[id="c"] path' ? { getBBox: () => ({ x: 50, y: 50, width: 100, height: 20 }) } : null),
+  };
+  globalThis.getComputedStyle = () => ({ fill: "rgb(1, 2, 3)", getPropertyValue: () => "none" });
+  globalThis.XMLSerializer = class {
+    serializeToString() { return `<svg fill="${copies[0].attributes.fill}"/>`; }
+  };
+  try {
+    const out = toSVG(svg);
+    assert.match(out, /fill="rgb\(1, 2, 3\)"/);
+    assert.match(out, /width="158"/); // 150 of ink plus the padding
+  } finally {
+    delete globalThis.getComputedStyle;
+    delete globalThis.XMLSerializer;
+  }
 });

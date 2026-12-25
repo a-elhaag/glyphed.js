@@ -54,3 +54,12 @@ test("shading is uneven by hand, and ruled when roughness is 0", () => {
   assert.equal(angles(0), 1);
   assert.ok(angles(1) > 1);
 });
+
+test("a huge shape gets a bounded number of hatch lines", async () => {
+  const { renderDiagram } = await import("../dist/diagram.js");
+  for (const size of [1e7, 1e300]) {
+    const shape = { path: `M0 0 L1 0 L1 1 Z`, width: size, height: size };
+    const svg = renderDiagram({ nodes: [{ id: "a", label: "a", shape, fill: "red", fillStyle: "hatch" }], edges: [] });
+    assert.ok(svg.length < 2e7, `${size}: ${svg.length}`);
+  }
+});

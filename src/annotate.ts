@@ -221,7 +221,7 @@ export function renderAnnotation(width: number, height: number, options: Annotat
     `width="${fmt(w)}" height="${fmt(h)}" viewBox="${fmt(x0)} ${fmt(y0)} ${fmt(w)} ${fmt(h)}" ` +
     `${note ? `role="img" aria-label="${escapeAttr(note)}"` : `aria-hidden="true"`} ` +
     `style="position:absolute;left:${fmt(x0 - BLEED)}px;top:${fmt(y0 - BLEED)}px;pointer-events:none;overflow:visible;` +
-    `${highlight ? "mix-blend-mode:multiply;z-index:-1;" : ""}">${applyPen(options.pen, paths.join(""))}</svg>`
+    `${highlight ? "mix-blend-mode:multiply;z-index:-1;" : ""}">${applyPen(options.pen, paths.join(""), undefined, [x0, y0, w, h])}</svg>`
   );
 }
 

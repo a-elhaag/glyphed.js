@@ -1,3 +1,4 @@
+import type { Rng } from "./engine/random.js";
 import { ARABIC, LATIN, PIECE, STEP } from "./learned.js";
 
 /**
@@ -38,9 +39,8 @@ export const hands = {
 /** A built-in hand, "random" for one that never existed, or your own settings. */
 export type HandChoice = keyof typeof hands | "random" | Hand;
 
-const between = (low: number, high: number) => low + Math.random() * (high - low);
-
-export function pickHand(choice: HandChoice = "natural"): Hand {
+export function pickHand(choice: HandChoice = "natural", rng: Rng = Math.random): Hand {
+  const between = (low: number, high: number) => low + rng() * (high - low);
   if (typeof choice !== "string") return choice;
   if (choice !== "random") return hands[choice] ?? base;
   return {
@@ -58,7 +58,7 @@ const BASELINE = 18;
 const SMALL_TOP = 9;
 type Point = [number, number];
 
-const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+const gauss = (rng: Rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 
 /** One pen stroke ("M … C … L …") as points STEP apart. */
 function points(stroke: string): Point[] {
@@ -119,11 +119,11 @@ function soften(pts: Point[], sigma: number): Point[] {
 }
 
 /** A new learned movement for every point of a stroke: overlapping pieces, each a random mix of the learned ways. */
-function movement(length: number, basis: number[][]): Point[] {
+function movement(length: number, basis: number[][], rng: Rng): Point[] {
   const move: Point[] = Array.from({ length }, () => [0, 0]);
   const weight = new Array<number>(length).fill(0);
   for (let start = -PIECE / 2; start < length; start += PIECE / 2) {
-    const mix = basis.map(gauss);
+    const mix = basis.map(() => gauss(rng));
     for (let j = 0; j < PIECE; j++) {
       const i = start + j;
       if (i < 0 || i >= length) continue;
@@ -144,8 +144,8 @@ const fix = (n: number) => Math.round(n * 100) / 100;
  * A fresh writing of one line. Returns a function that rewrites a glyph path placed at `offset`.
  * In joined script the stroke ends do not move, so letters stay connected.
  */
-export function bender(hand: Hand, joined = false): (d: string, offset: number) => string {
-  const phase = Math.random() * 7;
+export function bender(hand: Hand, joined = false, rng: Rng = Math.random): (d: string, offset: number) => string {
+  const phase = rng() * 7;
   const basis = joined ? ARABIC : LATIN;
   const place = ([x, y]: Point, offset: number): Point => {
     const bounce = hand.bounce * Math.sin(((offset + x * hand.wide) / 24) * 2.3 + phase);
@@ -160,13 +160,13 @@ export function bender(hand: Hand, joined = false): (d: string, offset: number) 
         let pts = points(stroke);
         if (pts.length < 6) {
           // a dot: move it a hair, keep it a dot
-          const dx = gauss() * 0.15 * hand.wobble;
-          const dy = gauss() * 0.15 * hand.wobble;
+          const dx = gauss(rng) * 0.15 * hand.wobble;
+          const dy = gauss(rng) * 0.15 * hand.wobble;
           const [a, b] = [pts[0], pts[pts.length - 1]].map(([x, y]) => place([x + dx, y + dy], offset));
           return `M${fix(a[0])} ${fix(a[1])} L${fix(b[0])} ${fix(b[1])}`;
         }
         pts = soften(pts, hand.round);
-        const move = movement(pts.length, basis);
+        const move = movement(pts.length, basis, rng);
         const last = pts.length - 1;
         const out = pts.map(([x, y], i) => {
           const hold = Math.max(joined ? 0 : 0.35, Math.min(1, Math.min(i, last - i) / 10)) * hand.wobble;

@@ -62,7 +62,7 @@ const HOVER_MOTION: Record<string, [string, string]> = {
 const HOVER_BOB: [string, string] = ["1s ease-in-out infinite", "50%{transform:translateY(-2px)}"];
 
 function hoverStyle(name: string): string {
-  const [timing, frames] = HOVER_MOTION[name] ?? HOVER_BOB;
+  const [timing, frames] = Object.prototype.hasOwnProperty.call(HOVER_MOTION, name) ? HOVER_MOTION[name] : HOVER_BOB;
   const id = `hw-hover-${name.replace(/[^a-z0-9-]/gi, "")}`;
   return (
     `<style>:where(.hw-hover){transform-box:fill-box;transform-origin:50% 50%}` +

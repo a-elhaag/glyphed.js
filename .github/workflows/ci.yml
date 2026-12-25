@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
 
       - name: Typecheck
-        run: npm run typecheck
+        run: npm run typecheck -w library
 
       - name: Build
         run: npm run build
@@ -38,8 +38,8 @@ jobs:
       - name: Smoke test the built package
         run: |
           node --input-type=module -e '
-            import { renderText, renderIcon, renderChart } from "./dist/index.js";
-            import { icons } from "./dist/icons/index.js";
+            import { renderText, renderIcon, renderChart } from "./library/dist/index.js";
+            import { icons } from "./library/dist/icons/index.js";
             const text = renderText("Hi :rocket:", { icons });
             if (!text.includes("hw-word") || !text.includes("hw-inline-icon")) throw new Error("renderText output is wrong");
             if (!renderIcon(icons.heart).includes("hw-icon")) throw new Error("renderIcon output is wrong");
@@ -48,4 +48,4 @@ jobs:
           '
 
       - name: Check package contents
-        run: npm pack --dry-run
+        run: npm pack --dry-run -w library

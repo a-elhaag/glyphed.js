@@ -1,0 +1,68 @@
+{
+  "name": "glyphed.js",
+  "version": "3.1.0",
+  "description": "Renders text, icons, annotations and charts as animated hand-drawn SVG",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./icons": {
+      "types": "./dist/icons/index.d.ts",
+      "import": "./dist/icons/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc && node --test test/*.test.mjs",
+    "prepublishOnly": "rm -rf dist && npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/a-elhaag/glyphed.js.git",
+    "directory": "library"
+  },
+  "homepage": "https://github.com/a-elhaag/glyphed.js#readme",
+  "bugs": "https://github.com/a-elhaag/glyphed.js/issues",
+  "keywords": [
+    "handwriting",
+    "svg",
+    "animation",
+    "text",
+    "typography",
+    "icons",
+    "hand-drawn",
+    "sketch",
+    "charts",
+    "annotation",
+    "react"
+  ],
+  "author": "Anas <anaselhaag@gmail.com>",
+  "license": "SEE LICENSE IN LICENSE",
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

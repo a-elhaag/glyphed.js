@@ -1,7 +1,5 @@
-mlx
 numpy
 pillow
+scipy
 scikit-image
-matplotlib
-jupyter
 pypdfium2

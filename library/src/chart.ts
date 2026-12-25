@@ -56,7 +56,6 @@ const LABEL_SCALE = 0.5;
 const VALUE_SCALE = 0.42;
 const AXIS_MS = 700;
 const MARK_MS = 500;
-const HATCH_MS = 900;
 /** Hatch angle per series, a second cue beside color. */
 const SERIES_HATCH = [45, 135, 0, 90, 20, 110];
 

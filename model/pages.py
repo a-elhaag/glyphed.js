@@ -112,3 +112,21 @@ def clean_page(image, turn=0):
     angle = skew_angle(mask)
     mask = rotate(mask.astype(float), angle, order=1) > 0.3  # low, so thin strokes and dots survive
     return Image.fromarray(np.where(remove_rules(mask), 0, 255).astype(np.uint8))
+
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) != 3:
+        sys.exit("python pages.py <folder of photos or scans> <latin|arabic>/<writer>")
+    source, writer = Path(sys.argv[1]), Path(__file__).parent / "data" / "pages" / sys.argv[2]
+    writer.mkdir(parents=True, exist_ok=True)
+    number = 0
+    for file in sorted(source.iterdir()):
+        if file.suffix.lower() not in (".png", ".jpg", ".jpeg", ".heic", ".pdf"):
+            continue
+        clean = clean_scan if file.suffix.lower() == ".pdf" else clean_page
+        for page in open_pages(file):
+            number += 1
+            clean(page).save(writer / f"p{number:03}.png")
+    print(number, "pages in", writer)

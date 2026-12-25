@@ -1,8 +1,7 @@
-# Ignore everything, then allow only code. Handwriting images, consent records,
-# weights and generated letters can never be added by accident.
+# Ignore everything, then allow only code, so handwriting can never be added by accident.
 *
 !.gitignore
 !*.py
-!*.ipynb
+!*.mjs
 !README.md
 !requirements.txt

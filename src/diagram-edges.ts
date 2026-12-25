@@ -135,7 +135,7 @@ export function lineOf(edge: DiagramEdge, points: Point[]) {
 
 const degrees = (from: Point, to: Point) => (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
 
-export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number], pen: NodePen, straight: boolean, scale: number): string {
+export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number], attrs: string, pen: NodePen, straight: boolean, scale: number): string {
   const { points, label, gap } = planned;
   const { start, end, run } = lineOf(edge, points);
   const n = points.length;
@@ -171,5 +171,5 @@ export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number
   finish(end, points[n - 1], points[n - 2], edge.toLabel, planned.toLabel);
 
   if (label) marks += write(edge.label!, label);
-  return `<g class="hw-diagram-edge" data-from="${escapeAttr(planned.from)}" data-to="${escapeAttr(planned.to)}">${marks}</g>`;
+  return `<g class="hw-diagram-edge" data-from="${escapeAttr(planned.from)}" data-to="${escapeAttr(planned.to)}"${attrs}>${marks}</g>`;
 }

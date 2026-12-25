@@ -1,14 +1,14 @@
 import { drawEdge } from "./diagram-edges.js";
-import { EDGE_SCALE, GROUP_SCALE, arrange, type DiagramOptions } from "./diagram-layout.js";
+import { EDGE_SCALE, GROUP_SCALE, arrange, isSquare, type DiagramOptions } from "./diagram-layout.js";
 import { NODE_SCALE, drawGroup, drawNode, table, type NodePen } from "./diagram-nodes.js";
-import { rngFor } from "./engine/random.js";
+import { hash, rngFor, seeded } from "./engine/random.js";
 import { shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
 import { DRAW_CLASS, STAGGER_MS, STROKE_CLASS, escapeAttr, fmt, strokePath, applyPen } from "./engine/stroke.js";
 import { fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
-import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
-import { cssColor, lookOf, scaleOf, type ItemStyle } from "./style.js";
+import { LETTER_HEIGHT, layoutLine, seededHand, type Hand } from "./renderer.js";
+import { cssColor, fade, lookOf, scaleOf, type ItemStyle } from "./style.js";
 
 export { planDiagram } from "./diagram-layout.js";
 export type { ItemStyle, LineStyle } from "./style.js";
@@ -23,7 +23,21 @@ type CanvasOptions = Pick<DiagramOptions, "color" | "animate" | "roughness" | "s
 /** What one render shares: the draw-in clock, the bounds of what was drawn and the finished <svg>. */
 export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
   const { color, animate = true, roughness = 1, seed, dots = false } = options;
-  const rng = rngFor(seed);
+  /** Outlines and lettering each get their own numbers, so letters don't move the lines. */
+  const pair = (rng: ReturnType<typeof rngFor>, seed: number | undefined): { rng: typeof rng; letters?: Hand } => ({
+    rng,
+    letters: seed === undefined ? undefined : seededHand(seed ^ 0x5eed),
+  });
+  const shared = pair(rngFor(seed), seed);
+  let hand = shared;
+  /** Draws with a hand of its own, so the item looks the same whatever else is on the page. */
+  const as = (own: number | undefined, draw: () => string) => {
+    if (!Number.isFinite(own)) return draw();
+    hand = pair(seeded(own!), own);
+    const markup = draw();
+    hand = shared;
+    return markup;
+  };
   /** ms at which the next stroke starts, and when the last one so far finishes. */
   let clock = 0;
   let end = 0;
@@ -40,7 +54,7 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     if (look.stroke === "none") return "";
     const moving = look.animate ?? animate;
     const markup = strokePath({
-      d: sketch(d, rng, { roughness }),
+      d: sketch(d, hand.rng, { roughness: look.roughness ?? roughness }),
       animate: moving,
       dots,
       pen: options.pen,
@@ -60,7 +74,7 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
   /** Handwritten label centered on (x, y). */
   const text = (value: string, x: number, y: number, scale: number, left = false, look: ItemStyle = {}) => {
     const moving = look.animate ?? animate;
-    const line = layoutLine(value, { delayOffset: clock / STAGGER_MS, animate: moving, dots, pen: options.pen });
+    const line = layoutLine(value, { delayOffset: clock / STAGGER_MS, animate: moving, dots, pen: options.pen, hand: hand.letters });
     const [w, h] = [line.width * scale, LETTER_HEIGHT * scale];
     const start = left ? x : x - w / 2;
     bound(start, y - h / 2);
@@ -82,7 +96,7 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     if (!fill || fill === "none") return "";
     const moving = look.animate ?? animate;
     if (fillStyle !== "solid") {
-      return shade(d, box, fillStyle, { rng, color: fill, animate: moving, delay: clock, roughness, pen: options.pen, dots, gap: 6 });
+      return shade(d, box, fillStyle, { rng: hand.rng, color: fill, animate: moving, delay: clock, roughness: look.roughness ?? roughness, pen: options.pen, dots, gap: 6 });
     }
     const wait = Math.round(clock);
     const style = moving
@@ -98,7 +112,7 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     return (
       `<svg class="hw-${kind === "seq" ? "sequence" : kind} ${DRAW_CLASS}" xmlns="http://www.w3.org/2000/svg" width="${fmt(w)}" height="${fmt(h)}" ` +
       `viewBox="${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)}" role="img" aria-label="${escapeAttr(title)}" ` +
-      `style="overflow:visible${color && cssColor(color) ? `;--hw-color:${cssColor(color)}` : ""}">${applyPen(options.pen, parts.join(""))}</svg>`
+      `style="overflow:visible${color && cssColor(color) ? `;--hw-color:${cssColor(color)}` : ""}">${applyPen(options.pen, parts.join(""), seed)}</svg>`
     );
   };
 
@@ -107,14 +121,14 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     clock = end;
   };
 
-  return { rng, stroke, text, paint, bound, sync, clock: () => clock, svg };
+  return { rng: () => hand.rng, as, stroke, text, paint, bound, sync, clock: () => clock, svg };
 }
 
 /** Renders a hand-drawn flowchart as an <svg> string. Pure — no DOM, SSR-safe. */
 export function renderDiagram(options: DiagramOptions): string {
   const { animate = true, roughness = 1, dots = false } = options;
   const { plan, edges, layers, groups } = arrange(options);
-  const { rng, stroke, text, paint, bound, sync, clock, svg } = canvas(options, "diagram");
+  const { rng, as, stroke, text, paint, bound, sync, clock, svg } = canvas(options, "diagram");
 
   /** A pen that draws one item in its look. */
   const penFor = (look: ItemStyle): NodePen => ({
@@ -123,7 +137,7 @@ export function renderDiagram(options: DiagramOptions): string {
     // Kept light so the label stays readable on top.
     shade: (outline, area) =>
       options.shade
-        ? `<g opacity="0.45">${shade(outline, area, options.shade, { rng, color: INK, animate: look.animate ?? animate, delay: clock(), roughness, pen: options.pen, dots, gap: 6 })}</g>`
+        ? `<g opacity="0.45">${shade(outline, area, options.shade, { rng: rng(), color: INK, animate: look.animate ?? animate, delay: clock(), roughness: look.roughness ?? roughness, pen: options.pen, dots, gap: 6 })}</g>`
         : "",
     fill: (outline, area) => paint(outline, area, look),
   });
@@ -134,7 +148,7 @@ export function renderDiagram(options: DiagramOptions): string {
     bound(group.x - group.w / 2, group.y - group.h / 2);
     bound(group.x + group.w / 2, group.y + group.h / 2);
     const { title, style } = groups[i];
-    parts.push(drawGroup(group, title, penFor(style), scaleOf(style, GROUP_SCALE)));
+    parts.push(drawGroup(group, title, fade(style), penFor(style), scaleOf(style, GROUP_SCALE)));
   });
   for (const layer of layers) {
     for (const node of layer) {
@@ -143,14 +157,17 @@ export function renderDiagram(options: DiagramOptions): string {
       bound(area.x + area.w / 2, area.y + area.h / 2);
       const own = node.color && cssColor(node.color);
       const look = lookOf(options.style, node, true);
-      parts.push(drawNode(node, area, own ? ` style="--hw-color:${own}"` : "", penFor(look), scaleOf(look, NODE_SCALE)));
+      const tint = (own ? ` style="--hw-color:${own}"` : "") + fade(look);
+      // The id is mixed in, so two nodes with one seed don't share a hatching clip.
+      const seed = Number.isFinite(node.seed) ? (hash(node.id) ^ node.seed!) >>> 0 : undefined;
+      parts.push(as(seed, () => drawNode(node, area, tint, penFor(look), scaleOf(look, NODE_SCALE))));
     }
     sync(); // arrows leave a node only once it is drawn
     for (const node of layer) edges.forEach((e, i) => {
       if (e.from !== node.id) return;
       plan.edges[i].points.forEach((p) => bound(...p));
       const look = lookOf(options.style, e);
-      parts.push(drawEdge(e, plan.edges[i], penFor(look), options.routing === "orthogonal", scaleOf(look, EDGE_SCALE)));
+      parts.push(as(e.seed, () => drawEdge(e, plan.edges[i], fade(look), penFor(look), isSquare(options, e), scaleOf(look, EDGE_SCALE))));
     });
     sync();
   }

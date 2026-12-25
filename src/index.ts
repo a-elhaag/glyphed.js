@@ -98,4 +98,4 @@ export function write(
   fitGrain(el);
   return () => {};
 }
-export { toSVG, toGIF, type GifOptions } from "./export.js";
+export { toSVG, toGIF, seek, type GifOptions } from "./export.js";

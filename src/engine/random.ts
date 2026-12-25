@@ -12,6 +12,13 @@ export function seeded(seed: number): Rng {
   };
 }
 
+/** FNV-1a: a stable number for a string. */
+export function hash(value: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
 export function rngFor(seed: number | undefined): Rng {
   return seed === undefined ? Math.random : seeded(seed);
 }

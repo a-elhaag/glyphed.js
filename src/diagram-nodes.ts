@@ -50,11 +50,11 @@ export function checkShape({ path, width, height }: CustomShape): string[] {
   return tokens;
 }
 
-/** Moves a checked custom path into its box. Every number belongs to an x y pair, so they alternate. */
+/** Moves (and, if the box was dragged bigger, stretches) a checked custom path into its box. Numbers alternate x, y. */
 function place(shape: CustomShape, { x, y, w, h }: Box): string {
   let i = 0;
   return checkShape(shape)
-    .map((t) => (/^[MLCZ]$/.test(t) ? t : fmt(Number(t) + (i++ % 2 ? y - h / 2 : x - w / 2))))
+    .map((t) => (/^[MLCZ]$/.test(t) ? t : fmt(i++ % 2 ? Number(t) * (h / shape.height) + y - h / 2 : Number(t) * (w / shape.width) + x - w / 2)))
     .join(" ");
 }
 
@@ -163,11 +163,11 @@ export function drawNode(node: DiagramNode, box: Box, tint: string, pen: NodePen
 }
 
 /** A group's frame with its title in the top left corner. */
-export function drawGroup({ id, x, y, w, h }: Box & { id: string }, title: string, pen: NodePen, scale: number): string {
+export function drawGroup({ id, x, y, w, h }: Box & { id: string }, title: string, attrs: string, pen: NodePen, scale: number): string {
   const [left, top] = [x - w / 2, y - h / 2];
   const d = rect(left, top, w, h, 8);
   const marks = pen.fill(d, [left, top, w, h]) + pen.stroke(d, NODE_MS);
   const strip = GROUP_TITLE * (scale / GROUP_SCALE);
   const words = title ? pen.text(title, left + GROUP_PAD, top + strip / 2, scale, true) : "";
-  return `<g class="hw-diagram-group" data-id="${escapeAttr(id)}">${marks}${words}</g>`;
+  return `<g class="hw-diagram-group" data-id="${escapeAttr(id)}"${attrs}>${marks}${words}</g>`;
 }

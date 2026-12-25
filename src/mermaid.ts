@@ -46,6 +46,8 @@ function flowchart(lines: Line[], direction: "down" | "right"): DiagramOptions {
   const taken = new Set<string>();
   const nodeAt = re(`\\s*(${ID})`, "uy");
   // "---o" and "---x" are other links to Mermaid, not a link to a node called "o…".
+  // Mermaid's `id@{ shape: cloud, label: "text" }`, for the shapes brackets can't say.
+  const attrsAt = /@\{\s*shape:\s*(cloud|person|none)(?:\s*,\s*label:\s*"([^"]*)")?\s*\}/y;
   const linkAt = /\s*(-\.->|<-->|-->|---(?![-ox>]))(?:\s*\|([^|]*)\|)?/y;
 
   for (const line of lines) {
@@ -81,8 +83,12 @@ function flowchart(lines: Line[], direction: "down" | "right"): DiagramOptions {
       const known = nodes.get(id) ?? { id, label: id };
       nodes.set(id, known);
       open?.nodes.add(id);
-      const found = SHAPES.find(([start]) => text.startsWith(start, at));
-      if (found) {
+      const attrs = read(attrsAt);
+      const found = !attrs && SHAPES.find(([start]) => text.startsWith(start, at));
+      if (attrs) {
+        known.shape = attrs[1] as "cloud" | "person" | "none";
+        if (attrs[2] !== undefined) known.label = breaks(attrs[2]);
+      } else if (found) {
         const [start, close, shape] = found;
         at += start.length;
         const quoted = read(/"([^"]+)"/y);

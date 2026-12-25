@@ -14,6 +14,10 @@ export interface ItemStyle {
   textColor?: string;
   /** Letter height in drawing units. */
   fontSize?: number;
+  /** 0 (invisible) to 1. */
+  opacity?: number;
+  /** Overrides the diagram's `roughness`. */
+  roughness?: number;
   /** Overrides the diagram's `animate`. */
   animate?: boolean;
 }
@@ -27,6 +31,9 @@ export const cssColor = (value: string) => (/[;{}\\]|\/\*|url\s*\(/i.test(value)
 const color = (v: unknown) => (typeof v === "string" && cssColor(v) ? v : undefined);
 const size = (v: unknown, max: number) => (typeof v === "number" && v > 0 && v < Infinity ? Math.min(v, max) : undefined);
 
+/** Like `size`, but 0 counts. */
+const amount = (v: unknown, max: number) => (typeof v === "number" && v >= 0 && v < Infinity ? Math.min(v, max) : undefined);
+
 /** The usable fields of a style; the rest are left out, so they can't override a default. */
 function clean(style: ItemStyle | null | undefined): ItemStyle {
   const s = style || {};
@@ -37,6 +44,8 @@ function clean(style: ItemStyle | null | undefined): ItemStyle {
     strokeWidth: size(s.strokeWidth, 100),
     textColor: color(s.textColor),
     fontSize: size(s.fontSize, 500),
+    opacity: amount(s.opacity, 1),
+    roughness: amount(s.roughness, 10),
     animate: typeof s.animate === "boolean" ? s.animate : undefined,
   };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined));
@@ -54,6 +63,9 @@ export function lookOf(base: ItemStyle | undefined, item: ItemStyle & { color?: 
   }
   return { ...defaults, ...clean(item) };
 }
+
+/** The attribute that fades an item's whole group. */
+export const fade = ({ opacity }: ItemStyle) => (opacity === undefined ? "" : ` opacity="${opacity}"`);
 
 /** What letters are scaled by: from `fontSize`, else the usual `fallback`. */
 export const scaleOf = ({ fontSize }: ItemStyle, fallback: number) => (fontSize ? fontSize / LETTER_HEIGHT : fallback);

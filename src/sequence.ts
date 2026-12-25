@@ -5,7 +5,7 @@ import { textWidth } from "./diagram-layout.js";
 import { poly, rect, type Point } from "./engine/shapes.js";
 import { escapeAttr, type Pen } from "./engine/stroke.js";
 import type { AttachOptions } from "./observer.js";
-import { cssColor, lookOf, scaleOf, type ItemStyle, type LineStyle } from "./style.js";
+import { cssColor, fade, lookOf, scaleOf, type ItemStyle, type LineStyle } from "./style.js";
 
 export type SequenceStep =
   | ({ from: string; to: string; label?: string; line?: "solid" | "dashed"; activate?: boolean; deactivate?: boolean } & LineStyle)
@@ -122,7 +122,7 @@ export function renderSequence(options: SequenceOptions): string {
     bar.fill(() => {
       c.bound(left + BAR, bar.top + height);
       const pieces = clear(left + BAR / 2, bar.top, bar.top + height);
-      return `<g class="hw-seq-activation">${pieces.map(([a, b]) => c.stroke(rect(left, a, BAR, b - a), 250, undefined, p.look)).join("")}</g>`;
+      return `<g class="hw-seq-activation"${fade(p.look)}>${pieces.map(([a, b]) => c.stroke(rect(left, a, BAR, b - a), 250, undefined, p.look)).join("")}</g>`;
     });
   };
   const summary: string[] = [];
@@ -194,7 +194,7 @@ export function renderSequence(options: SequenceOptions): string {
       let marks = c.stroke(step.line === "dashed" ? dashed(points, 7, 6, true) : poly(points), 350, undefined, look);
       marks += c.stroke(endMark("arrow", points[points.length - 1], self || dir < 0 ? 180 : 0), 180, 60, look);
       marks += writeLines(lines, wordsX, wordsY, style, self);
-      return `<g class="hw-seq-message" data-from="${escapeAttr(from.id)}" data-to="${escapeAttr(to.id)}">${marks}</g>`;
+      return `<g class="hw-seq-message" data-from="${escapeAttr(from.id)}" data-to="${escapeAttr(to.id)}"${fade(look)}>${marks}</g>`;
     });
     const arrived = self ? at + LOOP_HEIGHT : at;
     if (step.activate) bars.get(to)!.push({ top: arrived, fill: reserve() });
@@ -220,7 +220,7 @@ export function renderSequence(options: SequenceOptions): string {
         c.paint(d, [left, top, w, h], style.look) +
         c.stroke(d, 400, undefined, style.look) +
         writeLines(lines, left + w / 2, top + 5 + style.line / 2, style);
-      return `<g class="hw-seq-note">${marks}</g>`;
+      return `<g class="hw-seq-note"${fade(style.look)}>${marks}</g>`;
     });
     y += h + 12;
     summary.push(`note: ${lines.join(" ")}`);
@@ -265,14 +265,14 @@ export function renderSequence(options: SequenceOptions): string {
       const back = c.paint(d, [left, top, right - left, bottom - top], look);
       // A filled frame is two groups; the number ties them together.
       const tie = back ? ` data-frame="${number}"` : "";
-      if (back) backs.push(`<g class="hw-seq-frame-fill"${tie}>${back}</g>`);
+      if (back) backs.push(`<g class="hw-seq-frame-fill"${tie}${fade(look)}>${back}</g>`);
       let marks = c.stroke(d, 500, undefined, look) + c.text(words, left + 8, titleY, scale, true, look);
       if (split !== undefined) {
         marks +=
           c.stroke(dashed([[left, split], [right, split]], 7, 6, true), 350, undefined, look) +
           c.text(otherwise, left + 8, split + 11 * k, scale, true, look);
       }
-      return `<g class="hw-seq-frame"${tie}>${marks}</g>`;
+      return `<g class="hw-seq-frame"${tie}${fade(look)}>${marks}</g>`;
     });
   };
 
@@ -293,14 +293,14 @@ export function renderSequence(options: SequenceOptions): string {
       c.paint(d, [p.x - p.w / 2, 0, p.w, head], p.look) +
       c.stroke(d, 500, undefined, p.look) +
       writeLines(p.lines, p.x, top, p);
-    return `<g class="hw-seq-participant" data-id="${escapeAttr(p.id)}"${tint(p)}>${marks}</g>`;
+    return `<g class="hw-seq-participant" data-id="${escapeAttr(p.id)}"${tint(p)}${fade(p.look)}>${marks}</g>`;
   });
   c.sync();
   // All lifelines are drawn together, ahead of the steps.
   const lifelines = people.map((p) => {
     c.bound(p.x, end);
     const d = clear(p.x, head, end).map(([a, b]) => dashed([[p.x, a], [p.x, b]], 7, 6, true)).join(" ");
-    return `<g class="hw-seq-lifeline"${tint(p)}>${c.stroke(d, 600, 0, p.look)}</g>`;
+    return `<g class="hw-seq-lifeline"${tint(p)}${fade(p.look)}>${c.stroke(d, 600, 0, p.look)}</g>`;
   });
   const drawn = jobs.map((job) => job());
   parts.push(...backs, ...lifelines, ...drawn);

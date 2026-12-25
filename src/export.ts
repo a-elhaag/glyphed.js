@@ -36,6 +36,23 @@ function clipBounds(svg: Element, group: SVGGraphicsElement) {
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
+/** A stroke's draw-in times in ms, read from its inline transition. */
+function timing(path: SVGPathElement) {
+  const { style } = path;
+  const properties = style.transitionProperty.split(", ");
+  const at = style.strokeDasharray ? properties.indexOf("stroke-dashoffset") : -1;
+  const ms = (list: string) => {
+    const value = list.split(", ")[at] ?? "0s";
+    return parseFloat(value) * (value.endsWith("ms") ? 1 : 1000);
+  };
+  const speed = Number(path.closest("[data-hw-speed]")?.getAttribute("data-hw-speed")) || 1;
+  return {
+    delay: at < 0 ? 0 : ms(style.transitionDelay) / speed,
+    duration: at < 0 ? 0 : ms(style.transitionDuration) / speed,
+    hides: properties.includes("visibility"),
+  };
+}
+
 /** One standalone <svg> holding every drawing inside `el`, placed as it sits on screen. */
 function compose(el: Element) {
   const live = el.matches(DRAWINGS) ? [el] : [...el.querySelectorAll(DRAWINGS)];
@@ -70,21 +87,9 @@ function compose(el: Element) {
       // Resolves var(--hw-color), currentColor and page CSS, none of which travel with the file.
       const computed = getComputedStyle(original);
       for (const name of ["fill", "stroke", "stroke-width", "stroke-opacity"]) path.setAttribute(name, computed.getPropertyValue(name));
-      const { style } = original;
-      const properties = style.transitionProperty.split(", ");
-      const at = style.strokeDasharray ? properties.indexOf("stroke-dashoffset") : -1;
-      const ms = (list: string) => {
-        const value = list.split(", ")[at] ?? "0s";
-        return parseFloat(value) * (value.endsWith("ms") ? 1 : 1000);
-      };
-      const speed = Number(original.closest("[data-hw-speed]")?.getAttribute("data-hw-speed")) || 1;
+      const times = timing(original);
       path.removeAttribute("style");
-      strokes.push({
-        path,
-        delay: at < 0 ? 0 : ms(style.transitionDelay) / speed,
-        duration: at < 0 ? 0 : ms(style.transitionDuration) / speed,
-        hides: properties.includes("visibility"),
-      });
+      strokes.push({ path, ...times });
     });
     return { copy, rect, blend: (svg as SVGElement).style.mixBlendMode };
   });
@@ -129,8 +134,8 @@ function ease(x: number): number {
   return at(low, 0.1, 1);
 }
 
-/** Puts every stroke where the draw-in has it `t` ms after it starts. */
-function seek(strokes: Stroke[], t: number): void {
+/** Puts every copied stroke where the draw-in has it `t` ms after it starts. */
+function pose(strokes: Stroke[], t: number): void {
   for (const { path, delay, duration, hides } of strokes) {
     if (t >= delay + duration) path.removeAttribute("style");
     else if (t < delay && hides) path.setAttribute("style", "visibility:hidden");
@@ -139,6 +144,26 @@ function seek(strokes: Stroke[], t: number): void {
       path.setAttribute("style", `stroke-dasharray:1;stroke-dashoffset:${(1 - ease(progress)).toFixed(4)}`);
     }
   }
+}
+
+/**
+ * Holds the drawing inside `el` as it is `ms` after the draw-in starts, for scrubbing. Returns how long the
+ * whole draw-in takes, in ms. `controls(el).replay()` plays it again from the start.
+ */
+export function seek(el: Element, ms: number): number {
+  const strokes = [...el.querySelectorAll<SVGPathElement>(`.${STROKE_CLASS}`)]
+    .filter((path) => path.style.strokeDasharray)
+    .map((path) => ({ path, property: path.style.transitionProperty, ...timing(path) }));
+  // With the property off, the new values apply at once; the timing stays for replay() and export.
+  for (const { path, delay, duration, hides } of strokes) {
+    path.style.transitionProperty = "none";
+    const progress = ms >= delay + duration ? 1 : ms <= delay ? 0 : (ms - delay) / duration;
+    path.style.strokeDashoffset = String(progress === 1 ? 0 : Number((1 - ease(progress)).toFixed(4)));
+    path.style.visibility = hides && ms < delay ? "hidden" : "visible";
+  }
+  el.getBoundingClientRect(); // flush, so nothing transitions when the property returns
+  for (const { path, property } of strokes) path.style.transitionProperty = property;
+  return strokes.reduce((end, s) => Math.max(end, s.delay + s.duration), 0);
 }
 
 /** Records the draw-in of everything inside `el` as a looping GIF, without touching what's on screen. */
@@ -151,7 +176,7 @@ export async function toGIF(el: Element, options: GifOptions = {}): Promise<Blob
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   const image = new Image();
   const raster = async (t: number) => {
-    seek(drawing.strokes, t);
+    pose(drawing.strokes, t);
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawing.toString(scale, background))}`;
     await image.decode();
     context.clearRect(0, 0, width, height);

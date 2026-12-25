@@ -24,6 +24,11 @@ export interface DiagramNode extends ItemStyle {
   y?: number;
   /** Outline and label color of this node. */
   color?: string;
+  /** Smallest box this node is drawn in (20 to 4000). Text that needs more still gets it; a custom shape stretches. */
+  width?: number;
+  height?: number;
+  /** A hand of its own: the node keeps its wobble and lettering when others change or move. */
+  seed?: number;
 }
 
 /** Your own outline: absolute M / L / C / Z, with coordinates from 0 to `width` and 0 to `height`. */
@@ -48,6 +53,10 @@ export interface DiagramEdge extends LineStyle {
   toLabel?: string;
   /** Where `label` goes: "beside" the line (default) or "on" it, the line broken around the words. */
   labelPosition?: "beside" | "on";
+  /** Overrides the diagram's `routing`. */
+  routing?: "curved" | "orthogonal";
+  /** A hand of its own, as for nodes. */
+  seed?: number;
 }
 
 export interface DiagramOptions {
@@ -138,7 +147,7 @@ export function wordsSize(value: string, scale: number): [number, number] {
 
 /** Clear space between an "on" label's letters and the ends of its line: wobble, pen width and the random width of spaces. */
 export const gapPad = (edge: DiagramEdge, look: ItemStyle, scale: number, roughness = 1) =>
-  2 + (look.strokeWidth ?? 2) + roughness + scale * (3 + (edge.label!.split(" ").length - 1) / 2);
+  2 + (look.strokeWidth ?? 2) + (look.roughness ?? roughness) + scale * (3 + (edge.label!.split(" ").length - 1) / 2);
 
 const isOn = (options: DiagramOptions, e: DiagramEdge) => !!e.label && (e.labelPosition ?? options.labelPosition) === "on";
 
@@ -193,6 +202,15 @@ function size(node: DiagramNode, scale: number): [number, number] {
       return [Math.max(60, text + 28), 40 + extra];
   }
 }
+
+/** `size`, stretched to the node's own `width` and `height`. */
+function boxSize(node: DiagramNode, scale: number): [number, number] {
+  const [w, h] = size(node, scale);
+  const least = (v: number | undefined) => (Number.isFinite(v) ? Math.min(Math.max(v!, 20), 4000) : 0);
+  return [Math.max(w, least(node.width)), Math.max(h, least(node.height))];
+}
+
+export const isSquare = (options: DiagramOptions, e: DiagramEdge) => (e.routing ?? options.routing) === "orthogonal";
 
 /** Ranks by longest path from the roots and marks the edges that close cycles. */
 function rank(slots: Map<string, Slot>, edges: Edge[]): void {
@@ -394,7 +412,7 @@ function place(options: DiagramOptions) {
       label: spaced(given.label),
       ...(Array.isArray(given.rows) && { rows: given.rows.map((row) => spaced(String(row ?? ""))) }),
     };
-    const [w, h] = size(node, scaleOf(lookOf(options.style, node), NODE_SCALE));
+    const [w, h] = boxSize(node, scaleOf(lookOf(options.style, node), NODE_SCALE));
     const pinned = Number.isFinite(node.x) && Number.isFinite(node.y);
     const [x, y] = pinned ? [node.x!, node.y!] : [0, 0];
     slots.set(node.id, { node, rank: 0, w, h, x, y, pad: 0, links: [], pinned });
@@ -505,7 +523,7 @@ function place(options: DiagramOptions) {
     const border = slots.get(e.from)!.group === slots.get(e.to)!.group ? 0 : down ? GROUP_TITLE + GROUP_PAD : GROUP_PAD * 2;
     const need = along(e.label!) + gapPad(e, lookOf(options.style, e), scale(e), options.roughness) * 2;
     // A right-angled line with a jog has only half the gap on each leg, and the words shouldn't hide a corner.
-    const jogs = options.routing === "orthogonal" && Math.abs((at.get(slots.get(e.from)!) ?? 0) - (at.get(slots.get(e.to)!) ?? 0)) > 1;
+    const jogs = isSquare(options, e) && Math.abs((at.get(slots.get(e.from)!) ?? 0) - (at.get(slots.get(e.to)!) ?? 0)) > 1;
     return Math.max(beside(e), (jogs ? need * 2 + 12 : need) + 34 + ends + border);
   });
   const strips = down ? groups.map((g) => GROUP_TITLE * (g.scale / GROUP_SCALE) + GROUP_PAD * 2) : [];
@@ -602,11 +620,11 @@ function heading(e: Edge, down: boolean) {
  * Where on a node's side the edges that go to different nodes attach, so their last runs don't merge into one.
  * Each entry is `[from end, to end]`; undefined keeps the usual spot.
  */
-function fan(edges: Edge[], bows: number[], down: boolean) {
+function fan(options: DiagramOptions, edges: Edge[], bows: number[], down: boolean) {
   type End = { edge: number; end: 0 | 1; other: Slot; near: number; size: number };
   const sides = new Map<Slot, Map<string, End[]>>();
   edges.forEach((e, edge) => {
-    if (e.from === e.to) return;
+    if (e.from === e.to || !isSquare(options, e)) return;
     const { vertical, sign } = heading(e, down);
     const cross = (s: Slot) => (vertical ? s.x : s.y);
     const n = e.chain.length;
@@ -704,28 +722,28 @@ export function arrange(options: DiagramOptions) {
   const pair = (e: Edge) => JSON.stringify([e.from, e.to].sort());
   const pairs = new Map<string, Edge[]>();
   for (const e of edges) if (!pairs.get(pair(e))?.push(e)) pairs.set(pair(e), [e]);
-  const orthogonal = options.routing === "orthogonal";
+  const squared = edges.map((e) => isSquare(options, e));
   const bows = edges.map((e) => {
     const same = pairs.get(pair(e))!;
     // Twins with words on them stand far enough apart that neither line runs through the other's.
     const apart = Math.max(40, ...same.map((t) => (isOn(options, t) ? wordsSize(t.label!, scaleOf(lookOf(options.style, t), EDGE_SCALE))[down ? 0 : 1] / 2 + 12 : 0)));
-    return e.from === e.to ? 0 : (same.indexOf(e) - (same.length - 1) / 2) * (orthogonal ? 40 : apart);
+    return e.from === e.to ? 0 : (same.indexOf(e) - (same.length - 1) / 2) * (isSquare(options, e) ? 40 : apart);
   });
-  const spots = orthogonal ? fan(edges, bows, down) : [];
+  const spots = fan(options, edges, bows, down);
   const plan: DiagramPlan = {
     nodes: new Map([...slots].map(([id, { x, y, w, h }]) => [id, { x, y, w, h }])),
     groups: frames,
     edges: edges.map((e, i) => {
       const spread = (pairs.get(pair(e))!.length - 1) * 20;
       const room = e.from === e.to ? loop(options, e, down) : undefined;
-      const points = orthogonal ? square(e, bows[i], down, bands, spread, spots[i], room?.reach) : route(e, bows[i], down, bands, room);
+      const points = squared[i] ? square(e, bows[i], down, bands, spread, spots[i], room?.reach) : route(e, bows[i], down, bands, room);
       return { from: e.from, to: e.to, points };
     }),
   };
   const scales = edges.map((e) => scaleOf(lookOf(options.style, e), EDGE_SCALE));
   const preferred = edges.map((e, i) => (e.label ? labelSpot(e, plan.edges[i].points, down, scales[i]) : undefined));
   const pads = edges.map((e, i) => (isOn(options, e) ? gapPad(e, lookOf(options.style, e), scales[i], options.roughness) : undefined));
-  placeLabels(plan, edges, scales, groups, preferred, orthogonal, pads);
+  placeLabels(plan, edges, scales, groups, preferred, squared, pads);
   return {
     plan,
     /** Title, look and member ids of each frame, in the order of `plan.groups`. */

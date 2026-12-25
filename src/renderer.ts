@@ -1,6 +1,7 @@
 import { glyphs, type GlyphEntry } from "./glyphs/glyphs.js";
 import { ARABIC_CHARS, draw, shape } from "./glyphs/arabic.js";
 import type { Icon } from "./icons/types.js";
+import { seeded, type Rng } from "./engine/random.js";
 import { sketch } from "./engine/sketch.js";
 import {
   DRAW_CLASS,
@@ -41,14 +42,24 @@ function direction(text: string, fallback: Direction): Direction {
 /** Tracks the last variant index picked per character so the same glyph never repeats back-to-back. */
 const lastVariant = new Map<string, number>();
 
-function pickVariant(char: string, entry: GlyphEntry): number {
-  const prev = lastVariant.get(char);
+/** A repeatable hand for lettering: its own random numbers and its own memory of variants. */
+export interface Hand {
+  rng: Rng;
+  last: Map<string, number>;
+}
+
+export const seededHand = (seed: number): Hand => ({ rng: seeded(seed), last: new Map() });
+
+function pickVariant(char: string, entry: GlyphEntry, hand?: Hand): number {
+  const rng = hand?.rng ?? Math.random;
+  const last = hand?.last ?? lastVariant;
+  const prev = last.get(char);
   if (entry.variants.length === 1) return 0;
-  let index = Math.floor(Math.random() * entry.variants.length);
+  let index = Math.floor(rng() * entry.variants.length);
   while (index === prev) {
-    index = Math.floor(Math.random() * entry.variants.length);
+    index = Math.floor(rng() * entry.variants.length);
   }
-  lastVariant.set(char, index);
+  last.set(char, index);
   return index;
 }
 
@@ -77,6 +88,8 @@ export interface LineOptions {
   pen?: Pen;
   /** Pen width in glyph units (default 2). */
   strokeWidth?: number;
+  /** Makes the letters repeatable. Default: a new hand every time. */
+  hand?: Hand;
 }
 
 /**
@@ -116,12 +129,12 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
     const entry = glyphs[char];
     if (!entry) continue;
 
-    const variantIndex = pickVariant(char, entry);
+    const variantIndex = pickVariant(char, entry, options.hand);
     const d = entry.variants[variantIndex];
     const width = entry.variantWidths?.[variantIndex] ?? entry.width;
 
     if (d) {
-      const transform = jitterTransform(x, 0, width / 2, LETTER_HEIGHT / 2, randomJitter(Math.random, 0.35));
+      const transform = jitterTransform(x, 0, width / 2, LETTER_HEIGHT / 2, randomJitter(options.hand?.rng, 0.35));
       paths.push(strokePath({ d, transform, animate, delay, dots, pen, width: strokeWidth, className: "hw-letter" }));
     }
 
@@ -135,7 +148,7 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
 /** Arabic words are joined, so they wobble as one piece instead of letter by letter. */
 function layoutArabic(text: string, options: LineOptions): LineLayout {
   const { delayOffset = 0, animate = true, dots = false, pen, strokeWidth: ink = 2 } = options;
-  const letters = shape(text).map((l) => (l.char === " " ? { d: "", width: 7 } : draw(l)));
+  const letters = shape(text).map((l) => (l.char === " " ? { d: "", width: 7 } : draw(l, options.hand?.rng)));
   const width = letters.reduce((sum, l) => sum + (l?.width ?? 0), 0);
   let x = width;
   let count = 0;
@@ -149,7 +162,7 @@ function layoutArabic(text: string, options: LineOptions): LineLayout {
     }
     count++;
   }
-  const jitter = jitterTransform(0, 0, width / 2, LETTER_HEIGHT / 2, randomJitter(Math.random, 0.25));
+  const jitter = jitterTransform(0, 0, width / 2, LETTER_HEIGHT / 2, randomJitter(options.hand?.rng, 0.25));
   return { paths: `<g transform="${jitter}">${paths.join("")}</g>`, width, count };
 }
 
@@ -181,13 +194,13 @@ function inlineIcon(icon: Icon, x: number, delay: number, options: LineOptions):
     (LETTER_HEIGHT - 24 * INLINE_ICON_SCALE) / 2,
     12,
     12,
-    randomJitter(Math.random, 0.5),
+    randomJitter(options.hand?.rng, 0.5),
     INLINE_ICON_SCALE,
   );
   const strokes = icon.strokes
     .map((d, i) =>
       strokePath({
-        d: sketch(d),
+        d: sketch(d, options.hand?.rng),
         animate,
         dots,
         delay: delay + i * ICON_STROKE_STAGGER_MS,
@@ -203,6 +216,7 @@ function inlineIcon(icon: Icon, x: number, delay: number, options: LineOptions):
 
 interface WordOptions extends LineOptions {
   copyable: boolean;
+  seed?: number;
   /** Direction of the box the word sits in; decides which side the copy layer is pulled back from. */
   dir?: Direction;
 }
@@ -235,7 +249,7 @@ function renderWord(word: string, options: WordOptions): { svg: string; letterCo
   const heavy = (options.pen && options.pen !== "pen") || (options.strokeWidth ?? 2) > 2;
   const svg =
     `<svg class="hw-word ${DRAW_CLASS}" xmlns="http://www.w3.org/2000/svg" width="${width}" height="${LETTER_HEIGHT}" ` +
-    `viewBox="0 0 ${width} ${LETTER_HEIGHT}"${heavy ? ' style="overflow:visible"' : ""} aria-hidden="true">${applyPen(options.pen, paths)}</svg>` +
+    `viewBox="0 0 ${width} ${LETTER_HEIGHT}"${heavy ? ' style="overflow:visible"' : ""} aria-hidden="true">${applyPen(options.pen, paths, options.seed)}</svg>` +
     (options.copyable ? copyLayer(word, width, options.dir) : "");
 
   return { svg, letterCount: count };
@@ -301,6 +315,8 @@ export interface RenderTextOptions {
   pen?: Pen;
   /** Line thickness in glyph units (default 2); pen styles scale it further. */
   strokeWidth?: number;
+  /** Repeats the exact same lettering (e.g. to match server and client). Default: new every time. */
+  seed?: number;
 }
 
 /**
@@ -312,7 +328,7 @@ export function renderText(
   text: string,
   options: RenderTextOptions = {},
 ): string {
-  const { animate = true, icons, dots = false, copyable = true, pen, strokeWidth } = options;
+  const { animate = true, icons, dots = false, copyable = true, pen, strokeWidth, seed } = options;
   const parts = splitText(text);
   let delayOffset = 0;
   const markup: string[] = [];
@@ -320,7 +336,7 @@ export function renderText(
   const base = direction(text, "ltr");
   /** Direction of the isolate we're inside: words that read the other way are grouped in their own. */
   let current = base;
-  const shared = { animate, dots, copyable, pen, strokeWidth };
+  const shared = { animate, dots, copyable, pen, strokeWidth, seed, hand: seed === undefined ? undefined : seededHand(seed) };
 
   for (const part of parts) {
     if (/^\s+$/.test(part)) {

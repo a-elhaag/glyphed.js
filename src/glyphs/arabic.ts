@@ -260,7 +260,7 @@ export function wobble(d: string, width: number, rng: () => number = Math.random
 }
 
 /** The drawing for one shaped letter: body, then dots, then vowels. `null` if we don't draw it. */
-export function draw({ char, form, vowels }: ShapedLetter): { d: string; width: number } | null {
+export function draw({ char, form, vowels }: ShapedLetter, rng?: () => number): { d: string; width: number } | null {
   const letter = LETTERS[char];
   const s = letter?.forms[form] ?? letter?.forms.iso;
   if (!s) return null;
@@ -275,5 +275,5 @@ export function draw({ char, form, vowels }: ShapedLetter): { d: string; width: 
     const y = side === "above" ? Math.max(1.5, above - (taken(side) ? 3.5 : 0)) : Math.min(22.5, below + (taken(side) ? 2 : 0));
     parts.push(d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, px, py) => `${round(x + +px)} ${round(y + +py)}`));
   }
-  return { d: wobble(parts.join(" "), s.w), width: s.w };
+  return { d: wobble(parts.join(" "), s.w, rng), width: s.w };
 }

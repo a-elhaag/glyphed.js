@@ -104,7 +104,8 @@ export function placeLabels(
   scales: number[],
   groups: { title: string; scale: number }[],
   preferred: (Point | undefined)[],
-  straight: boolean,
+  /** Which edges turn only at right angles. */
+  straight: boolean[],
   /** Room around an edge's label if it goes on the line; undefined if it goes beside. */
   pads: (number | undefined)[],
 ): void {
@@ -120,7 +121,7 @@ export function placeLabels(
     if (width) taken.box({ x: left + GROUP_PAD + width / 2, y: top + strip / 2, w: width, h: LETTER_HEIGHT * scale });
   });
   // Every 4th point of the curve is close enough to steer labels, and a quarter of the memory.
-  const lines = plan.edges.map((e) => (straight ? e.points : flatten(e.points).filter((_, i, all) => i % 4 === 0 || i === all.length - 1)));
+  const lines = plan.edges.map((e, i) => (straight[i] ? e.points : flatten(e.points).filter((_, i, all) => i % 4 === 0 || i === all.length - 1)));
   lines.forEach((line, i) => taken.line(line, i));
 
   /** `first`, then beside the line at each of `spots` (distances along it), either side, then further out. */
@@ -164,14 +165,14 @@ export function placeLabels(
     const pad = pads[i];
     if (pad === undefined) return;
     const { start, end, run } = lineOf(edge, plan.edges[i].points);
-    const drawn = straight ? run : flatten(run);
+    const drawn = straight[i] ? run : flatten(run);
     const path = walk(drawn);
     const [w, h] = wordsSize(edge.label!, scales[i]);
     /** Line that has to show before an end: more where an arrowhead sits on it. */
     const stubs = [start, end].map((mark) => (mark === "arrow" ? 12 : 8));
     const step = Math.max(4, path.total / 400);
     const ends = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
-    for (const whole of straight ? [true, false] : [false])
+    for (const whole of straight[i] ? [true, false] : [false])
       for (let k = 0; k * step <= path.total; k++) {
         // Middle, then a step after, a step before, two after...
         const s = path.total / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step;

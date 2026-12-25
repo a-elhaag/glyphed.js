@@ -22,7 +22,7 @@ Make one self-contained HTML page (in Claude, publish it as an artifact; elsewhe
 <div id="title" class="box"></div>
 <div id="flow" class="box"></div>
 <script type="module">
-  import { write, drawDiagram } from "https://cdn.jsdelivr.net/npm/glyphed.js@3.0.0/+esm";
+  import { write, drawDiagram } from "https://cdn.jsdelivr.net/npm/glyphed.js@4.0.0/+esm";
 
   write("#title", "How signup works");
   drawDiagram("#flow", {

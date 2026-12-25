@@ -18,15 +18,16 @@ const NODE_MS = 500;
 export const shapeOf = ({ rows, shape }: DiagramNode): DiagramNode["shape"] => (Array.isArray(rows) ? "box" : shape);
 
 /** A table's row lines and the heights of its title and row compartments; nothing for other nodes. */
-export function table({ rows, label, icon }: DiagramNode) {
+export function table({ rows, label, icon }: DiagramNode, scale = NODE_SCALE) {
   if (!Array.isArray(rows)) return;
   const lines = rows.flatMap((row) => String(row ?? "").split("\n"));
   const titleLines = icon && !label ? 0 : label.split("\n").length;
   const iconHeight = icon ? ICON_SIZE + (titleLines ? ICON_GAP : 0) : 0;
+  const lineHeight = LINE_HEIGHT * (scale / NODE_SCALE);
   return {
     lines,
-    head: titleLines * LINE_HEIGHT + iconHeight + 16,
-    body: lines.length ? lines.length * LINE_HEIGHT + 8 : 0,
+    head: titleLines * lineHeight + iconHeight + 16,
+    body: lines.length ? lines.length * lineHeight + 8 : 0,
   };
 }
 
@@ -118,46 +119,55 @@ export interface NodePen {
   /** A handwritten line centered on (x, y), or starting at x when `left`. */
   text(value: string, x: number, y: number, scale: number, left?: boolean): string;
   shade(shape: string, box: [number, number, number, number]): string;
+  /** The item's fill inside `shape`; "" when it has none. */
+  fill(shape: string, box: [number, number, number, number]): string;
 }
 
-export function drawNode(node: DiagramNode, box: Box, tint: string, pen: NodePen): string {
+export function drawNode(node: DiagramNode, box: Box, tint: string, pen: NodePen, scale: number): string {
   const { x, y, w, h } = box;
   const { id, label, icon } = node;
   const shape = shapeOf(node);
-  const rows = table(node);
+  const rows = table(node, scale);
+  const k = scale / NODE_SCALE;
+  const lineHeight = LINE_HEIGHT * k;
   const d = outline(shape, box);
-  const shading = d ? pen.shade(d, [x - w / 2, y - h / 2, w, h]) : "";
-  let marks = shading + (d ? pen.stroke(d, NODE_MS) : "");
+  const area: [number, number, number, number] = [x - w / 2, y - h / 2, w, h];
+  // A node with no outline can still be filled: its box is.
+  const fill = pen.fill(d || rect(...area, 6), area);
+  const shading = d ? pen.shade(d, area) : "";
+  let marks = fill + shading + (d ? pen.stroke(d, NODE_MS) : "");
 
   // Icon and label stack in the middle of the room the shape leaves them.
   const top = y - h / 2;
   const middle = rows ? top + rows.head / 2 : y + (shape === "database" ? LID / 2 : shape === "person" ? HEAD : 0);
   const lines = icon && !label ? [] : label.split("\n");
-  const textHeight = Math.max(0, lines.length - 1) * LINE_HEIGHT;
+  const textHeight = Math.max(0, lines.length - 1) * lineHeight;
   const iconHeight = icon ? ICON_SIZE + ICON_GAP : 0;
   let at = middle - (textHeight + iconHeight) / 2;
   if (icon) {
     const strokes = icon.strokes.map((s) => pen.stroke(s, 250, 90)).join("");
     // `at` is the middle of the first text line when there is no icon.
-    marks += `<g class="hw-diagram-icon" transform="translate(${fmt(x - ICON_SIZE / 2)} ${fmt(label ? at - 7 : middle - ICON_SIZE / 2)})">${strokes}</g>`;
+    marks += `<g class="hw-diagram-icon" transform="translate(${fmt(x - ICON_SIZE / 2)} ${fmt(label ? at - 7 * k : middle - ICON_SIZE / 2)})">${strokes}</g>`;
     at += iconHeight;
   }
-  marks += lines.map((line, i) => pen.text(line, x, at + i * LINE_HEIGHT, NODE_SCALE)).join("");
+  marks += lines.map((line, i) => pen.text(line, x, at + i * lineHeight, scale)).join("");
   if (rows?.lines.length) {
     const line = top + rows.head;
     marks += pen.stroke(poly([[x - w / 2, line], [x + w / 2, line]]), 200);
     // A blank row keeps its space but has nothing to write.
     marks += rows.lines
-      .map((row, i) => (row ? pen.text(row, x - w / 2 + ROW_PAD, line + 4 + (i + 0.5) * LINE_HEIGHT, NODE_SCALE, true) : ""))
+      .map((row, i) => (row ? pen.text(row, x - w / 2 + ROW_PAD, line + 4 + (i + 0.5) * lineHeight, scale, true) : ""))
       .join("");
   }
   return `<g class="hw-diagram-node" data-id="${escapeAttr(id)}"${tint}>${marks}</g>`;
 }
 
 /** A group's frame with its title in the top left corner. */
-export function drawGroup({ id, x, y, w, h }: Box & { id: string }, title: string, pen: NodePen): string {
+export function drawGroup({ id, x, y, w, h }: Box & { id: string }, title: string, pen: NodePen, scale: number): string {
   const [left, top] = [x - w / 2, y - h / 2];
-  const marks = pen.stroke(rect(left, top, w, h, 8), NODE_MS);
-  const words = title ? pen.text(title, left + GROUP_PAD, top + GROUP_TITLE / 2, GROUP_SCALE, true) : "";
+  const d = rect(left, top, w, h, 8);
+  const marks = pen.fill(d, [left, top, w, h]) + pen.stroke(d, NODE_MS);
+  const strip = GROUP_TITLE * (scale / GROUP_SCALE);
+  const words = title ? pen.text(title, left + GROUP_PAD, top + strip / 2, scale, true) : "";
   return `<g class="hw-diagram-group" data-id="${escapeAttr(id)}">${marks}${words}</g>`;
 }

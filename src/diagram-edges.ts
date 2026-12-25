@@ -1,5 +1,5 @@
 /** How an edge is drawn: its line style, the marks at its ends and the words beside them. */
-import { EDGE_SCALE, type Box, type DiagramEdge, type DiagramPlan } from "./diagram-layout.js";
+import { type Box, type DiagramEdge, type DiagramPlan } from "./diagram-layout.js";
 import type { NodePen } from "./diagram-nodes.js";
 import { circle, curve, head, line, polar, poly, type Point } from "./engine/shapes.js";
 import { escapeAttr } from "./engine/stroke.js";
@@ -70,7 +70,7 @@ function pull(p: Point, next: Point, distance: number): Point {
 
 const degrees = (from: Point, to: Point) => (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
 
-export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number], pen: NodePen, straight = false): string {
+export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number], pen: NodePen, straight: boolean, scale: number): string {
   const { points, label } = planned;
   const kind = (value: string | undefined, fallback: keyof typeof REACH) =>
     value && Object.prototype.hasOwnProperty.call(REACH, value) ? (value as keyof typeof REACH) : fallback;
@@ -86,11 +86,11 @@ export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number
   const finish = (mark: keyof typeof REACH, tip: Point, next: Point, words?: string, box?: Box) => {
     const d = endMark(mark, tip, degrees(next, tip));
     if (d) marks += pen.stroke(d, 180, 60);
-    if (box) marks += pen.text(words!, box.x, box.y, EDGE_SCALE);
+    if (box) marks += pen.text(words!, box.x, box.y, scale);
   };
   finish(start, points[0], points[1], edge.fromLabel, planned.fromLabel);
   finish(end, points[n - 1], points[n - 2], edge.toLabel, planned.toLabel);
 
-  if (label) marks += pen.text(edge.label!, label.x, label.y, EDGE_SCALE);
+  if (label) marks += pen.text(edge.label!, label.x, label.y, scale);
   return `<g class="hw-diagram-edge" data-from="${escapeAttr(planned.from)}" data-to="${escapeAttr(planned.to)}">${marks}</g>`;
 }

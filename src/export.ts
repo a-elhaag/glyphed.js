@@ -52,7 +52,7 @@ function compose(el: Element) {
       if (!original.closest("[clip-path]")) fit(original.getBoundingClientRect());
       // Resolves var(--hw-color), currentColor and page CSS, none of which travel with the file.
       const computed = getComputedStyle(original);
-      for (const name of ["stroke", "stroke-width", "stroke-opacity"]) path.setAttribute(name, computed.getPropertyValue(name));
+      for (const name of ["fill", "stroke", "stroke-width", "stroke-opacity"]) path.setAttribute(name, computed.getPropertyValue(name));
       const { style } = original;
       const properties = style.transitionProperty.split(", ");
       const at = style.strokeDasharray ? properties.indexOf("stroke-dashoffset") : -1;

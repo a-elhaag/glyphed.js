@@ -41,6 +41,8 @@ export {
   type DiagramEdge,
   type DiagramOptions,
   type DrawDiagramOptions,
+  type ItemStyle,
+  type LineStyle,
 } from "./diagram.js";
 export {
   parseMermaid,

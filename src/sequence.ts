@@ -1,18 +1,21 @@
 /** Sequence diagrams: participants across the top, their lifelines, and the steps between them from top to bottom. */
-import { canvas, cssColor, mount } from "./diagram.js";
+import { canvas, mount } from "./diagram.js";
 import { dashed, endMark } from "./diagram-edges.js";
 import { textWidth } from "./diagram-layout.js";
 import { poly, rect, type Point } from "./engine/shapes.js";
 import { escapeAttr, type Pen } from "./engine/stroke.js";
 import type { AttachOptions } from "./observer.js";
+import { cssColor, lookOf, scaleOf, type ItemStyle, type LineStyle } from "./style.js";
 
 export type SequenceStep =
-  | { from: string; to: string; label?: string; line?: "solid" | "dashed"; activate?: boolean; deactivate?: boolean }
-  | { note: string; over: string[] }
-  | { frame: "loop" | "alt" | "opt"; label?: string; steps: SequenceStep[]; else?: SequenceStep[]; elseLabel?: string };
+  | ({ from: string; to: string; label?: string; line?: "solid" | "dashed"; activate?: boolean; deactivate?: boolean } & LineStyle)
+  | ({ note: string; over: string[] } & ItemStyle)
+  | ({ frame: "loop" | "alt" | "opt"; label?: string; steps: SequenceStep[]; else?: SequenceStep[]; elseLabel?: string } & ItemStyle);
 
 export interface SequenceOptions {
-  participants: { id: string; label: string; color?: string }[];
+  participants: ({ id: string; label: string; color?: string } & ItemStyle)[];
+  /** Defaults for every participant, message, note and frame. An item's own field wins. */
+  style?: ItemStyle;
   steps: SequenceStep[];
   color?: string;
   title?: string;
@@ -26,6 +29,7 @@ export interface SequenceOptions {
 export interface DrawSequenceOptions extends SequenceOptions, AttachOptions {}
 
 const NAME_SCALE = 0.6;
+const NAME_LINE = 16;
 const SCALE = 0.45;
 const LINE = 14;
 /** Least room between two participant boxes. */
@@ -44,9 +48,17 @@ const list = <T>(value: T[] | undefined): T[] => (Array.isArray(value) ? value.f
 /** Renders a hand-drawn sequence diagram as an <svg> string. Pure — no DOM, SSR-safe. */
 export function renderSequence(options: SequenceOptions): string {
   const c = canvas(options, "seq");
+  /** An item's look, letter scale and line height. */
+  const styled = (item: ItemStyle, fallback: number, line: number, colored = false) => {
+    const look = lookOf(options.style, item, colored);
+    const scale = scaleOf(look, fallback);
+    return { look, scale, line: line * (scale / fallback) };
+  };
+  const stepStyle = (step: ItemStyle) => styled(step, SCALE, LINE);
   const people = list(options.participants).map((p, i) => {
     const lines = linesOf(p.label ?? p.id);
-    return { ...p, i, lines, name: lines.join(" "), w: Math.max(70, widest(lines, NAME_SCALE) + 24), x: 0 };
+    const style = styled(p, NAME_SCALE, NAME_LINE, true);
+    return { ...p, ...style, i, lines, name: lines.join(" "), w: Math.max(70, widest(lines, style.scale) + 24), x: 0 };
   });
   const byId = new Map(people.map((p) => [p.id, p]));
   type Person = (typeof people)[number];
@@ -64,7 +76,7 @@ export function renderSequence(options: SequenceOptions): string {
       } else if ("note" in step) {
         const over = known(step.over);
         if (!over.length) continue;
-        const w = widest(linesOf(step.note), SCALE) + 16;
+        const w = widest(linesOf(step.note), stepStyle(step).scale) + 16;
         const [a, b] = [over[0].i, over[over.length - 1].i];
         if (a !== b) need(a, b, w - 24);
         else {
@@ -74,7 +86,7 @@ export function renderSequence(options: SequenceOptions): string {
       } else {
         const [from, to] = [byId.get(step.from), byId.get(step.to)];
         if (!from || !to) continue;
-        const w = widest(linesOf(step.label), SCALE);
+        const w = widest(linesOf(step.label), stepStyle(step).scale);
         if (from === to) need(from.i, from.i + 1, LOOP + w + 24);
         else need(Math.min(from.i, to.i), Math.max(from.i, to.i), w + 36);
       }
@@ -87,7 +99,7 @@ export function renderSequence(options: SequenceOptions): string {
   });
 
   // Then the steps, top to bottom. Each job draws one thing; they run in order so the draw-in does too.
-  const head = people.reduce((h, p) => Math.max(h, p.lines.length * 16 + 16), 32);
+  const head = people.reduce((h, p) => Math.max(h, p.lines.length * p.line + 16), 32);
   let y = head + 8;
   const jobs: (() => string)[] = [];
   /** Takes the next place in the drawing order for something whose size isn't known yet. */
@@ -110,7 +122,7 @@ export function renderSequence(options: SequenceOptions): string {
     bar.fill(() => {
       c.bound(left + BAR, bar.top + height);
       const pieces = clear(left + BAR / 2, bar.top, bar.top + height);
-      return `<g class="hw-seq-activation">${pieces.map(([a, b]) => c.stroke(rect(left, a, BAR, b - a), 250)).join("")}</g>`;
+      return `<g class="hw-seq-activation">${pieces.map(([a, b]) => c.stroke(rect(left, a, BAR, b - a), 250, undefined, p.look)).join("")}</g>`;
     });
   };
   const summary: string[] = [];
@@ -122,10 +134,11 @@ export function renderSequence(options: SequenceOptions): string {
   };
   /** Boxes holding notes and words; lifelines and bars stop short of them instead of striking through. */
   const holes: [left: number, top: number, right: number, bottom: number][] = [];
-  const hole = (lines: string[], x: number, top: number, left = false) => {
-    const w = widest(lines, SCALE);
+  type Style = ReturnType<typeof styled>;
+  const hole = (lines: string[], x: number, top: number, { scale, line }: Style, left = false) => {
+    const w = widest(lines, scale);
     const start = left ? x : x - w / 2;
-    if (w) holes.push([start - 3, top - LINE / 2, start + w + 3, top + (lines.length - 0.5) * LINE]);
+    if (w) holes.push([start - 3, top - line / 2, start + w + 3, top + (lines.length - 0.5) * line]);
   };
   /** The parts of [top, bottom] in which a vertical at `x` is clear of every hole. */
   // ponytail: scans every hole for every line, fine for diagrams a person can read
@@ -140,8 +153,11 @@ export function renderSequence(options: SequenceOptions): string {
     if (from < bottom) spans.push([from, bottom]);
     return spans;
   };
-  const writeLines = (lines: string[], x: number, top: number, left = false) =>
-    lines.map((line, i) => c.text(line, x, top + i * LINE, SCALE, left)).join("");
+  const writeLines = (lines: string[], x: number, top: number, { scale, line, look }: Style, left = false) =>
+    lines.map((words, i) => c.text(words, x, top + i * line, scale, left, look)).join("");
+  /** Frame fills, painted behind the lifelines that cross them. */
+  const backs: string[] = [];
+  let frames = 0;
 
   const walk = (steps: SequenceStep[] | undefined, extent: Extent) => {
     for (const step of list(steps)) {
@@ -156,10 +172,12 @@ export function renderSequence(options: SequenceOptions): string {
     if (!from || !to) return;
     const self = from === to;
     const lines = linesOf(step.label);
-    const w = widest(lines, SCALE);
+    const style = stepStyle(step);
+    const { look, scale, line } = style;
+    const w = widest(lines, scale);
     const top = y;
-    const at = self ? top + 8 : top + Math.max(1, lines.length) * LINE + 6;
-    const bottom = self ? at + Math.max(LOOP_HEIGHT, lines.length * LINE) : at;
+    const at = self ? top + 8 : top + Math.max(1, lines.length) * line + 6;
+    const bottom = self ? at + Math.max(LOOP_HEIGHT, lines.length * line) : at;
     const dir = self || to.i > from.i ? 1 : -1;
     const x1 = side(from, dir);
     if (step.deactivate) closeBar(from, at);
@@ -169,13 +187,13 @@ export function renderSequence(options: SequenceOptions): string {
     const middle = (x1 + x2) / 2;
     if (self) add(extent, from.x, out + (w ? w + 6 : 0));
     else add(extent, Math.min(x1, x2, middle - w / 2), Math.max(x1, x2, middle + w / 2));
-    const [wordsX, wordsY] = self ? [out + 6, at + LINE / 2] : [middle, at - lines.length * LINE + 4];
-    hole(lines, wordsX, wordsY, self);
+    const [wordsX, wordsY] = self ? [out + 6, at + line / 2] : [middle, at - lines.length * line + 4 * (scale / SCALE)];
+    hole(lines, wordsX, wordsY, style, self);
     jobs.push(() => {
       points.forEach((p) => c.bound(...p));
-      let marks = c.stroke(step.line === "dashed" ? dashed(points, 7, 6, true) : poly(points), 350);
-      marks += c.stroke(endMark("arrow", points[points.length - 1], self || dir < 0 ? 180 : 0), 180, 60);
-      marks += writeLines(lines, wordsX, wordsY, self);
+      let marks = c.stroke(step.line === "dashed" ? dashed(points, 7, 6, true) : poly(points), 350, undefined, look);
+      marks += c.stroke(endMark("arrow", points[points.length - 1], self || dir < 0 ? 180 : 0), 180, 60, look);
+      marks += writeLines(lines, wordsX, wordsY, style, self);
       return `<g class="hw-seq-message" data-from="${escapeAttr(from.id)}" data-to="${escapeAttr(to.id)}">${marks}</g>`;
     });
     const arrived = self ? at + LOOP_HEIGHT : at;
@@ -189,14 +207,19 @@ export function renderSequence(options: SequenceOptions): string {
     if (!over.length) return;
     const lines = linesOf(step.note);
     const [a, b] = [over[0].x, over[over.length - 1].x];
-    const w = Math.max(widest(lines, SCALE) + 16, b - a + (a === b ? 0 : 24));
-    const [left, top, h] = [(a + b - w) / 2, y, Math.max(1, lines.length) * LINE + 10];
+    const style = stepStyle(step);
+    const w = Math.max(widest(lines, style.scale) + 16, b - a + (a === b ? 0 : 24));
+    const [left, top, h] = [(a + b - w) / 2, y, Math.max(1, lines.length) * style.line + 10];
     add(extent, left, left + w);
     holes.push([left, top, left + w, top + h]);
     jobs.push(() => {
       c.bound(left, top);
       c.bound(left + w, top + h);
-      const marks = c.stroke(rect(left, top, w, h, 3), 400) + writeLines(lines, left + w / 2, top + 5 + LINE / 2);
+      const d = rect(left, top, w, h, 3);
+      const marks =
+        c.paint(d, [left, top, w, h], style.look) +
+        c.stroke(d, 400, undefined, style.look) +
+        writeLines(lines, left + w / 2, top + 5 + style.line / 2, style);
       return `<g class="hw-seq-note">${marks}</g>`;
     });
     y += h + 12;
@@ -206,17 +229,21 @@ export function renderSequence(options: SequenceOptions): string {
   const frame = (step: Extract<SequenceStep, { frame: string }>, extent: Extent) => {
     const words = `${step.frame ?? ""}${step.label ? ` [${String(step.label).replace(/\n/g, " ")}]` : ""}`;
     const top = y;
-    const fill = reserve();
+    const slot = reserve();
+    const number = frames++;
+    const style = stepStyle(step);
+    const { look, scale } = style;
+    const k = scale / SCALE;
     const inside: Extent = [Infinity, -Infinity];
     summary.push(`${words} start`);
-    const titleY = y + 11;
-    y += 24;
+    const titleY = y + 11 * k;
+    y += 24 * k;
     walk(step.steps, inside);
     let split: number | undefined;
     const otherwise = `else${step.elseLabel ? ` [${String(step.elseLabel).replace(/\n/g, " ")}]` : ""}`;
     if (list(step.else).length) {
       split = y;
-      y += 22;
+      y += 22 * k;
       summary.push(otherwise);
       walk(step.else, inside);
     }
@@ -225,20 +252,27 @@ export function renderSequence(options: SequenceOptions): string {
     if (inside[0] > inside[1]) add(inside, people[0]?.x ?? 0, people[people.length - 1]?.x ?? 80);
     const left = inside[0] - 12;
     const titles = split === undefined ? [words] : [words, otherwise];
-    const right = Math.max(inside[1] + 12, left + widest(titles, SCALE) + 24);
-    hole([words], left + 8, titleY, true);
-    if (split !== undefined) hole([otherwise], left + 8, split + 11, true);
+    const right = Math.max(inside[1] + 12, left + widest(titles, scale) + 24);
+    hole([words], left + 8, titleY, style, true);
+    if (split !== undefined) hole([otherwise], left + 8, split + 11 * k, style, true);
     const bottom = y + 4;
     add(extent, left, right);
     y = bottom + 12;
-    fill(() => {
+    slot(() => {
       c.bound(left, top);
       c.bound(right, bottom);
-      let marks = c.stroke(rect(left, top, right - left, bottom - top, 4), 500) + c.text(words, left + 8, titleY, SCALE, true);
+      const d = rect(left, top, right - left, bottom - top, 4);
+      const back = c.paint(d, [left, top, right - left, bottom - top], look);
+      // A filled frame is two groups; the number ties them together.
+      const tie = back ? ` data-frame="${number}"` : "";
+      if (back) backs.push(`<g class="hw-seq-frame-fill"${tie}>${back}</g>`);
+      let marks = c.stroke(d, 500, undefined, look) + c.text(words, left + 8, titleY, scale, true, look);
       if (split !== undefined) {
-        marks += c.stroke(dashed([[left, split], [right, split]], 7, 6, true), 350) + c.text(otherwise, left + 8, split + 11, SCALE, true);
+        marks +=
+          c.stroke(dashed([[left, split], [right, split]], 7, 6, true), 350, undefined, look) +
+          c.text(otherwise, left + 8, split + 11 * k, scale, true, look);
       }
-      return `<g class="hw-seq-frame">${marks}</g>`;
+      return `<g class="hw-seq-frame"${tie}>${marks}</g>`;
     });
   };
 
@@ -253,20 +287,23 @@ export function renderSequence(options: SequenceOptions): string {
   const parts = people.map((p) => {
     c.bound(p.x - p.w / 2, 0);
     c.bound(p.x + p.w / 2, head);
-    const top = head / 2 - ((p.lines.length - 1) * 16) / 2;
+    const top = head / 2 - ((p.lines.length - 1) * p.line) / 2;
+    const d = rect(p.x - p.w / 2, 0, p.w, head, 6);
     const marks =
-      c.stroke(rect(p.x - p.w / 2, 0, p.w, head, 6), 500) +
-      p.lines.map((line, i) => c.text(line, p.x, top + i * 16, NAME_SCALE)).join("");
+      c.paint(d, [p.x - p.w / 2, 0, p.w, head], p.look) +
+      c.stroke(d, 500, undefined, p.look) +
+      writeLines(p.lines, p.x, top, p);
     return `<g class="hw-seq-participant" data-id="${escapeAttr(p.id)}"${tint(p)}>${marks}</g>`;
   });
   c.sync();
   // All lifelines are drawn together, ahead of the steps.
-  for (const p of people) {
+  const lifelines = people.map((p) => {
     c.bound(p.x, end);
     const d = clear(p.x, head, end).map(([a, b]) => dashed([[p.x, a], [p.x, b]], 7, 6, true)).join(" ");
-    parts.push(`<g class="hw-seq-lifeline"${tint(p)}>${c.stroke(d, 600, 0)}</g>`);
-  }
-  for (const job of jobs) parts.push(job());
+    return `<g class="hw-seq-lifeline"${tint(p)}>${c.stroke(d, 600, 0, p.look)}</g>`;
+  });
+  const drawn = jobs.map((job) => job());
+  parts.push(...backs, ...lifelines, ...drawn);
 
   const described = summary.length ? summary : people.map((p) => p.name);
   return c.svg(parts, options.title ?? `sequence diagram: ${described.join(", ")}`);

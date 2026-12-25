@@ -357,6 +357,36 @@ A step is one of:
 
 A step that names an unknown participant is ignored. Lifelines move apart to fit the labels.
 
+## Styling diagrams
+
+Nodes, edges and groups, and sequence participants, messages, notes and frames, take these fields. `style` in the options sets them for every item, and an item's own field wins.
+
+```js
+drawDiagram("#flow", {
+  style: { stroke: "#1d3557", fontSize: 16 },
+  nodes: [
+    { id: "a", label: "Idea", fill: "#fde68a" },
+    { id: "b", label: "Draft", fill: "#2a9d8f", fillStyle: "hatch", textColor: "#06403a" },
+    { id: "c", label: "Done", stroke: "#e63946", strokeWidth: 4, animate: false },
+  ],
+  edges: [{ from: "a", to: "b" }, { from: "b", to: "c", label: "ship", stroke: "#999" }],
+});
+```
+
+| Field | Meaning |
+|---|---|
+| `fill` | Fill color. None by default. Not for edges and messages. |
+| `fillStyle` | `"solid"` (default, a flat fill), `"hatch"` or `"cross"`. |
+| `stroke` | Outline or line color; `"none"` hides it. |
+| `strokeWidth` | Outline or line width. Default 2. |
+| `textColor` | Label color. |
+| `fontSize` | Letter height in drawing units. Boxes, labels and spacing grow with it. A custom shape keeps its own size. |
+| `animate` | Draws this item in, or shows it at once, whatever the diagram's `animate` says. |
+
+Ink is dark by default, so give a dark `fill` a light `textColor` and `stroke`.
+
+The older `color` still sets outline and text together; `stroke` and `textColor` override it. A color holding `url(` or `;`, or a number that is not positive, is ignored. A participant's style also covers its lifeline and activation bars. Mermaid `style` lines are not read.
+
 ## Mermaid text
 
 `renderMermaid(text, options?)` returns a string, `drawMermaid(target, { text, ...options })` draws it, and `parseMermaid(text)` returns `{ type: "diagram" | "sequence", options }` to edit before rendering.

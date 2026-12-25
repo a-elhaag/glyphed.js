@@ -7,8 +7,9 @@ import type { Point } from "./engine/shapes.js";
 import type { Pen } from "./engine/stroke.js";
 import type { Icon } from "./icons/types.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
+import { lookOf, scaleOf, type ItemStyle, type LineStyle } from "./style.js";
 
-export interface DiagramNode {
+export interface DiagramNode extends ItemStyle {
   id: string;
   /** "\n" starts a new line. */
   label: string;
@@ -32,7 +33,7 @@ export interface CustomShape {
   height: number;
 }
 
-export interface DiagramEdge {
+export interface DiagramEdge extends LineStyle {
   from: string;
   to: string;
   label?: string;
@@ -48,6 +49,8 @@ export interface DiagramEdge {
 }
 
 export interface DiagramOptions {
+  /** Defaults for every node, edge and group. An item's own field wins. */
+  style?: ItemStyle;
   /** Shade it in: "hatch", "cross" or "solid". Default none. */
   shade?: Shade;
   /** What it is drawn with (default "pen"). */
@@ -56,7 +59,7 @@ export interface DiagramOptions {
   /** Edges naming an unknown node id are ignored. */
   edges: DiagramEdge[];
   /** A titled frame around nodes. A node belongs to the first group that names it; unknown ids are ignored. */
-  groups?: { id: string; label: string; nodes: string[] }[];
+  groups?: ({ id: string; label: string; nodes: string[] } & ItemStyle)[];
   /** Which way the flow runs (default "down"). */
   direction?: "down" | "right";
   /** How edges run (default "curved"). "orthogonal" turns only at right angles. */
@@ -123,7 +126,7 @@ interface Edge extends DiagramEdge {
 export const textWidth = (value: string, scale: number) =>
   value.split(" ").reduce((sum, word) => sum + 8 + layoutLine(word, { animate: false }).width, -8) * scale;
 
-function size(node: DiagramNode): [number, number] {
+function size(node: DiagramNode, scale: number): [number, number] {
   const { icon } = node;
   const shape = shapeOf(node);
   if (shape && typeof shape === "object") {
@@ -131,15 +134,16 @@ function size(node: DiagramNode): [number, number] {
     return [shape.width, shape.height];
   }
   const lines = node.label.split("\n");
-  const text = Math.max(icon ? ICON_SIZE : 0, ...lines.map((line) => textWidth(line, NODE_SCALE)));
+  const lineHeight = LINE_HEIGHT * (scale / NODE_SCALE);
+  const text = Math.max(icon ? ICON_SIZE : 0, ...lines.map((line) => textWidth(line, scale)));
   /** Height beyond the single line of text each base size is made for. */
   const extra =
     icon && !node.label
       ? ICON_SIZE - LETTER_HEIGHT * NODE_SCALE // the icon takes the text line's place
-      : (lines.length - 1) * LINE_HEIGHT + (icon ? ICON_SIZE + ICON_GAP : 0);
-  const rows = table(node);
+      : lines.length * lineHeight - LINE_HEIGHT + (icon ? ICON_SIZE + ICON_GAP : 0);
+  const rows = table(node, scale);
   if (rows) {
-    const widest = Math.max(0, ...rows.lines.map((line) => textWidth(line, NODE_SCALE)));
+    const widest = Math.max(0, ...rows.lines.map((line) => textWidth(line, scale)));
     return [Math.max(60, text + 28, widest + ROW_PAD * 2), rows.head + rows.body];
   }
   switch (shape) {
@@ -197,7 +201,7 @@ function rank(slots: Map<string, Slot>, edges: Edge[]): void {
 
 /** The groups that hold at least one node, their members marked with their index. */
 function claim(options: DiagramOptions, slots: Map<string, Slot>) {
-  const groups: { id: string; title: string; members: Slot[] }[] = [];
+  const groups: { id: string; title: string; style: ItemStyle; scale: number; members: Slot[] }[] = [];
   for (const g of options.groups ?? []) {
     const members: Slot[] = [];
     for (const id of g.nodes ?? []) {
@@ -207,7 +211,9 @@ function claim(options: DiagramOptions, slots: Map<string, Slot>) {
         members.push(s);
       }
     }
-    if (members.length) groups.push({ id: g.id, title: String(g.label ?? "").replace(/\n/g, " "), members });
+    if (!members.length) continue;
+    const style = lookOf(options.style, g);
+    groups.push({ id: g.id, title: String(g.label ?? "").replace(/\n/g, " "), style, scale: scaleOf(style, GROUP_SCALE), members });
   }
   return groups;
 }
@@ -224,20 +230,23 @@ function frame(groups: ReturnType<typeof claim>, layers: Slot[][], bands: [numbe
   const half = (s: Slot) => (down ? s.w : s.h) / 2 + s.pad;
   const middle = (s: Slot) => (down ? s.y : s.x);
   const depth = (s: Slot) => (down ? s.h : s.w) / 2;
-  /** Room a frame keeps before its members: across the flow and along it. */
-  const [lead, head] = down ? [GROUP_PAD, GROUP_TITLE] : [GROUP_TITLE, GROUP_PAD];
+  /** Height of each title strip. */
+  const strips = groups.map((g) => GROUP_TITLE * (g.scale / GROUP_SCALE));
+  const tallest = Math.max(...strips);
 
   const units = groups.map((g, i) => {
     const free = layers.map((layer) => layer.filter((s) => s.group === i && !s.pinned));
     const all = free.flat();
-    const titled = textWidth(g.title, GROUP_SCALE) + GROUP_PAD * 2;
+    const titled = textWidth(g.title, g.scale) + GROUP_PAD * 2;
+    /** Room the frame keeps before its members: across the flow and along it. */
+    const [lead, head] = down ? [GROUP_PAD, strips[i]] : [strips[i], GROUP_PAD];
     const from = Math.min(...all.map((s) => middle(s) - depth(s))) - head;
     let to = Math.max(...all.map((s) => middle(s) + depth(s))) + GROUP_PAD;
     if (!down) to = Math.max(to, from + titled);
     // Every layer the frame reaches, or comes close enough to for another frame there to touch it.
-    const ranks = bands.flatMap(([a, b], r) => (from - GROUP_PAD < b && to + GROUP_TITLE > a ? [r] : []));
+    const ranks = bands.flatMap(([a, b], r) => (from - GROUP_PAD < b && to + tallest > a ? [r] : []));
     const key = mean(all.map(pos));
-    return { key, free, ranks, from, to, titled: down ? titled : 0, lo: Infinity, hi: -Infinity };
+    return { key, lead, free, ranks, from, to, titled: down ? titled : 0, lo: Infinity, hi: -Infinity };
   });
   const loose = layers.flatMap((layer) =>
     layer
@@ -285,7 +294,7 @@ function frame(groups: ReturnType<typeof claim>, layers: Slot[][], bands: [numbe
     spots.set(s, v);
     return v;
   };
-  const left = (u: (typeof columns)[number]) => Math.min(...u.free.flat().map((s) => spots.get(s)!.x - half(s))) - lead;
+  const left = (u: (typeof columns)[number]) => Math.min(...u.free.flat().map((s) => spots.get(s)!.x - half(s))) - u.lead;
   const right = (u: (typeof columns)[number]) => Math.max(...u.free.flat().map((s) => spots.get(s)!.x + half(s))) + GROUP_PAD;
 
   for (const item of items.sort((a, b) => a.key - b.key)) {
@@ -294,14 +303,14 @@ function frame(groups: ReturnType<typeof claim>, layers: Slot[][], bands: [numbe
       continue;
     }
     const lo: Variable = {
-      x: Math.min(...item.free.flat().map((s) => pos(s) - half(s))) - lead,
+      x: Math.min(...item.free.flat().map((s) => pos(s) - half(s))) - item.lead,
       want: () => left(item),
       after: item.ranks.flatMap((r) => (next[r] ? [next[r]!] : [])),
     };
     variables.push(lo);
     const hi: Variable = { x: lo.x + item.titled, want: () => right(item), after: [[lo, item.titled]] };
     for (const layer of item.free) {
-      let floor: [Variable, number] = [lo, lead];
+      let floor: [Variable, number] = [lo, item.lead];
       for (const s of layer) floor = [spot(s, floor), half(s) + CROSS_GAP];
       if (layer.length) hi.after.push([floor[0], floor[1] - CROSS_GAP + GROUP_PAD]);
     }
@@ -338,9 +347,9 @@ function frame(groups: ReturnType<typeof claim>, layers: Slot[][], bands: [numbe
     }
     for (const s of g.members) {
       if (!s.pinned) continue;
-      add(s.x - s.w / 2 - GROUP_PAD, s.y - s.h / 2 - GROUP_TITLE, s.x + s.w / 2 + GROUP_PAD, s.y + s.h / 2 + GROUP_PAD);
+      add(s.x - s.w / 2 - GROUP_PAD, s.y - s.h / 2 - strips[i], s.x + s.w / 2 + GROUP_PAD, s.y + s.h / 2 + GROUP_PAD);
     }
-    right = Math.max(right, left + textWidth(g.title, GROUP_SCALE) + GROUP_PAD * 2);
+    right = Math.max(right, left + textWidth(g.title, g.scale) + GROUP_PAD * 2);
     return { id: g.id, x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top };
   });
 }
@@ -358,7 +367,7 @@ function place(options: DiagramOptions) {
       label: spaced(given.label),
       ...(Array.isArray(given.rows) && { rows: given.rows.map((row) => spaced(String(row ?? ""))) }),
     };
-    const [w, h] = size(node);
+    const [w, h] = size(node, scaleOf(lookOf(options.style, node), NODE_SCALE));
     const pinned = Number.isFinite(node.x) && Number.isFinite(node.y);
     const [x, y] = pinned ? [node.x!, node.y!] : [0, 0];
     slots.set(node.id, { node, rank: 0, w, h, x, y, pad: 0, links: [], pinned });
@@ -368,6 +377,7 @@ function place(options: DiagramOptions) {
     .map((e) => ({ ...e, back: false, chain: [] }));
   rank(slots, edges);
   const groups = claim(options, slots);
+  const scale = (e: DiagramEdge) => scaleOf(lookOf(options.style, e), EDGE_SCALE);
 
   const layers: Slot[][] = [];
   const add = (s: Slot) => (layers[s.rank] ??= []).push(s);
@@ -426,8 +436,21 @@ function place(options: DiagramOptions) {
 
   const cross = (s: Slot) => (down ? s.w : s.h) + s.pad * 2;
   const main = (s: Slot) => (down ? s.h : s.w);
-  // Sideways edge labels live in the gap between layers, so it has to be wide enough for them.
-  const gap = down ? LAYER_GAP : Math.max(LAYER_GAP, ...edges.map((e) => textWidth(e.label ?? "", EDGE_SCALE) + 36));
+  // Downwards it also has to hold the tallest group title.
+  const room = edges.map((e) => {
+    // With a set fontSize, end labels may be too big for the usual gap, so all three are stacked up in it.
+    if (lookOf(options.style, e).fontSize) {
+      const words = [e.label, e.fromLabel, e.toLabel].filter((w): w is string => !!w);
+      if (!words.length) return 0;
+      return down
+        ? words.length * (LETTER_HEIGHT * scale(e) + 8) + 24
+        : words.reduce((sum, w) => sum + textWidth(w, scale(e)) + 12, 36);
+    }
+    // Sideways edge labels live in the gap, so it has to be wide enough for them.
+    return down || !e.label ? 0 : textWidth(e.label, scale(e)) + 36;
+  });
+  const strips = down ? groups.map((g) => GROUP_TITLE * (g.scale / GROUP_SCALE) + GROUP_PAD * 2) : [];
+  const gap = Math.max(LAYER_GAP, ...room, ...strips);
   const free = layers.map((layer) => layer.filter((s) => !s.pinned));
   const at = position(
     free,
@@ -604,7 +627,7 @@ function square(e: Edge, bow: number, down: boolean, bands: [number, number][], 
 }
 
 /** Where an edge's label would sit with nothing in the way: middle of the route, then stepped to the outer side so the line doesn't cross the words. */
-function labelSpot(e: Edge, points: Point[], down: boolean): Point {
+function labelSpot(e: Edge, points: Point[], down: boolean, scale: number): Point {
   const i = Math.floor((points.length - 1) / 2);
   const [a, b] = points.length % 2 ? [points[i], points[i]] : [points[i], points[i + 1]];
   const [dx, dy] = [points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]];
@@ -613,9 +636,9 @@ function labelSpot(e: Edge, points: Point[], down: boolean): Point {
   const from = e.chain.length > 2 ? { x: 0, y: 0 } : e.chain[0];
   const lean = down ? x - from.x : y - from.y;
   const side = lean > 0.5 ? 1 : lean < -0.5 ? -1 : down ? 1 : -1;
-  const w = textWidth(e.label!, EDGE_SCALE);
+  const w = textWidth(e.label!, scale);
   if (down) x += side * (w / 2 + 7 + Math.min(20, Math.abs(dx / (dy || 1)) * 6));
-  else y += side * (11 + Math.min(20, Math.abs(dy / (dx || 1)) * (w / 2)));
+  else y += side * (11 * (scale / EDGE_SCALE) + Math.min(20, Math.abs(dy / (dx || 1)) * (w / 2)));
   return [x, y];
 }
 
@@ -642,12 +665,13 @@ export function arrange(options: DiagramOptions) {
       return { from: e.from, to: e.to, points };
     }),
   };
-  const preferred = edges.map((e, i) => (e.label ? labelSpot(e, plan.edges[i].points, down) : undefined));
-  placeLabels(plan, edges, groups.map((g) => g.title), preferred, orthogonal);
+  const scales = edges.map((e) => scaleOf(lookOf(options.style, e), EDGE_SCALE));
+  const preferred = edges.map((e, i) => (e.label ? labelSpot(e, plan.edges[i].points, down, scales[i]) : undefined));
+  placeLabels(plan, edges, scales, groups, preferred, orthogonal);
   return {
     plan,
-    /** Title and member ids of each frame, in the order of `plan.groups`. */
-    groups: groups.map(({ title, members }) => ({ title, ids: members.map((s) => s.node!.id) })),
+    /** Title, look and member ids of each frame, in the order of `plan.groups`. */
+    groups: groups.map(({ title, style, members }) => ({ title, style, ids: members.map((s) => s.node!.id) })),
     edges: edges.map(({ back, chain, ...edge }) => edge),
     layers: layers.map((layer) => layer.flatMap((s) => (s.node ? [s.node] : []))),
   };

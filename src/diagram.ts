@@ -1,21 +1,21 @@
 import { drawEdge } from "./diagram-edges.js";
-import { arrange, type DiagramOptions } from "./diagram-layout.js";
-import { drawGroup, drawNode, table, type NodePen } from "./diagram-nodes.js";
+import { EDGE_SCALE, GROUP_SCALE, arrange, type DiagramOptions } from "./diagram-layout.js";
+import { NODE_SCALE, drawGroup, drawNode, table, type NodePen } from "./diagram-nodes.js";
 import { rngFor } from "./engine/random.js";
 import { shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
-import { DRAW_CLASS, STAGGER_MS, escapeAttr, fmt, strokePath, applyPen } from "./engine/stroke.js";
+import { DRAW_CLASS, STAGGER_MS, STROKE_CLASS, escapeAttr, fmt, strokePath, applyPen } from "./engine/stroke.js";
 import { fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
+import { cssColor, lookOf, scaleOf, type ItemStyle } from "./style.js";
 
 export { planDiagram } from "./diagram-layout.js";
+export type { ItemStyle, LineStyle } from "./style.js";
 export type { Box, CustomShape, DiagramEdge, DiagramNode, DiagramOptions, DiagramPlan } from "./diagram-layout.js";
 
 const INK = "var(--hw-color, #000)";
 
-/** A color goes into a style attribute, so it must not be able to start another declaration or load a URL. */
-export const cssColor = (value: string) => (/[;{}\\]|\/\*|url\s*\(/i.test(value) ? "" : escapeAttr(value));
 const MARGIN = 8;
 
 type CanvasOptions = Pick<DiagramOptions, "color" | "animate" | "roughness" | "seed" | "pen" | "dots">;
@@ -35,32 +35,60 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     empty = false;
   };
 
-  const stroke = (d: string, duration: number, advance = duration * 0.4) => {
+  // Static items take no time, so they don't hold up the ones that animate.
+  const stroke = (d: string, duration: number, advance = duration * 0.4, look: ItemStyle = {}) => {
+    if (look.stroke === "none") return "";
+    const moving = look.animate ?? animate;
     const markup = strokePath({
       d: sketch(d, rng, { roughness }),
-      animate,
+      animate: moving,
       dots,
       pen: options.pen,
       delay: clock,
       duration,
-      color: INK,
+      color: look.stroke ?? INK,
+      width: look.strokeWidth,
       className: `hw-${kind}-stroke`,
     });
-    end = Math.max(end, clock + duration);
-    clock += advance;
+    if (moving) {
+      end = Math.max(end, clock + duration);
+      clock += advance;
+    }
     return markup;
   };
 
   /** Handwritten label centered on (x, y). */
-  const text = (value: string, x: number, y: number, scale: number, left = false) => {
-    const line = layoutLine(value, { delayOffset: clock / STAGGER_MS, animate, dots, pen: options.pen });
+  const text = (value: string, x: number, y: number, scale: number, left = false, look: ItemStyle = {}) => {
+    const moving = look.animate ?? animate;
+    const line = layoutLine(value, { delayOffset: clock / STAGGER_MS, animate: moving, dots, pen: options.pen });
     const [w, h] = [line.width * scale, LETTER_HEIGHT * scale];
     const start = left ? x : x - w / 2;
     bound(start, y - h / 2);
     bound(start + w, y + h / 2);
-    end = Math.max(end, clock + line.count * STAGGER_MS + 400);
-    clock += line.count * STAGGER_MS * 0.5;
-    return `<g class="hw-${kind}-label" transform="translate(${fmt(start)} ${fmt(y - h / 2)}) scale(${fmt(scale)})">${line.paths}</g>`;
+    if (moving) {
+      end = Math.max(end, clock + line.count * STAGGER_MS + 400);
+      clock += line.count * STAGGER_MS * 0.5;
+    }
+    const tint = look.textColor ? ` style="--hw-color:${escapeAttr(look.textColor)}"` : "";
+    return `<g class="hw-${kind}-label" transform="translate(${fmt(start)} ${fmt(y - h / 2)}) scale(${fmt(scale)})"${tint}>${line.paths}</g>`;
+  };
+
+  /**
+   * The look's fill inside the path `d`, there from the moment its item starts. It is classed as a stroke
+   * and hidden the way one is, so attach(), controls() and export treat it as part of the drawing.
+   */
+  const paint = (d: string, box: [number, number, number, number], look: ItemStyle) => {
+    const { fill, fillStyle = "solid" } = look;
+    if (!fill || fill === "none") return "";
+    const moving = look.animate ?? animate;
+    if (fillStyle !== "solid") {
+      return shade(d, box, fillStyle, { rng, color: fill, animate: moving, delay: clock, roughness, pen: options.pen, dots, gap: 6 });
+    }
+    const wait = Math.round(clock);
+    const style = moving
+      ? ` style="stroke-dasharray:1;stroke-dashoffset:1;visibility:hidden;transition:stroke-dashoffset 0ms linear ${wait}ms,visibility 0s linear ${wait}ms;"`
+      : "";
+    return `<path d="${escapeAttr(d)}" fill="${escapeAttr(fill)}" stroke="none"${style} class="${STROKE_CLASS} hw-fill" />`;
   };
 
   /** The <svg> around `parts`, sized to everything bounded so far. */
@@ -79,31 +107,34 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     clock = end;
   };
 
-  return { rng, stroke, text, bound, sync, clock: () => clock, svg };
+  return { rng, stroke, text, paint, bound, sync, clock: () => clock, svg };
 }
 
 /** Renders a hand-drawn flowchart as an <svg> string. Pure — no DOM, SSR-safe. */
 export function renderDiagram(options: DiagramOptions): string {
   const { animate = true, roughness = 1, dots = false } = options;
   const { plan, edges, layers, groups } = arrange(options);
-  const { rng, stroke, text, bound, sync, clock, svg } = canvas(options, "diagram");
+  const { rng, stroke, text, paint, bound, sync, clock, svg } = canvas(options, "diagram");
 
-  const pen: NodePen = {
-    stroke,
-    text,
+  /** A pen that draws one item in its look. */
+  const penFor = (look: ItemStyle): NodePen => ({
+    stroke: (d, duration, advance) => stroke(d, duration, advance, look),
+    text: (value, x, y, scale, left) => text(value, x, y, scale, left, look),
     // Kept light so the label stays readable on top.
     shade: (outline, area) =>
       options.shade
-        ? `<g opacity="0.45">${shade(outline, area, options.shade, { rng, color: INK, animate, delay: clock(), roughness, pen: options.pen, dots, gap: 6 })}</g>`
+        ? `<g opacity="0.45">${shade(outline, area, options.shade, { rng, color: INK, animate: look.animate ?? animate, delay: clock(), roughness, pen: options.pen, dots, gap: 6 })}</g>`
         : "",
-  };
+    fill: (outline, area) => paint(outline, area, look),
+  });
 
   const parts: string[] = [];
   // Frames go first, so everything else is drawn over them.
   plan.groups.forEach((group, i) => {
     bound(group.x - group.w / 2, group.y - group.h / 2);
     bound(group.x + group.w / 2, group.y + group.h / 2);
-    parts.push(drawGroup(group, groups[i].title, pen));
+    const { title, style } = groups[i];
+    parts.push(drawGroup(group, title, penFor(style), scaleOf(style, GROUP_SCALE)));
   });
   for (const layer of layers) {
     for (const node of layer) {
@@ -111,13 +142,15 @@ export function renderDiagram(options: DiagramOptions): string {
       bound(area.x - area.w / 2, area.y - area.h / 2);
       bound(area.x + area.w / 2, area.y + area.h / 2);
       const own = node.color && cssColor(node.color);
-      parts.push(drawNode(node, area, own ? ` style="--hw-color:${own}"` : "", pen));
+      const look = lookOf(options.style, node, true);
+      parts.push(drawNode(node, area, own ? ` style="--hw-color:${own}"` : "", penFor(look), scaleOf(look, NODE_SCALE)));
     }
     sync(); // arrows leave a node only once it is drawn
     for (const node of layer) edges.forEach((e, i) => {
       if (e.from !== node.id) return;
       plan.edges[i].points.forEach((p) => bound(...p));
-      parts.push(drawEdge(e, plan.edges[i], pen, options.routing === "orthogonal"));
+      const look = lookOf(options.style, e);
+      parts.push(drawEdge(e, plan.edges[i], penFor(look), options.routing === "orthogonal", scaleOf(look, EDGE_SCALE)));
     });
     sync();
   }
@@ -146,8 +179,10 @@ export function mount(target: HTMLElement | string, markup: () => string, option
   const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
   if (!el) return () => {};
 
-  el.innerHTML = markup();
-  if (options.animate !== false) return attach(el, options);
+  const svg = markup();
+  el.innerHTML = svg;
+  // `animate: false` overall can still have items that draw in.
+  if (options.animate !== false || svg.includes("stroke-dasharray:1")) return attach(el, options);
   fitGrain(el);
   return () => {};
 }

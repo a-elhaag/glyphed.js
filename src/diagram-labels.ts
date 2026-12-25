@@ -95,21 +95,30 @@ function walk(path: Point[]) {
  * with nothing in the way. Each label takes the first free candidate spot, else the least crowded one.
  * ponytail: greedy, one label at a time; nothing moves once placed.
  */
-export function placeLabels(plan: DiagramPlan, edges: DiagramEdge[], titles: string[], preferred: (Point | undefined)[], straight: boolean): void {
+export function placeLabels(
+  plan: DiagramPlan,
+  edges: DiagramEdge[],
+  /** Letter scale of each edge. */
+  scales: number[],
+  groups: { title: string; scale: number }[],
+  preferred: (Point | undefined)[],
+  straight: boolean,
+): void {
   if (!edges.some((e) => e.label || e.fromLabel || e.toLabel)) return;
   const taken = grid();
   for (const box of plan.nodes.values()) taken.box(box);
   plan.groups.forEach(({ x, y, w, h }, i) => {
     const [left, top, right, bottom] = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
     taken.line([[left, top], [right, top], [right, bottom], [left, bottom], [left, top]]);
-    const width = titles[i] ? textWidth(titles[i], GROUP_SCALE) : 0;
-    if (width) taken.box({ x: left + GROUP_PAD + width / 2, y: top + GROUP_TITLE / 2, w: width, h: LETTER_HEIGHT * GROUP_SCALE });
+    const { title, scale } = groups[i];
+    const width = title ? textWidth(title, scale) : 0;
+    const strip = GROUP_TITLE * (scale / GROUP_SCALE);
+    if (width) taken.box({ x: left + GROUP_PAD + width / 2, y: top + strip / 2, w: width, h: LETTER_HEIGHT * scale });
   });
   // Every 4th point of the curve is close enough to steer labels, and a quarter of the memory.
   const lines = plan.edges.map((e) => (straight ? e.points : flatten(e.points).filter((_, i, all) => i % 4 === 0 || i === all.length - 1)));
   lines.forEach((line) => taken.line(line));
 
-  const h = LETTER_HEIGHT * EDGE_SCALE;
   /** `first`, then beside the line at each of `spots` (distances along it), either side, then further out. */
   const settle = (first: Box, path: ReturnType<typeof walk>, spots: number[]): Box => {
     let [best, least] = [first, taken.cost(first)];
@@ -119,8 +128,8 @@ export function placeLabels(plan: DiagramPlan, edges: DiagramEdge[], titles: str
           if (!least) break;
           const [[px, py], [ux, uy]] = path.at(s);
           const [nx, ny] = [-uy * side, ux * side];
-          const off = (Math.abs(nx) * first.w) / 2 + (Math.abs(ny) * h) / 2 + 3 + extra;
-          const box = { x: px + nx * off, y: py + ny * off, w: first.w, h };
+          const off = (Math.abs(nx) * first.w) / 2 + (Math.abs(ny) * first.h) / 2 + 3 + extra;
+          const box = { x: px + nx * off, y: py + ny * off, w: first.w, h: first.h };
           const c = taken.cost(box);
           if (c < least) [best, least] = [box, c];
         }
@@ -134,11 +143,13 @@ export function placeLabels(plan: DiagramPlan, edges: DiagramEdge[], titles: str
   edges.forEach((edge, i) => {
     const end = (words: string | undefined, points: Point[]) => {
       if (!words) return;
-      const w = textWidth(words, EDGE_SCALE);
+      const [w, h] = [textWidth(words, scales[i]), LETTER_HEIGHT * scales[i]];
       const path = walk(points);
-      const [[x, y], [ux, uy]] = path.at(Math.min(16, path.total / 2));
-      const first = Math.abs(uy) > Math.abs(ux) ? { x: x + 7 + w / 2, y, w, h } : { x, y: y - 10, w, h };
-      return settle(first, path, [16, 28, 42, 58].map((s) => Math.min(s, path.total / 2)));
+      // Bigger letters have to start further from the node.
+      const far = Math.max(1, scales[i] / EDGE_SCALE);
+      const [[x, y], [ux, uy]] = path.at(Math.min(16 * far, path.total / 2));
+      const first = Math.abs(uy) > Math.abs(ux) ? { x: x + 7 + w / 2, y, w, h } : { x, y: y - 10 * (scales[i] / EDGE_SCALE), w, h };
+      return settle(first, path, [16, 28, 42, 58].map((s) => Math.min(s * far, path.total / 2)));
     };
     const [from, to] = [end(edge.fromLabel, lines[i]), end(edge.toLabel, [...lines[i]].reverse())];
     if (from) plan.edges[i].fromLabel = from;
@@ -149,6 +160,6 @@ export function placeLabels(plan: DiagramPlan, edges: DiagramEdge[], titles: str
     if (!at) return;
     const path = walk(lines[i]);
     const spots = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85].map((t) => t * path.total);
-    plan.edges[i].label = settle({ x: at[0], y: at[1], w: textWidth(edge.label!, EDGE_SCALE), h }, path, spots);
+    plan.edges[i].label = settle({ x: at[0], y: at[1], w: textWidth(edge.label!, scales[i]), h: LETTER_HEIGHT * scales[i] }, path, spots);
   });
 }

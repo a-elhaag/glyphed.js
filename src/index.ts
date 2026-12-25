@@ -33,11 +33,29 @@ export {
 export {
   renderDiagram,
   drawDiagram,
+  planDiagram,
+  type Box,
+  type CustomShape,
+  type DiagramPlan,
   type DiagramNode,
   type DiagramEdge,
   type DiagramOptions,
   type DrawDiagramOptions,
 } from "./diagram.js";
+export {
+  parseMermaid,
+  renderMermaid,
+  drawMermaid,
+  type MermaidStyle,
+  type DrawMermaidOptions,
+} from "./mermaid.js";
+export {
+  renderSequence,
+  drawSequence,
+  type SequenceStep,
+  type SequenceOptions,
+  type DrawSequenceOptions,
+} from "./sequence.js";
 export {
   renderSolid,
   drawSolid,

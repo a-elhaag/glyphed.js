@@ -15,11 +15,13 @@ import { write, type WriteOptions } from "./index.js";
 import { drawIcon, type DrawIconOptions } from "./icon.js";
 import { drawChart, type DrawChartOptions } from "./chart.js";
 import { drawDiagram, type DrawDiagramOptions } from "./diagram.js";
+import { drawSequence, type DrawSequenceOptions } from "./sequence.js";
+import { drawMermaid, type DrawMermaidOptions } from "./mermaid.js";
 import { annotate, type AnnotateOptions } from "./annotate.js";
 import type { Icon } from "./icons/types.js";
 
 export interface WrapperProps {
-  /** Element to render (default "span"; "div" for charts and diagrams). */
+  /** Element to render (default "span"; "div" for charts and diagrams of every kind). */
   as?: ElementType;
   className?: string;
   style?: CSSProperties;
@@ -29,6 +31,8 @@ export type GlyphedProps = WrapperProps & WriteOptions & { text: string };
 export type GlyphedIconProps = WrapperProps & DrawIconOptions & { icon: Icon };
 export type GlyphedChartProps = WrapperProps & DrawChartOptions;
 export type GlyphedDiagramProps = WrapperProps & DrawDiagramOptions;
+export type GlyphedSequenceProps = WrapperProps & DrawSequenceOptions;
+export type GlyphedMermaidProps = WrapperProps & DrawMermaidOptions;
 export type GlyphedAnnotationProps = WrapperProps & AnnotateOptions & { children?: ReactNode };
 
 // React 18 warns about useLayoutEffect during server rendering.
@@ -111,6 +115,15 @@ export function GlyphedChart(props: GlyphedChartProps): ReactElement {
 
 export function GlyphedDiagram(props: GlyphedDiagramProps): ReactElement {
   return useHost<DrawDiagramOptions>(drawDiagram, props, "div");
+}
+
+export function GlyphedSequence(props: GlyphedSequenceProps): ReactElement {
+  return useHost<DrawSequenceOptions>(drawSequence, props, "div");
+}
+
+/** A diagram from Mermaid text. Text it cannot read throws, so wrap it in an error boundary if people type it. */
+export function GlyphedMermaid(props: GlyphedMermaidProps): ReactElement {
+  return useHost<DrawMermaidOptions>(drawMermaid, props, "div");
 }
 
 /** A hand-drawn mark around `children`. Redraws when the options, or the children's text or size, change. */

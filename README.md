@@ -6,7 +6,7 @@ Renders text, icons, annotations, and charts as animated hand-drawn SVG. Each le
 - Latin (with German, French, Spanish, Nordic and Czech accented letters), Russian Cyrillic, joined right-to-left Arabic, 0–9, and punctuation; full a–z, A–Z (`. , ! ? ' - & ( ) — " \` { } [ ] * = + @ : ; # $ % € / \ < > ^ _ | ~`) coverage
 - Scroll-triggered draw-in animation via `IntersectionObserver`, or static fully-drawn output
 - Styleable with one CSS custom property (`--hw-color`)
-- 167 hand-drawn icons, text annotations (underline, circle, highlight…), and sketchy bar (grouped, stacked) / line / area / scatter / pie / donut charts, flowchart diagrams — all drawn by the same engine, so they match the lettering
+- 167 hand-drawn icons, text annotations (underline, circle, highlight…), and sketchy bar (grouped, stacked) / line / area / scatter / pie / donut charts, flowchart, sequence, entity-relationship and class diagrams, also from Mermaid text — all drawn by the same engine, so they match the lettering
 
 ## Install
 
@@ -284,6 +284,104 @@ drawDiagram("#flow", {
 });
 ```
 
+Besides `id`, `label` and `color`, a node takes:
+
+- `label`: `"\n"` starts a new line.
+- `shape`: `"box"` (default), `"ellipse"`, `"diamond"`, `"database"`, `"cloud"`, `"person"`, `"none"`, or your own `{ path, width, height }`. The path uses absolute `M L C Z` only, with coordinates from 0 to `width` and 0 to `height`; anything else throws.
+- `icon`: an icon drawn above the label, e.g. `icons.rocket`.
+- `rows`: turns the node into a table (ER or class box) with `label` as the title and one line per row. `shape` is ignored.
+- `x`, `y`: put the node's center here instead of the automatic spot. Give both.
+
+Besides `from`, `to` and `label`, an edge takes:
+
+- `line`: `"solid"` (default), `"dashed"` or `"dotted"`.
+- `start`, `end`: the mark at each end, `"none"`, `"arrow"`, `"triangle"`, `"diamond"` or `"circle"`. Defaults are `"none"` and `"arrow"`.
+- `fromLabel`, `toLabel`: words beside each end, such as `"1"` and `"*"`.
+
+`groups` puts a titled frame around nodes:
+
+```js
+drawDiagram("#system", {
+  nodes: [{ id: "web", label: "Web" }, { id: "api", label: "API" }, { id: "db", label: "DB" }],
+  edges: [{ from: "web", to: "api" }, { from: "api", to: "db" }],
+  groups: [{ id: "front", label: "Frontend", nodes: ["web", "api"] }],
+});
+```
+
+Members are laid out together and no other node ends up inside the frame. Groups don't nest: a node belongs to the first group that names it. A pinned member stretches its frame to reach it, and then there is no promise about what else is inside.
+
+`routing: "orthogonal"` makes edges turn only at right angles (default `"curved"`). Edges to different nodes attach at different points of a side, but their runs between layers can still share a line.
+
+Edge labels are moved along or off their line to stay clear of nodes, group titles, lines and each other. In a crowded drawing with no free spot, a label takes the least overlapping one.
+
+`planDiagram(options)` returns where everything goes (node boxes, group frames, edge points and label boxes, including `fromLabel` and `toLabel`) without drawing it.
+
+An entity-relationship diagram:
+
+```js
+drawDiagram("#er", {
+  direction: "right",
+  nodes: [
+    { id: "users", label: "Users", rows: ["id PK", "email", "name"] },
+    { id: "orders", label: "Orders", rows: ["id PK", "user_id FK", "total"] },
+  ],
+  edges: [{ from: "users", to: "orders", label: "places" }],
+});
+```
+
+## Sequence diagrams
+
+`renderSequence(options)` returns a string, `drawSequence(target, options)` draws it.
+
+```js
+drawSequence("#login", {
+  participants: [{ id: "web", label: "Web" }, { id: "api", label: "API", color: "#06c" }],
+  steps: [
+    { from: "web", to: "api", label: "log in", activate: true },
+    { note: "check password", over: ["api"] },
+    {
+      frame: "alt",
+      label: "ok",
+      steps: [{ from: "api", to: "web", label: "token", line: "dashed", deactivate: true }],
+      else: [{ from: "api", to: "api", label: "count the failure" }],
+    },
+  ],
+});
+```
+
+A step is one of:
+
+- A message: `from`, `to`, and optionally `label` (`"\n"` starts a new line), `line` (`"solid"` or `"dashed"`), `activate` (opens a bar on `to`) and `deactivate` (closes the latest bar on `from`). `from` equal to `to` draws a loop. A bar left open ends at the bottom.
+- A note: `note` and `over`, a list of participant ids.
+- A frame: `frame` (`"loop"`, `"alt"` or `"opt"`), `label`, `steps` and optionally `else` with `elseLabel`. Frames can nest.
+
+A step that names an unknown participant is ignored. Lifelines move apart to fit the labels.
+
+## Mermaid text
+
+`renderMermaid(text, options?)` returns a string, `drawMermaid(target, { text, ...options })` draws it, and `parseMermaid(text)` returns `{ type: "diagram" | "sequence", options }` to edit before rendering.
+
+```js
+drawMermaid("#flow", {
+  text: `graph LR
+    a([Start]) -->|go| b{Ok?}
+    subgraph sys [System]
+      b -.-> c[(DB)]
+    end`,
+});
+```
+
+The options are `color`, `title`, `animate`, `roughness`, `seed`, `pen`, `dots` and `shade` (not used by sequences). Only this part of Mermaid is read:
+
+- `flowchart` or `graph` with `TD`, `TB` or `LR`. Nodes `id`, `id[text]`, `id(text)`, `id([text])`, `id{text}`, `id[(text)]`, with quoted text and `<br/>`. Links `-->`, `---`, `-.->`, `<-->`, with `|label|`, also chained. `subgraph id [title]` … `end`, one level.
+- `sequenceDiagram`: `participant` or `actor`, `as`; `->>`, `-->>`, `->`, `-->` with `+` / `-`; `Note over A,B: text`; `loop`, `alt`, `else`, `opt` … `end`. Every message has an arrowhead, and an actor is drawn as a box.
+- `erDiagram`: `A ||--o{ B : label` (`..` is dashed) and `A {` … `}` blocks with one attribute per line.
+- `classDiagram`: `class A {` … `}` blocks, `A : member`, and `<|--`, `*--`, `o--`, `-->`, `..>`, `--`, with `: label`. `*--` and `o--` get the same diamond.
+
+`%%` comments, blank lines and a trailing `;` are ignored. Any other line throws `Error("Mermaid line N: <line>")`, and so does a `;` between two statements.
+
+The message holds the input line as typed, so show it with `textContent`, never `innerHTML`. In React, `<GlyphedMermaid>` throws on bad input: wrap it in an error boundary if people type the text.
+
 ## More annotations
 
 ```js
@@ -391,13 +489,15 @@ npm install glyphed.js react
 ```
 
 ```tsx
-import { Glyphed, GlyphedAnnotation, GlyphedChart, GlyphedDiagram, GlyphedIcon } from "glyphed.js/react";
+import { Glyphed, GlyphedAnnotation, GlyphedChart, GlyphedDiagram, GlyphedIcon, GlyphedMermaid, GlyphedSequence } from "glyphed.js/react";
 import { icons } from "glyphed.js/icons";
 
 <Glyphed as="h1" text="Hello :heart:" icons={icons} pen="marker" speed={2} />
 <GlyphedIcon icon={icons.rocket} size={48} />
 <GlyphedChart type="bar" data={[{ label: "Mon", value: 3 }]} />
 <GlyphedDiagram nodes={[{ id: "a", label: "Draft" }, { id: "b", label: "Ship" }]} edges={[{ from: "a", to: "b" }]} />
+<GlyphedSequence participants={[{ id: "a", label: "Ann" }, { id: "b", label: "Bo" }]} steps={[{ from: "a", to: "b", label: "hi" }]} />
+<GlyphedMermaid text={"graph LR\n  a --> b"} />
 <p>This is <GlyphedAnnotation type="circle">important</GlyphedAnnotation>.</p>
 ```
 

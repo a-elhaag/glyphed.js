@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToString } from "react-dom/server";
-import { Glyphed, GlyphedAnnotation, GlyphedChart, GlyphedDiagram, GlyphedIcon } from "../dist/react.js";
+import { Glyphed, GlyphedAnnotation, GlyphedChart, GlyphedDiagram, GlyphedIcon, GlyphedMermaid, GlyphedSequence } from "../dist/react.js";
 import { icons } from "../dist/icons/index.js";
 
 const page = () =>
@@ -14,7 +14,9 @@ const page = () =>
     h(GlyphedIcon, { icon: icons.heart }),
     h(GlyphedChart, { type: "bar", data: [{ label: "a", value: 1 }] }),
     h(GlyphedDiagram, { nodes: [{ id: "a", label: "a" }], edges: [] }),
+    h(GlyphedSequence, { participants: [{ id: "a", label: "a" }], steps: [], className: "seq" }),
     h(GlyphedAnnotation, { type: "underline" }, "marked"),
+    h(GlyphedMermaid, { text: "graph TD\n a --> b", className: "mmd" }),
   );
 
 test("server rendering needs no DOM and is deterministic, so hydration matches", () => {
@@ -23,6 +25,8 @@ test("server rendering needs no DOM and is deterministic, so hydration matches",
   assert.equal(html, renderToString(page()));
   assert.match(html, /<h1 class="title"><span><\/span><span>a &lt; b<\/span><\/h1>/);
   assert.match(html, />marked</);
+  assert.match(html, /<div class="seq"><\/div>/);
+  assert.match(html, /<div class="mmd"><\/div>/);
 });
 
 test("the core entry does not import react", () => {

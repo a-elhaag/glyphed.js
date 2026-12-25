@@ -38,9 +38,11 @@ Make one self-contained HTML page (in Claude, publish it as an artifact; elsewhe
 | Call | Options |
 |---|---|
 | `write(target, text, opts)` | `pen`, `speed` |
-| `drawDiagram(target, opts)` | `nodes: {id, label, shape?: "box"\|"ellipse"\|"diamond"}[]`, `edges: {from, to, label?}[]`, `direction: "down"\|"right"`, `shade` |
+| `drawDiagram(target, opts)` | `nodes: {id, label, shape?: "box"\|"ellipse"\|"diamond"}[]`, `edges: {from, to, label?}[]`, `direction: "down"\|"right"`, `shade`. Needs 3.2.0: `shape` also `"database"`\|`"cloud"`\|`"person"`\|`"none"`; node `rows: string[]` (ER or class box), `x`, `y`; `groups: {id, label, nodes: string[]}[]`; edge `line: "solid"\|"dashed"\|"dotted"`, `start`, `end: "none"\|"arrow"\|"triangle"\|"diamond"\|"circle"`, `fromLabel`, `toLabel`; `routing: "orthogonal"` |
+| `drawSequence(target, opts)` (needs 3.2.0) | `participants: {id, label}[]`, `steps`: `{from, to, label?, line?: "dashed", activate?, deactivate?}`, `{note, over: string[]}` or `{frame: "loop"\|"alt"\|"opt", label?, steps, else?, elseLabel?}` |
 | `drawChart(target, opts)` | `type: "bar"\|"line"\|"area"\|"scatter"\|"pie"\|"donut"`, `data: {label, value, color?}[]`, `fill: "none"\|"hatch"\|"cross"\|"solid"`, `width`, `height` |
 | `drawSolid(target, opts)` | `shape: "cube"\|"cuboid"\|"sphere"\|"cylinder"\|"cone"\|"pyramid"`, `spin` (degrees per second), `corners: "sharp"\|"round"\|"squircle"`, `shade`, `shadow`, `faceColor`, `size` |
+| `drawMermaid(target, opts)` (needs 3.2.0) | `text`: Mermaid `graph TD\|LR`, `sequenceDiagram`, `erDiagram` or `classDiagram` (a subset: other lines throw), `shade` |
 
 `target` is a CSS selector or element. All calls also take `pen` (`"pen"` or `"marker"`) and `speed`. Every render looks a little different; pass `seed` to a chart, diagram or solid only if the user wants it fixed.
 

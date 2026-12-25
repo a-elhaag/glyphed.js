@@ -1,12 +1,22 @@
 # Changelog
 
-## Unreleased
+## 4.0.0
 
-### Changed
-- Text is written by a new engine: each letter has one drawing, bent anew each time by movements learned from real handwriting. The per-letter tilt and size jitter and the three drawings per letter are gone.
+Includes everything listed under 3.1.0, which was never published.
+
+### Breaking
+- Text is written by a new engine: each letter has one drawing, bent anew each time by movements learned from real handwriting. The per-letter tilt and size jitter and the three drawings per letter are gone, so all text looks different.
+- Latin letters and digits are redrawn with rounded shapes.
 
 ### Added
 - `hand` option and `hands`: natural, clean, neat, loose, slanted, tall, round, bold, random, or your own.
+- `seed` option to repeat the same lettering and drawing.
+- Free-form layout, sequence, entity-relationship and class diagrams, and diagrams from Mermaid text.
+- Per-item styling for diagrams and sequence diagrams, and labels set into arrows.
+- Handwriting fonts for body text: `applyFont()`, `bodyFonts` and `<GlyphedBody>`.
+
+### Fixed
+- Very large shapes can no longer produce an unbounded number of hatch lines.
 
 ## 3.1.0
 

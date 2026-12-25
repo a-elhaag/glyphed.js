@@ -244,11 +244,9 @@ Each letter is an SVG `<path>` with `pathLength="1"`, `stroke-dasharray:1`, and 
 
 ## Handwriting randomness
 
-Two independent layers of randomness make repeated text look hand-written rather than stamped:
+Each glyph is one pen drawing. Every time it is written, a [hand](#hands) moves its lines the way real writers stray from a clean letter: a few numbers learned from handwriting (`src/learned.ts`), mixed at random. Letters are never turned or resized, and joined Arabic stays joined.
 
-Each glyph is one pen drawing. Every time it is written, a [hand](#hands) moves its lines the way real writers stray from a clean letter: a few numbers learned from handwriting (`src/learned.ts`), mixed at random. Letters are never turned or resized, joined Arabic stays joined, and it is not seeded or reproducible.
-
-Both layers use `Math.random()` directly and are **not deterministic** — re-rendering the same text will look slightly different each time. This is intentional (it's what makes it read as handwriting rather than a font).
+By default every render differs, on purpose. Pass `seed` to repeat the same lettering, for example so server and client match.
 
 ## Styling & class names
 
@@ -615,9 +613,6 @@ src/
     punctuation.ts, latin-extra.ts, cyrillic.ts, greek.ts, arabic.ts, arabic-digits.ts
     accents.ts                 — builds é, ü, ł … from the letters
   hands.ts, learned.ts         — how a pen strays from the clean drawing
-model/                         — learns that from handwriting (Python; data stays on your computer)
-scripts/
-  extract-glyphs.ts            — stub, not implemented
 ```
 
 Each table row is `"char": [width, path]`: one monoline SVG path drawn within a 24-unit-tall box, using `M`, `L` and `C` with absolute "x y" pairs.

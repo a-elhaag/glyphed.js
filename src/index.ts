@@ -6,6 +6,7 @@ export {
   type PlayOptions,
   type DrawingControls,
 } from "./renderer.js";
+export { hands, type Hand, type HandChoice } from "./hands.js";
 export { fitGrain, type Pen } from "./engine/stroke.js";
 export { attach, type AttachOptions } from "./observer.js";
 export { applyFont, bodyFonts, type BodyFont } from "./fonts.js";

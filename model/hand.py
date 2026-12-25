@@ -194,6 +194,8 @@ def cut_page(page, writer, data=DATA):
         return 0, [f"{page.name}: found {len(lines)} lines, text has {len(text)}"], []
     out = Path(data) / "letters" / writer
     out.mkdir(parents=True, exist_ok=True)
+    for stale in out.glob(f"*_{page.stem}_*.png"):
+        stale.unlink()
     fixed = json.loads(cuts_file(page).read_text("utf-8")) if cuts_file(page).exists() else {}
     # Arabic sits on its joining stroke (the fullest row); Latin letters rest their feet on the line.
     baselines = []
@@ -225,7 +227,7 @@ def cut_page(page, writer, data=DATA):
                     continue
                 tight = (top + rows.min(), left + a + cols.min(), top + rows.max() + 1, left + a + cols.max() + 1)
                 # Code points, not characters: macOS treats "a.png" and "A.png" as one file.
-                char, _, form = key.partition(".")
+                char, _, form = (key, "", "") if len(key) == 1 else key.partition(".")  # "." is a letter too
                 stem = "u" + "+".join(f"{ord(c):04x}" for c in char) + (f"-{form}" if form else "")
                 to_canvas(mask, tight, baseline, cap_height).save(out / f"{stem}_{page.stem}_{number}_{saved}.png")
                 saved += 1
@@ -241,7 +243,7 @@ def load_letters(data=DATA):
     """(images, letter ids, writer ids, chars, writers) from data/letters/<writer>/*.png."""
     paths = sorted(Path(data, "letters").glob("*/*.png"))
     if not paths:
-        raise FileNotFoundError(f"No letters in {Path(data, 'letters')}. Run 01_prepare first.")
+        raise FileNotFoundError(f"No letters in {Path(data, 'letters')}. Label some words first (see 'Label real pages' in hand.ipynb).")
     char_of = [key_of(p) for p in paths]
     chars = sorted(set(char_of))
     writers = sorted({p.parent.name for p in paths})

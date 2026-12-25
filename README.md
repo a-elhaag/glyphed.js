@@ -1,6 +1,6 @@
 # glyphed.js
 
-Renders text, icons, annotations, and charts as animated hand-drawn SVG. Each letter is a real monoline glyph path (not a font), drawn in with a stroke animation as its word scrolls into view — with per-letter randomness (rotation, baseline drift, scale, and multiple hand-drawn variants per character) so the same word never renders identically twice.
+Renders text, icons, annotations, and charts as animated hand-drawn SVG. Each letter is a real monoline glyph path (not a font), drawn in with a stroke animation as its word scrolls into view — bent anew each time in a way learned from real handwriting, so the same word never renders identically twice.
 
 - Zero dependencies, ESM, TypeScript strict, ~small
 - Latin (with German, French, Spanish, Nordic and Czech accented letters), Russian Cyrillic, joined right-to-left Arabic, 0–9, and punctuation; full a–z, A–Z (`. , ! ? ' - & ( ) — " \` { } [ ] * = + @ : ; # $ % € / \ < > ^ _ | ~`) coverage
@@ -13,6 +13,16 @@ Renders text, icons, annotations, and charts as animated hand-drawn SVG. Each le
 ```bash
 npm install glyphed.js
 ```
+
+## Hands
+
+Every letter is bent a little differently each time, in every supported script, without turning or resizing it. Pick a way of writing with `hand`:
+
+```js
+write("#title", "Make it feel human", { hand: "slanted" });
+```
+
+`natural` (default), `clean` (tidy, changes only a touch), `neat`, `loose`, `slanted`, `tall`, `round`, `bold`, `random` (a hand that never existed), or your own: `{ lean, wide, tall, wobble, round, bounce, weight }` (see `hands`).
 
 ## Usage
 
@@ -189,7 +199,7 @@ Wires an `IntersectionObserver` to `el` so that when it scrolls into view, every
 | `root`       | `Element \| null`    | `null` (viewport) | Passed through to `IntersectionObserver`.                                                                                                                                                                                   |
 | `rootMargin` | `string`             | `"0px"`           | Passed through to `IntersectionObserver`.                                                                                                                                                                                   |
 | `threshold`  | `number \| number[]` | `0`               | Passed through to `IntersectionObserver`.                                                                                                                                                                                   |
-| `once`       | `boolean`            | `true`            | If `true`, stops observing `el` after the first time it intersects (animation fires once). Set `false` to re-trigger every time it re-enters the viewport (combine with re-rendering if you want fresh variants each time). |
+| `once`       | `boolean`            | `true`            | If `true`, stops observing `el` after the first time it intersects (animation fires once). Set `false` to re-trigger every time it re-enters the viewport (combine with re-rendering if you want fresh writing each time). |
 
 ### `animateWriting(el)`
 
@@ -236,8 +246,7 @@ Each letter is an SVG `<path>` with `pathLength="1"`, `stroke-dasharray:1`, and 
 
 Two independent layers of randomness make repeated text look hand-written rather than stamped:
 
-1. **Variant selection** — most glyphs ship with multiple (typically 3) hand-drawn path variants. Each time a character is rendered, a variant is picked at random, with one rule: it never repeats the same variant used the previous time that character was rendered (tracked per-character, process-wide), so runs of the same letter don't look identical back to back.
-2. **Per-instance jitter** — independent of variant, every rendered letter gets a small random `rotate` (±7°), baseline `dy` drift (±1 unit), and `scale` (±10%), applied via an SVG transform pivoted around the letter's own center (so jitter never shifts later letters in a word out of position). This is freshly randomized on every render — it is not seeded or reproducible.
+Each glyph is one pen drawing. Every time it is written, a [hand](#hands) moves its lines the way real writers stray from a clean letter: a few numbers learned from handwriting (`src/learned.ts`), mixed at random. Letters are never turned or resized, joined Arabic stays joined, and it is not seeded or reproducible.
 
 Both layers use `Math.random()` directly and are **not deterministic** — re-rendering the same text will look slightly different each time. This is intentional (it's what makes it read as handwriting rather than a font).
 
@@ -444,7 +453,7 @@ Characters outside this set (other punctuation, whitespace beyond the plain spac
 ```
 src/
   index.ts                     — write(), public exports
-  renderer.ts                  — renderText(), animateWriting(), variant logic, inline icons
+  renderer.ts                  — renderText(), animateWriting(), inline icons
   observer.ts                  — attach(), IntersectionObserver wiring
   icon.ts                      — renderIcon(), drawIcon()
   annotate.ts                  — annotate(), renderAnnotation()
@@ -460,25 +469,17 @@ src/
     media.ts, tech.ts, nature.ts, things.ts — icon definitions
   glyphs/
     types.ts                   — GlyphEntry / GlyphDatabase types
-    glyphs.ts                  — aggregates every glyph module into one lookup table
-    letters/letter-<x>.ts      — one file per lowercase letter (width + variant paths)
-    letters/letter-<x>-upper.ts — one file per uppercase letter
-    digits/digit-<n>.ts        — one file per digit
-    punctuation/punct-<name>.ts — one file per punctuation glyph
+    glyphs.ts                  — aggregates every glyph table into one lookup
+    rounded.ts                 — a–z, A–Z, 0–9
+    punctuation.ts, latin-extra.ts, cyrillic.ts, greek.ts, arabic.ts, arabic-digits.ts
+    accents.ts                 — builds é, ü, ł … from the letters
+  hands.ts, learned.ts         — how a pen strays from the clean drawing
+model/                         — learns that from handwriting (Python; data stays on your computer)
 scripts/
   extract-glyphs.ts            — stub, not implemented
 ```
 
-Each glyph file exports a single `GlyphEntry`:
-
-```ts
-export interface GlyphEntry {
-  width: number; // advance width, in the same units as the 24-unit-tall viewBox
-  variants: string[]; // one or more monoline SVG path `d` strings, hand-drawn within 0 0 width 24
-}
-```
-
-Adding or editing a glyph means editing its own file under `glyphs/letters`, `glyphs/digits`, or `glyphs/punctuation` — no other file needs to change except `glyphs.ts`'s import/lookup if you're adding a brand-new character.
+Each table row is `"char": [width, path]`: one monoline SVG path drawn within a 24-unit-tall box, using `M`, `L` and `C` with absolute "x y" pairs.
 
 ## Development
 

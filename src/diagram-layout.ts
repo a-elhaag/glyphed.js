@@ -46,6 +46,8 @@ export interface DiagramEdge extends LineStyle {
   /** Words beside each end, e.g. "1" and "*". */
   fromLabel?: string;
   toLabel?: string;
+  /** Where `label` goes: "beside" the line (default) or "on" it, the line broken around the words. */
+  labelPosition?: "beside" | "on";
 }
 
 export interface DiagramOptions {
@@ -60,6 +62,8 @@ export interface DiagramOptions {
   edges: DiagramEdge[];
   /** A titled frame around nodes. A node belongs to the first group that names it; unknown ids are ignored. */
   groups?: ({ id: string; label: string; nodes: string[] } & ItemStyle)[];
+  /** `labelPosition` for every edge that doesn't set its own. */
+  labelPosition?: DiagramEdge["labelPosition"];
   /** Which way the flow runs (default "down"). */
   direction?: "down" | "right";
   /** How edges run (default "curved"). "orthogonal" turns only at right angles. */
@@ -87,7 +91,7 @@ export interface Box {
 export interface DiagramPlan {
   nodes: Map<string, Box>;
   groups: (Box & { id: string })[];
-  edges: { from: string; to: string; points: Point[]; label?: Box; fromLabel?: Box; toLabel?: Box }[];
+  edges: { from: string; to: string; points: Point[]; label?: Box; fromLabel?: Box; toLabel?: Box; /** What an "on" label cuts out of its line. */ gap?: Box }[];
 }
 
 export const EDGE_SCALE = 0.45;
@@ -125,6 +129,29 @@ interface Edge extends DiagramEdge {
 /** A space's drawn width varies from render to render, so it is measured at its middle value. */
 export const textWidth = (value: string, scale: number) =>
   value.split(" ").reduce((sum, word) => sum + 8 + layoutLine(word, { animate: false }).width, -8) * scale;
+
+/** Width and height of edge words, which may run over several lines. */
+export function wordsSize(value: string, scale: number): [number, number] {
+  const lines = value.split("\n");
+  return [Math.max(...lines.map((line) => textWidth(line, scale))), (LETTER_HEIGHT + (lines.length - 1) * LINE_HEIGHT / NODE_SCALE) * scale];
+}
+
+/** Clear space between an "on" label's letters and the ends of its line: wobble, pen width and the random width of spaces. */
+export const gapPad = (edge: DiagramEdge, look: ItemStyle, scale: number, roughness = 1) =>
+  2 + (look.strokeWidth ?? 2) + roughness + scale * (3 + (edge.label!.split(" ").length - 1) / 2);
+
+const isOn = (options: DiagramOptions, e: DiagramEdge) => !!e.label && (e.labelPosition ?? options.labelPosition) === "on";
+
+/** How far a self-loop stands out from its node, and half how wide it opens. An "on" label needs more of both. */
+function loop(options: DiagramOptions, e: DiagramEdge, down: boolean) {
+  if (!isOn(options, e)) return;
+  const look = lookOf(options.style, e);
+  const scale = scaleOf(look, EDGE_SCALE);
+  const [w, h] = wordsSize(e.label!, scale);
+  const pad = gapPad(e, look, scale, options.roughness);
+  const [along, across] = down ? [h, w] : [w, h];
+  return { reach: Math.max(24, across / 2 + pad + 18), open: Math.max(down ? 12 : 16, along / 2 + pad + 10), across };
+}
 
 function size(node: DiagramNode, scale: number): [number, number] {
   const { icon } = node;
@@ -386,7 +413,8 @@ function place(options: DiagramOptions) {
   for (const e of edges) {
     const [from, to] = [slots.get(e.from)!, slots.get(e.to)!];
     if (from === to) {
-      from.pad = 40;
+      const room = loop(options, e, down);
+      from.pad = Math.max(from.pad, 40, room ? room.reach + room.across / 2 + 4 : 0);
       e.chain = [from];
       continue;
     }
@@ -410,6 +438,19 @@ function place(options: DiagramOptions) {
       chain[i].links.push(chain[i - 1]);
     }
     e.chain = low === from ? chain : chain.reverse();
+  }
+
+  // Labels on neighbouring lines need to sit side by side, so the quieter end of each takes up their width.
+  const worded = edges.filter((e) => e.from !== e.to && isOn(options, e));
+  const fan = (id: string) => worded.filter((e) => e.from === id || e.to === id).length;
+  for (const e of worded) {
+    const [many, few] = fan(e.from) < fan(e.to) ? [e.to, e.from] : [e.from, e.to];
+    const end = slots.get(few)!;
+    const [w, h] = wordsSize(e.label!, scale(e));
+    const wide = (down ? w : h) + gapPad(e, lookOf(options.style, e), scale(e), options.roughness) * 2;
+    // Lines fanning from one node are only half as far apart in the middle as at their far ends.
+    const need = fan(many) > 1 ? Math.max(wide, wide * 2 - CROSS_GAP) : wide;
+    end.pad = Math.max(end.pad, (need - (down ? end.w : end.h)) / 2);
   }
 
   // Barycenter sweeps: order each layer by where its neighbours sit, to untangle crossings.
@@ -437,26 +478,38 @@ function place(options: DiagramOptions) {
   const cross = (s: Slot) => (down ? s.w : s.h) + s.pad * 2;
   const main = (s: Slot) => (down ? s.h : s.w);
   // Downwards it also has to hold the tallest group title.
-  const room = edges.map((e) => {
-    // With a set fontSize, end labels may be too big for the usual gap, so all three are stacked up in it.
-    if (lookOf(options.style, e).fontSize) {
-      const words = [e.label, e.fromLabel, e.toLabel].filter((w): w is string => !!w);
-      if (!words.length) return 0;
-      return down
-        ? words.length * (LETTER_HEIGHT * scale(e) + 8) + 24
-        : words.reduce((sum, w) => sum + textWidth(w, scale(e)) + 12, 36);
-    }
-    // Sideways edge labels live in the gap, so it has to be wide enough for them.
-    return down || !e.label ? 0 : textWidth(e.label, scale(e)) + 36;
-  });
-  const strips = down ? groups.map((g) => GROUP_TITLE * (g.scale / GROUP_SCALE) + GROUP_PAD * 2) : [];
-  const gap = Math.max(LAYER_GAP, ...room, ...strips);
   const free = layers.map((layer) => layer.filter((s) => !s.pinned));
   const at = position(
     free,
     (s) => cross(s) / 2,
     (a, b) => (cross(a) + cross(b)) / 2 + CROSS_GAP,
   );
+  const beside = (e: Edge) => {
+    // With a set fontSize, end labels may be too big for the usual gap, so all three are stacked up in it.
+    if (lookOf(options.style, e).fontSize) {
+      const words = [e.label, e.fromLabel, e.toLabel].filter((w): w is string => !!w);
+      if (!words.length) return 0;
+      return down
+        ? words.reduce((sum, w) => sum + wordsSize(w, scale(e))[1] + 8, 24)
+        : words.reduce((sum, w) => sum + wordsSize(w, scale(e))[0] + 12, 36);
+    }
+    // Sideways edge labels live in the gap, so it has to be wide enough for them.
+    return down || !e.label ? 0 : wordsSize(e.label, scale(e))[0] + 36;
+  };
+  // An "on" label also needs a stretch of line and the end marks either side of it.
+  const room = edges.map((e) => {
+    if (!isOn(options, e) || e.from === e.to) return beside(e);
+    const along = (words: string) => wordsSize(words, scale(e))[down ? 1 : 0];
+    const ends = [e.fromLabel, e.toLabel].reduce((sum, words) => sum + (words ? along(words) + 8 : 0), 0);
+    // A frame's edge or title may lie in the gap too.
+    const border = slots.get(e.from)!.group === slots.get(e.to)!.group ? 0 : down ? GROUP_TITLE + GROUP_PAD : GROUP_PAD * 2;
+    const need = along(e.label!) + gapPad(e, lookOf(options.style, e), scale(e), options.roughness) * 2;
+    // A right-angled line with a jog has only half the gap on each leg, and the words shouldn't hide a corner.
+    const jogs = options.routing === "orthogonal" && Math.abs((at.get(slots.get(e.from)!) ?? 0) - (at.get(slots.get(e.to)!) ?? 0)) > 1;
+    return Math.max(beside(e), (jogs ? need * 2 + 12 : need) + 34 + ends + border);
+  });
+  const strips = down ? groups.map((g) => GROUP_TITLE * (g.scale / GROUP_SCALE) + GROUP_PAD * 2) : [];
+  const gap = Math.max(LAYER_GAP, ...room, ...strips);
   let [low, high] = [Infinity, -Infinity];
   for (const [s, c] of at) [low, high] = [Math.min(low, c - cross(s) / 2), Math.max(high, c + cross(s) / 2)];
   const center = at.size ? (low + high) / 2 : 0;
@@ -481,15 +534,16 @@ function place(options: DiagramOptions) {
 }
 
 /** The points an edge passes through, already stopped at both node outlines. */
-function route(e: Edge, bow: number, down: boolean, bands: [number, number][]): Point[] {
+function route(e: Edge, bow: number, down: boolean, bands: [number, number][], room?: ReturnType<typeof loop>): Point[] {
   const first = e.chain[0];
   const edgeOf = (s: Slot, dx: number, dy: number) => border(shapeOf(s.node!), s, dx, dy);
   if (e.from === e.to) {
     // A small loop off the side the flow doesn't use.
     const { x, y, w, h } = first;
+    const { reach, open } = room ?? { reach: 24, open: down ? 12 : 16 };
     return down
-      ? [edgeOf(first, w / 2, -h / 4), [x + w / 2 + 24, y - 12], [x + w / 2 + 24, y + 12], edgeOf(first, w / 2, h / 4)]
-      : [edgeOf(first, -w / 5, -h / 2), [x - 16, y - h / 2 - 24], [x + 16, y - h / 2 - 24], edgeOf(first, w / 5, -h / 2)];
+      ? [edgeOf(first, w / 2, -h / 4), [x + w / 2 + reach, y - open], [x + w / 2 + reach, y + open], edgeOf(first, w / 2, h / 4)]
+      : [edgeOf(first, -w / 5, -h / 2), [x - open, y - h / 2 - reach], [x + open, y - h / 2 - reach], edgeOf(first, w / 5, -h / 2)];
   }
   const points: Point[] = [[first.x, first.y]];
   e.chain.slice(1, -1).forEach((s) => {
@@ -579,15 +633,15 @@ function fan(edges: Edge[], bows: number[], down: boolean) {
 }
 
 /** `route` with right-angle turns only, made in the gaps between layers. `spread` is the widest bow of its twins. */
-function square(e: Edge, bow: number, down: boolean, bands: [number, number][], spread: number, spots: [number?, number?]): Point[] {
+function square(e: Edge, bow: number, down: boolean, bands: [number, number][], spread: number, spots: [number?, number?], reach = 24): Point[] {
   const first = e.chain[0];
   const last = e.chain[e.chain.length - 1];
   if (e.from === e.to) {
     const { x, y, w, h } = first;
     const [a, b] = [-1, 1].map((side) => exit(first, !down, down ? 1 : -1, side * (down ? h / 4 : w / 5)));
     return down
-      ? [a, [x + w / 2 + 24, a[1]], [x + w / 2 + 24, b[1]], b]
-      : [a, [a[0], y - h / 2 - 24], [b[0], y - h / 2 - 24], b];
+      ? [a, [x + w / 2 + reach, a[1]], [x + w / 2 + reach, b[1]], b]
+      : [a, [a[0], y - h / 2 - reach], [b[0], y - h / 2 - reach], b];
   }
   const { pinned, vertical, sign } = heading(e, down);
   const cross = (s: Slot) => (vertical ? s.x : s.y);
@@ -636,9 +690,9 @@ function labelSpot(e: Edge, points: Point[], down: boolean, scale: number): Poin
   const from = e.chain.length > 2 ? { x: 0, y: 0 } : e.chain[0];
   const lean = down ? x - from.x : y - from.y;
   const side = lean > 0.5 ? 1 : lean < -0.5 ? -1 : down ? 1 : -1;
-  const w = textWidth(e.label!, scale);
+  const [w, h] = wordsSize(e.label!, scale);
   if (down) x += side * (w / 2 + 7 + Math.min(20, Math.abs(dx / (dy || 1)) * 6));
-  else y += side * (11 * (scale / EDGE_SCALE) + Math.min(20, Math.abs(dy / (dx || 1)) * (w / 2)));
+  else y += side * ((h - LETTER_HEIGHT * scale) / 2 + 11 * (scale / EDGE_SCALE) + Math.min(20, Math.abs(dy / (dx || 1)) * (w / 2)));
   return [x, y];
 }
 
@@ -653,7 +707,9 @@ export function arrange(options: DiagramOptions) {
   const orthogonal = options.routing === "orthogonal";
   const bows = edges.map((e) => {
     const same = pairs.get(pair(e))!;
-    return e.from === e.to ? 0 : (same.indexOf(e) - (same.length - 1) / 2) * 40;
+    // Twins with words on them stand far enough apart that neither line runs through the other's.
+    const apart = Math.max(40, ...same.map((t) => (isOn(options, t) ? wordsSize(t.label!, scaleOf(lookOf(options.style, t), EDGE_SCALE))[down ? 0 : 1] / 2 + 12 : 0)));
+    return e.from === e.to ? 0 : (same.indexOf(e) - (same.length - 1) / 2) * (orthogonal ? 40 : apart);
   });
   const spots = orthogonal ? fan(edges, bows, down) : [];
   const plan: DiagramPlan = {
@@ -661,13 +717,15 @@ export function arrange(options: DiagramOptions) {
     groups: frames,
     edges: edges.map((e, i) => {
       const spread = (pairs.get(pair(e))!.length - 1) * 20;
-      const points = orthogonal ? square(e, bows[i], down, bands, spread, spots[i]) : route(e, bows[i], down, bands);
+      const room = e.from === e.to ? loop(options, e, down) : undefined;
+      const points = orthogonal ? square(e, bows[i], down, bands, spread, spots[i], room?.reach) : route(e, bows[i], down, bands, room);
       return { from: e.from, to: e.to, points };
     }),
   };
   const scales = edges.map((e) => scaleOf(lookOf(options.style, e), EDGE_SCALE));
   const preferred = edges.map((e, i) => (e.label ? labelSpot(e, plan.edges[i].points, down, scales[i]) : undefined));
-  placeLabels(plan, edges, scales, groups, preferred, orthogonal);
+  const pads = edges.map((e, i) => (isOn(options, e) ? gapPad(e, lookOf(options.style, e), scales[i], options.roughness) : undefined));
+  placeLabels(plan, edges, scales, groups, preferred, orthogonal, pads);
   return {
     plan,
     /** Title, look and member ids of each frame, in the order of `plan.groups`. */

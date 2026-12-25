@@ -297,6 +297,17 @@ Besides `from`, `to` and `label`, an edge takes:
 - `line`: `"solid"` (default), `"dashed"` or `"dotted"`.
 - `start`, `end`: the mark at each end, `"none"`, `"arrow"`, `"triangle"`, `"diamond"` or `"circle"`. Defaults are `"none"` and `"arrow"`.
 - `fromLabel`, `toLabel`: words beside each end, such as `"1"` and `"*"`.
+- `labelPosition`: `"beside"` (default) or `"on"`. Set it in the options to apply to every edge.
+
+With `"on"`, the label sits in the line, which is broken around the words (`──── yes ────▶`). Nothing is painted behind them, so it works on any background. The layout grows to make room; a label that still cannot fit, such as between two pinned nodes that are close together, goes beside the line. Edge labels may use `"\n"` for more lines. Sequence messages have no `labelPosition`.
+
+```js
+drawDiagram("#flow", {
+  labelPosition: "on",
+  nodes: [{ id: "a", label: "Valid?" }, { id: "b", label: "Save" }],
+  edges: [{ from: "a", to: "b", label: "yes" }],
+});
+```
 
 `groups` puts a titled frame around nodes:
 
@@ -314,7 +325,7 @@ Members are laid out together and no other node ends up inside the frame. Groups
 
 Edge labels are moved along or off their line to stay clear of nodes, group titles, lines and each other. In a crowded drawing with no free spot, a label takes the least overlapping one.
 
-`planDiagram(options)` returns where everything goes (node boxes, group frames, edge points and label boxes, including `fromLabel` and `toLabel`) without drawing it.
+`planDiagram(options)` returns where everything goes (node boxes, group frames, edge points and label boxes, including `fromLabel` and `toLabel`) without drawing it. An edge whose label is on its line also has `gap`, the box cut out of the line.
 
 An entity-relationship diagram:
 

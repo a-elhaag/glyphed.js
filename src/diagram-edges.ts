@@ -1,6 +1,6 @@
 /** How an edge is drawn: its line style, the marks at its ends and the words beside them. */
 import { type Box, type DiagramEdge, type DiagramPlan } from "./diagram-layout.js";
-import type { NodePen } from "./diagram-nodes.js";
+import { LINE_HEIGHT, NODE_SCALE, type NodePen } from "./diagram-nodes.js";
 import { circle, curve, head, line, polar, poly, type Point } from "./engine/shapes.js";
 import { escapeAttr } from "./engine/stroke.js";
 
@@ -28,6 +28,58 @@ export function flatten(points: Point[]): Point[] {
 }
 
 /** Separate straight pieces along the curve (or, `straight`, the polyline) through `points`, with a dash at both ends. */
+export const length = (path: Point[]) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
+
+/** The stretches of the polyline that are outside `box`, in order. */
+export function cut(path: Point[], { x, y, w, h }: Box): Point[][] {
+  const out: Point[][] = [];
+  let piece: Point[] = [];
+  const close = () => {
+    if (piece.length > 1) out.push(piece);
+    piece = [];
+  };
+  path.slice(1).forEach((b, i) => {
+    const a = path[i];
+    let [enter, leave] = [0, 1];
+    for (const [p, d, c, size] of [[a[0], b[0] - a[0], x, w], [a[1], b[1] - a[1], y, h]]) {
+      const [low, high] = [c - size / 2 - p, c + size / 2 - p];
+      if (!d) {
+        if (low > 0 || high < 0) leave = -1;
+        continue;
+      }
+      enter = Math.max(enter, Math.min(low / d, high / d));
+      leave = Math.min(leave, Math.max(low / d, high / d));
+    }
+    const at = (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const hit = enter < leave;
+    if (!hit || enter > 0) {
+      if (!piece.length) piece.push(a);
+      piece.push(hit ? at(enter) : b);
+    }
+    if (hit) {
+      close();
+      if (leave < 1) piece = [at(leave), b];
+    }
+  });
+  close();
+  return out;
+}
+
+/** A polyline thinned to a point every 24 units or so, so a curve drawn through it stays smooth when sketched. */
+function thin(path: Point[]): Point[] {
+  const total = length(path);
+  const count = Math.min(256, Math.max(1, Math.ceil(total / 24)));
+  let [i, gone] = [1, 0];
+  return Array.from({ length: count + 1 }, (_, k): Point => {
+    const s = (total * k) / count;
+    let step = 0;
+    while (i < path.length - 1 && gone + (step = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])) < s) [i, gone] = [i + 1, gone + step];
+    const [a, b] = [path[i - 1], path[i]];
+    const t = Math.min(1, (s - gone) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1));
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  });
+}
+
 export function dashed(points: Point[], dash: number, gap: number, straight = false): string {
   const path = straight ? points : flatten(points);
   const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
@@ -68,10 +120,8 @@ function pull(p: Point, next: Point, distance: number): Point {
   return [p[0] + (next[0] - p[0]) * t, p[1] + (next[1] - p[1]) * t];
 }
 
-const degrees = (from: Point, to: Point) => (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
-
-export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number], pen: NodePen, straight: boolean, scale: number): string {
-  const { points, label } = planned;
+/** How far each end mark reaches back from its tip, and what of the line runs between the two. */
+export function lineOf(edge: DiagramEdge, points: Point[]) {
   const kind = (value: string | undefined, fallback: keyof typeof REACH) =>
     value && Object.prototype.hasOwnProperty.call(REACH, value) ? (value as keyof typeof REACH) : fallback;
   const [start, end] = [kind(edge.start, "none"), kind(edge.end, "arrow")];
@@ -79,18 +129,46 @@ export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number
   const run = [...points];
   run[0] = pull(points[0], points[1], REACH[start]);
   run[n - 1] = pull(points[n - 1], points[n - 2], REACH[end]);
+  return { start, end, run };
+}
+
+const degrees = (from: Point, to: Point) => (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+
+export function drawEdge(edge: DiagramEdge, planned: DiagramPlan["edges"][number], pen: NodePen, straight: boolean, scale: number): string {
+  const { points, label, gap } = planned;
+  const { start, end, run } = lineOf(edge, points);
+  const n = points.length;
   const dashes = edge.line === "dashed" || edge.line === "dotted" ? DASHES[edge.line] : undefined;
-  let marks = pen.stroke(dashes ? dashed(run, dashes[0], dashes[1], straight) : straight ? poly(run) : curve(run, false, 0.5), EDGE_MS, EDGE_MS * 0.8);
+  // With a label on it the line is drawn as the pieces either side, one after the other, sharing the time of one stroke.
+  const pieces = gap ? cut(straight ? run : flatten(run), gap) : [run];
+  const total = pieces.reduce((sum, piece) => sum + length(piece), 0) || 1;
+  let marks = "";
+  pieces.forEach((piece, i) => {
+    const ms = gap ? (EDGE_MS * length(piece)) / total : EDGE_MS;
+    const d = dashes
+      ? dashed(piece, dashes[0], dashes[1], straight || !!gap)
+      : straight
+        ? poly(piece)
+        : curve(gap ? thin(piece) : piece, false, 0.5);
+    marks += pen.stroke(d, ms, i < pieces.length - 1 ? ms : ms * 0.8);
+  });
+
+  /** Words around the middle of their box, a line under the other. */
+  const write = (words: string, { x, y }: Box) =>
+    words
+      .split("\n")
+      .map((row, i, all) => (row ? pen.text(row, x, y + ((i - (all.length - 1) / 2) * LINE_HEIGHT * scale) / NODE_SCALE, scale) : ""))
+      .join("");
 
   /** An end: its mark, and its words where the plan put them. */
   const finish = (mark: keyof typeof REACH, tip: Point, next: Point, words?: string, box?: Box) => {
     const d = endMark(mark, tip, degrees(next, tip));
     if (d) marks += pen.stroke(d, 180, 60);
-    if (box) marks += pen.text(words!, box.x, box.y, scale);
+    if (box) marks += write(words!, box);
   };
   finish(start, points[0], points[1], edge.fromLabel, planned.fromLabel);
   finish(end, points[n - 1], points[n - 2], edge.toLabel, planned.toLabel);
 
-  if (label) marks += pen.text(edge.label!, label.x, label.y, scale);
+  if (label) marks += write(edge.label!, label);
   return `<g class="hw-diagram-edge" data-from="${escapeAttr(planned.from)}" data-to="${escapeAttr(planned.to)}">${marks}</g>`;
 }

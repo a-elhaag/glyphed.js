@@ -1,10 +1,11 @@
 /** Finds every edge label a spot clear of nodes, group titles, lines and the other labels. */
-import { flatten } from "./diagram-edges.js";
-import { EDGE_SCALE, GROUP_PAD, GROUP_SCALE, GROUP_TITLE, textWidth, type Box, type DiagramEdge, type DiagramPlan } from "./diagram-layout.js";
+import { cut, flatten, length, lineOf } from "./diagram-edges.js";
+import { EDGE_SCALE, GROUP_PAD, GROUP_SCALE, GROUP_TITLE, textWidth, wordsSize, type Box, type DiagramEdge, type DiagramPlan } from "./diagram-layout.js";
 import { type Point } from "./engine/shapes.js";
 import { LETTER_HEIGHT } from "./renderer.js";
 
-type Obstacle = { box: Box } | { a: Point; b: Point };
+/** `owner` is the edge a line belongs to. */
+type Obstacle = { box: Box } | { a: Point; b: Point; owner?: number };
 
 const CELL = 64;
 
@@ -52,7 +53,7 @@ function grid() {
   const bounds = ({ x, y, w, h }: Box) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2] as const;
   return {
     box: (box: Box) => file({ box }, ...bounds(box)),
-    line(points: Point[]) {
+    line(points: Point[], owner?: number) {
       for (let i = 1; i < points.length; i++) {
         const [[x1, y1], [x2, y2]] = [points[i - 1], points[i]];
         // Cut into short pieces, so a long diagonal doesn't fill its whole bounding box.
@@ -60,15 +61,16 @@ function grid() {
         const at = (t: number): Point => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
         for (let k = 0; k < n; k++) {
           const [a, b] = [at(k / n), at((k + 1) / n)];
-          file({ a, b }, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]));
+          file({ a, b, owner }, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]));
         }
       }
     },
-    cost(box: Box): number {
+    /** `skip`: an edge whose own line doesn't count. */
+    cost(box: Box, skip?: number): number {
       const near = new Set(big);
       for (const key of keys(...bounds(box)) ?? []) for (const o of cells.get(key) ?? []) near.add(o);
       let total = 0;
-      for (const o of near) total += cost(box, o);
+      for (const o of near) if (skip === undefined || "box" in o || o.owner !== skip) total += cost(box, o);
       return total;
     },
   };
@@ -91,7 +93,7 @@ function walk(path: Point[]) {
 }
 
 /**
- * Sets `label`, `fromLabel` and `toLabel` on the planned edges. `preferred` is where each middle label would go
+ * Sets `label`, `fromLabel`, `toLabel` and `gap` on the planned edges. `preferred` is where each middle label would go
  * with nothing in the way. Each label takes the first free candidate spot, else the least crowded one.
  * ponytail: greedy, one label at a time; nothing moves once placed.
  */
@@ -103,6 +105,8 @@ export function placeLabels(
   groups: { title: string; scale: number }[],
   preferred: (Point | undefined)[],
   straight: boolean,
+  /** Room around an edge's label if it goes on the line; undefined if it goes beside. */
+  pads: (number | undefined)[],
 ): void {
   if (!edges.some((e) => e.label || e.fromLabel || e.toLabel)) return;
   const taken = grid();
@@ -117,7 +121,7 @@ export function placeLabels(
   });
   // Every 4th point of the curve is close enough to steer labels, and a quarter of the memory.
   const lines = plan.edges.map((e) => (straight ? e.points : flatten(e.points).filter((_, i, all) => i % 4 === 0 || i === all.length - 1)));
-  lines.forEach((line) => taken.line(line));
+  lines.forEach((line, i) => taken.line(line, i));
 
   /** `first`, then beside the line at each of `spots` (distances along it), either side, then further out. */
   const settle = (first: Box, path: ReturnType<typeof walk>, spots: number[]): Box => {
@@ -143,7 +147,7 @@ export function placeLabels(
   edges.forEach((edge, i) => {
     const end = (words: string | undefined, points: Point[]) => {
       if (!words) return;
-      const [w, h] = [textWidth(words, scales[i]), LETTER_HEIGHT * scales[i]];
+      const [w, h] = wordsSize(words, scales[i]);
       const path = walk(points);
       // Bigger letters have to start further from the node.
       const far = Math.max(1, scales[i] / EDGE_SCALE);
@@ -155,11 +159,43 @@ export function placeLabels(
     if (from) plan.edges[i].fromLabel = from;
     if (to) plan.edges[i].toLabel = to;
   });
+  // Labels on their line: the free spot nearest the middle that leaves line at both ends.
+  edges.forEach((edge, i) => {
+    const pad = pads[i];
+    if (pad === undefined) return;
+    const { start, end, run } = lineOf(edge, plan.edges[i].points);
+    const drawn = straight ? run : flatten(run);
+    const path = walk(drawn);
+    const [w, h] = wordsSize(edge.label!, scales[i]);
+    /** Line that has to show before an end: more where an arrowhead sits on it. */
+    const stubs = [start, end].map((mark) => (mark === "arrow" ? 12 : 8));
+    const step = Math.max(4, path.total / 400);
+    const ends = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+    for (const whole of straight ? [true, false] : [false])
+      for (let k = 0; k * step <= path.total; k++) {
+        // Middle, then a step after, a step before, two after...
+        const s = path.total / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step;
+        const [[x, y]] = path.at(s);
+        // Clear of everything by enough that other hand-drawn lines don't wobble into the words.
+        if (taken.cost({ x, y, w: w + pad * 1.5, h: h + pad * 1.5 }, i)) continue;
+        const gap = { x, y, w: w + pad * 2, h: h + pad * 2 };
+        // First try spots that leave every right angle showing.
+        if (whole && run.slice(1, -1).some(([a, b]) => Math.abs(a - x) < gap.w / 2 && Math.abs(b - y) < gap.h / 2)) continue;
+        const pieces = cut(drawn, gap);
+        const [first, last] = [pieces[0], pieces[pieces.length - 1]];
+        if (pieces.length < 2 || !ends(first[0], drawn[0]) || !ends(last[last.length - 1], drawn[drawn.length - 1])) continue;
+        if (length(first) < stubs[0] || length(last) < stubs[1]) continue;
+        plan.edges[i].label = { x, y, w, h };
+        plan.edges[i].gap = gap;
+        taken.box(plan.edges[i].label!);
+        return;
+      }
+  });
   edges.forEach((edge, i) => {
     const at = preferred[i];
-    if (!at) return;
+    if (!at || plan.edges[i].label) return;
     const path = walk(lines[i]);
     const spots = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85].map((t) => t * path.total);
-    plan.edges[i].label = settle({ x: at[0], y: at[1], w: textWidth(edge.label!, scales[i]), h: LETTER_HEIGHT * scales[i] }, path, spots);
+    plan.edges[i].label = settle({ x: at[0], y: at[1], w: wordsSize(edge.label!, scales[i])[0], h: wordsSize(edge.label!, scales[i])[1] }, path, spots);
   });
 }

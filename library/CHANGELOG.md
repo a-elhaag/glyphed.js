@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.2.0
+
+### Changed
+- Four fonts and their hands have new names, because the old ones were taken or close to other fonts: `Inkling` is now `Penlet`, `Quillow` is `Wispnib`, `Scribbloo` is `Muddlenib`, `Plumpkin` is `Puddlo`. The old names still work in `hand` and `applyFont`.
+
 ## 5.1.0
 
 ### Changed

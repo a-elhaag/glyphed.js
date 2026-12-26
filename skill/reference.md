@@ -1,6 +1,6 @@
-# glyphed.js 5.1.0 reference
+# glyphed.js 5.x reference
 
-CDN: `https://cdn.jsdelivr.net/npm/glyphed.js@5.1.0/+esm`, icons at `.../glyphed.js@5.1.0/icons/+esm`, React at `.../glyphed.js@5.1.0/react/+esm`. npm: `glyphed.js`, `glyphed.js/icons`, `glyphed.js/react`. Licence PolyForm Shield 1.0.0.
+CDN: `https://cdn.jsdelivr.net/npm/glyphed.js@5/+esm`, icons at `.../glyphed.js@5/icons/+esm`, React at `.../glyphed.js@5/react/+esm`. npm: `glyphed.js`, `glyphed.js/icons`, `glyphed.js/react`. Licence PolyForm Shield 1.0.0.
 
 Snippets assume `import * as G from ".../+esm"` names and `icons` from the icons entry.
 
@@ -29,12 +29,12 @@ Snippets assume `import * as G from ".../+esm"` names and `icons` from the icons
 
 `\n` in text is a line break. Ink is the CSS variable `--hw-color` [#000]; `--hw-paper` [#fff] fills 3D faces. To resize set `.hw-word { height; width:auto }` and scale `.hw-copy` with `zoom` (height / 24).
 
-`Hand` fields (natural value): `lean` 0.05, `wide` 1, `tall` 1, `wobble` 2, `round` 1 (corner softness), `bounce` 0.45, `weight` 2, `uneven` 1 (gap irregularity; 0 regular). Others, as changes from natural: clean lean 0, wobble .2, round .5, bounce 0, weight 1.8, uneven 0; Inkling lean 0, wobble .8, bounce .1, weight 1.8, uneven .3; Quillow lean .14, wide .88, tall 1.32, wobble 2.4, round .5, weight 1.5; Scribbloo lean .08, wide 1.1, tall 1.05, wobble 2.4, bounce .6, uneven 1.5; Tiltwind lean .28, tall 1.08, weight 1.8; Lankytop wide .86, tall 1.28, round .3, weight 1.8; Plumpkin wide 1.3, tall .82, wobble .9, round 3.2, weight 2.9; Thudmark wide 1.08, tall .95, weight 3.
+`Hand` fields (natural value): `lean` 0.05, `wide` 1, `tall` 1, `wobble` 2, `round` 1 (corner softness), `bounce` 0.45, `weight` 2, `uneven` 1 (gap irregularity; 0 regular). Others, as changes from natural: clean lean 0, wobble .2, round .5, bounce 0, weight 1.8, uneven 0; Penlet lean 0, wobble .8, bounce .1, weight 1.8, uneven .3; Wispnib lean .14, wide .88, tall 1.32, wobble 2.4, round .5, weight 1.5; Muddlenib lean .08, wide 1.1, tall 1.05, wobble 2.4, bounce .6, uneven 1.5; Tiltwind lean .28, tall 1.08, weight 1.8; Lankytop wide .86, tall 1.28, round .3, weight 1.8; Puddlo wide 1.3, tall .82, wobble .9, round 3.2, weight 2.9; Thudmark wide 1.08, tall .95, weight 3.
 
 Pens (width, opacity): pen 1x/1, marker 1.8x/.75, pencil .75x/.85 (grain), chalk 1.6x/.95 (grain). If you insert rendered markup yourself without `attach`, call `fitGrain(el)`.
 
 ```js
-write("#a", "Hello :heart:\nsecond line", { icons, hand: { ...G.hands.Inkling, lean: -0.1 }, pen: "marker", speed: 1.5, onFinish: () => {} });
+write("#a", "Hello :heart:\nsecond line", { icons, hand: { ...G.hands.Penlet, lean: -0.1 }, pen: "marker", speed: 1.5, onFinish: () => {} });
 ```
 
 Animation: `controls(el)` gives `pause()`, `resume()`, `replay()`, `finished` (promise). `seek(el, ms)` holds that moment and returns the total ms. Letters start 60ms apart, 400ms each. Reduced motion shows everything at once.
@@ -174,16 +174,16 @@ G.drawBarChart3D("#o", { data: [{ label: "Mon", value: 3 }, { label: "Tue", valu
 
 ## Themes, fonts, export
 
-`applyTheme(target, name)` returns an undo. `themes[name]` = `{ pen, ink, paper, font, colors, lines: {color,gap,columns?} }`: chalkboard (chalk, Scribbloo), notebook (pen, Quillow), blueprint (pen, Inkling).
+`applyTheme(target, name)` returns an undo. `themes[name]` = `{ pen, ink, paper, font, colors, lines: {color,gap,columns?} }`: chalkboard (chalk, Muddlenib), notebook (pen, Wispnib), blueprint (pen, Penlet).
 
-`applyFont(target, name = "Inkling")`: `"Inkling" | "Quillow" | "Scribbloo" | "Tiltwind" | "Lankytop" | "Plumpkin" | "Thudmark"` (`bodyFonts`), shipped in the package, for long text, returns an undo. Latin, accented, Cyrillic and Greek; no Arabic.
+`applyFont(target, name = "Penlet")`: `"Penlet" | "Wispnib" | "Muddlenib" | "Tiltwind" | "Lankytop" | "Puddlo" | "Thudmark"` (`bodyFonts`), shipped in the package, for long text, returns an undo. Latin, accented, Cyrillic and Greek; no Arabic.
 
 `toSVG(el)` string; `toGIF(el, { fps: 20, scale: 1, background: "#fff" })` Promise of a Blob. Browser only; drawings only, not HTML text; throws if nothing is drawn.
 
 ```js
 G.applyTheme("#p", "chalkboard");
 G.write("#p", "lesson", { pen: G.themes.chalkboard.pen });
-G.applyFont("#q", "Quillow");
+G.applyFont("#q", "Wispnib");
 G.write("#r", "save", { animate: false });
 const el = document.querySelector("#r");
 const svg = G.toSVG(el);
@@ -216,7 +216,7 @@ export default function Page() {
       <GlyphedSequence participants={[{ id: "a", label: "Ann" }, { id: "b", label: "Bo" }]} steps={[{ from: "a", to: "b", label: "hi" }]} />
       <GlyphedMermaid text={"graph LR\n  a --> b"} />
       <p>This is <GlyphedAnnotation type="circle">important</GlyphedAnnotation>.</p>
-      <GlyphedBody font="Quillow">Long text.</GlyphedBody>
+      <GlyphedBody font="Wispnib">Long text.</GlyphedBody>
       <Solid />
     </>
   );

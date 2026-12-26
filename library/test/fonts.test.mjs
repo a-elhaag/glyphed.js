@@ -16,8 +16,8 @@ test("applyFont loads a font once, sets it, and puts the old one back", () => {
   const undo = applyFont(el);
   applyFont({ style: {} });
   assert.equal(styles.size, 1);
-  assert.match(styles.get("hw-font-inkling").textContent, /fonts\/Inkling\.woff2/);
-  assert.equal(el.style.fontFamily, '"Inkling", serif, cursive');
+  assert.match(styles.get("hw-font-penlet").textContent, /fonts\/Penlet\.woff2/);
+  assert.equal(el.style.fontFamily, '"Penlet", serif, cursive');
   undo();
   assert.equal(el.style.fontFamily, "serif");
   delete globalThis.document;
@@ -26,5 +26,5 @@ test("applyFont loads a font once, sets it, and puts the old one back", () => {
 
 test("every font file is shipped, and found from dist and from the CDN bundle", () => {
   for (const name of bodyFonts) assert.ok(existsSync(new URL(fontURL(name))), name);
-  assert.equal(fontURL("Inkling", "https://cdn.example/glyphed.js@5.0.0/+esm"), "https://cdn.example/glyphed.js@5.0.0/fonts/Inkling.woff2");
+  assert.equal(fontURL("Penlet", "https://cdn.example/glyphed.js@5.0.0/+esm"), "https://cdn.example/glyphed.js@5.0.0/fonts/Penlet.woff2");
 });

@@ -23,3 +23,9 @@ Teaches Claude Code to draw with glyphed.js:
 ```bash
 npx skills add a-elhaag/glyphed.js -g
 ```
+
+It always loads the newest 5.x of the library. To update the skill's own instructions:
+
+```bash
+npx skills update -g
+```

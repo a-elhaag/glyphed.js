@@ -1,18 +1,21 @@
 /** Our own handwriting fonts, made from the library's letters, for body text where drawing every letter live would be too much. */
-export type BodyFont = "Inkling" | "Quillow" | "Scribbloo" | "Tiltwind" | "Lankytop" | "Plumpkin" | "Thudmark";
+export type BodyFont = "Penlet" | "Wispnib" | "Muddlenib" | "Tiltwind" | "Lankytop" | "Puddlo" | "Thudmark";
 
 // each path is written out so that bundlers can find the file and copy it
 const FILES: Record<BodyFont, () => URL> = {
-  Inkling: () => new URL("../fonts/Inkling.woff2", import.meta.url),
-  Quillow: () => new URL("../fonts/Quillow.woff2", import.meta.url),
-  Scribbloo: () => new URL("../fonts/Scribbloo.woff2", import.meta.url),
+  Penlet: () => new URL("../fonts/Penlet.woff2", import.meta.url),
+  Wispnib: () => new URL("../fonts/Wispnib.woff2", import.meta.url),
+  Muddlenib: () => new URL("../fonts/Muddlenib.woff2", import.meta.url),
   Tiltwind: () => new URL("../fonts/Tiltwind.woff2", import.meta.url),
   Lankytop: () => new URL("../fonts/Lankytop.woff2", import.meta.url),
-  Plumpkin: () => new URL("../fonts/Plumpkin.woff2", import.meta.url),
+  Puddlo: () => new URL("../fonts/Puddlo.woff2", import.meta.url),
   Thudmark: () => new URL("../fonts/Thudmark.woff2", import.meta.url),
 };
 
 export const bodyFonts = Object.keys(FILES) as BodyFont[];
+
+// names these fonts had in 5.0 and 5.1; they still work
+const RENAMED: Record<string, BodyFont> = { Inkling: "Penlet", Quillow: "Wispnib", Scribbloo: "Muddlenib", Plumpkin: "Puddlo" };
 
 /** Where a font file is. jsDelivr's `+esm` build sits at the package root, not in `dist/`. */
 export function fontURL(name: BodyFont, from: string = import.meta.url): string {
@@ -24,8 +27,9 @@ export function fontURL(name: BodyFont, from: string = import.meta.url): string 
  * until this is called). Latin, Cyrillic and Greek; other scripts keep the element's own font.
  * Returns a cleanup that puts the element's own font back.
  */
-export function applyFont(target: HTMLElement | string, name: BodyFont = "Inkling"): () => void {
+export function applyFont(target: HTMLElement | string, name: BodyFont = "Penlet"): () => void {
   const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
+  name = RENAMED[name] ?? name;
   if (!el || !bodyFonts.includes(name)) return () => {};
 
   const id = `hw-font-${name.toLowerCase()}`;

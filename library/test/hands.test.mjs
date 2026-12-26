@@ -31,6 +31,11 @@ test("hands differ, and random or unknown hands still draw", () => {
 test("hands are named like the fonts, and the old names still work", () => {
   assert.deepEqual(Object.keys(hands).slice(2), bodyFonts);
   const draw = (hand) => paths(renderText("ab", { ...opts, hand, seed: 3 })).join();
-  assert.equal(draw("neat"), draw("Inkling"));
+  assert.equal(draw("neat"), draw("Penlet"));
   assert.deepEqual(hands.bold, hands.Thudmark);
+});
+
+test("the names fonts had before 5.2 still draw the same hand", () => {
+  for (const [old, name] of [["Inkling", "Penlet"], ["Quillow", "Wispnib"], ["Scribbloo", "Muddlenib"], ["Plumpkin", "Puddlo"]])
+    assert.deepEqual(hands[old], hands[name]);
 });

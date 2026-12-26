@@ -14,11 +14,8 @@ html{scroll-behavior:smooth}
 body{background:var(--paper);color:var(--ink);font:19px/1.55 Inkling,system-ui,sans-serif}
 a{color:var(--coral-text)}
 :focus-visible{outline:2px solid var(--coral-text);outline-offset:3px;border-radius:6px}
-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;max-width:1160px;margin:0 auto;padding:18px 20px}
-header a{color:var(--green);text-decoration:none}
-header nav{display:flex;gap:16px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:600}
-.brand img{width:36px;height:36px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1080px;margin:0 auto;padding:18px 20px 0;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--green);font-weight:600}.brand img{width:40px;height:40px}header nav{display:flex;gap:10px;flex-wrap:wrap}header nav a{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 14px;border-radius:12px;color:var(--green);text-decoration:none;font-weight:500}header nav a:hover{background:var(--mint)}header nav a span{display:grid;place-items:center;width:20px;height:20px}@media(max-width:480px){header nav{display:grid;grid-template-columns:1fr 1fr;width:100%}header nav a:last-child:nth-child(odd){grid-column:1/-1}}
+header nav a[aria-current]{background:var(--mint)}
 .layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px;max-width:1160px;margin:0 auto;padding:0 20px 80px}
 aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:16px 0}
 aside a{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;padding:3px 10px;border-radius:8px;font-size:17px}
@@ -82,8 +79,8 @@ td:nth-child(n+2)::before{content:attr(data-label) ": ";color:var(--green);font-
 </head>
 <body>
 <header>
-<a class="brand" href="index.html"><img src="logo.svg" alt=""><span>glyphed.js docs</span></a>
-<nav aria-label="Main"><a href="index.html">Home</a><a href="https://www.npmjs.com/package/glyphed.js" target="_blank" rel="noopener">npm</a><a href="https://github.com/a-elhaag/glyphed.js" target="_blank" rel="noopener">GitHub</a></nav>
+<a class="brand" href="index.html"><img src="logo.svg" alt="">glyphed.js</a>
+<nav aria-label="Main"><a href="index.html#try"><span data-icon="pencil" aria-hidden="true"></span>Try it</a><a href="index.html#draws"><span data-icon="sparkle" aria-hidden="true"></span>What it draws</a><a href="docs.html" aria-current="page"><span data-icon="book" aria-hidden="true"></span>Docs</a><a href="https://www.npmjs.com/package/glyphed.js" target="_blank" rel="noopener"><span data-icon="download" aria-hidden="true"></span>npm</a><a href="https://github.com/a-elhaag/glyphed.js" target="_blank" rel="noopener"><span data-icon="star" aria-hidden="true"></span>Star on GitHub</a></nav>
 </header>
 <div class="layout">
 <aside><button id="menu" type="button" aria-expanded="false">Contents</button><nav id="toc" aria-label="Contents"></nav></aside>
@@ -91,7 +88,7 @@ td:nth-child(n+2)::before{content:attr(data-label) ": ";color:var(--green);font-
 </div>
 
 <script type="module">
-const CDN = "https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1";
+const CDN = "https://cdn.jsdelivr.net/npm/glyphed.js@5.0.0";
 const main = document.querySelector("#main");
 
 /* Filled from the CDN after the text of the page is in place. */
@@ -835,9 +832,9 @@ for (const name in themes) {
 }
 show("chalkboard");
 }, tables: { "theme (themes[name])": [
-  ["chalkboard", "pen chalk, font Kalam", "ink #efece2, paper #24362f", "colors #a6caf2 #f4a595 #b7dba6 #f2d27a; lines 48px apart."],
-  ["notebook", "pen pen, font Caveat", "ink #2b2a28, paper #f7f3ea", "colors #3f66a8 #b4493a #4f7d45 #a8760a; lines 32px apart."],
-  ["blueprint", "pen pen, font Patrick Hand", "ink #eef3ff, paper #2f4a73", "colors #ffd166 #9ee6ff #c3f0b0 #ffb3a7; a 32px grid."],
+  ["chalkboard", "pen chalk, font Scribbloo", "ink #efece2, paper #24362f", "colors #a6caf2 #f4a595 #b7dba6 #f2d27a; lines 48px apart."],
+  ["notebook", "pen pen, font Quillow", "ink #2b2a28, paper #f7f3ea", "colors #3f66a8 #b4493a #4f7d45 #a8760a; lines 32px apart."],
+  ["blueprint", "pen pen, font Inkling", "ink #eef3ff, paper #2f4a73", "colors #ffd166 #9ee6ff #c3f0b0 #ffb3a7; a 32px grid."],
 ], "Theme field": [
   ["pen", "Pen", "", "Pass to write and the draw functions."],
   ["ink, paper", "string", "", "Set as --hw-color, --hw-paper, color and background."],
@@ -845,22 +842,26 @@ show("chalkboard");
   ["colors", "string[]", "", "Series colors that read on this paper."],
   ["lines", "{ color, gap, columns? }", "", "The ruled lines."],
 ] } },
-{ id: "fonts", title: "body fonts", icon: "book", text: "For long text use a handwriting font instead of drawn letters. applyFont(target, name) loads it from Google Fonts the first time and returns an undo. Characters a font lacks use the element's own font. bodyFonts lists the names.", run(el) {
+{ id: "fonts", title: "body fonts", icon: "book", text: "For long text use a handwriting font instead of drawn letters. applyFont(target, name) loads one of the fonts shipped with glyphed.js the first time it is used and returns an undo. None of them has Arabic. Characters a font lacks use the element's own font. bodyFonts lists the names.", run(el) {
 write(el.appendChild(document.createElement("div")), "a drawn title");
 const text = el.appendChild(document.createElement("p"));
 text.textContent = "Long text stays easy to read in a handwriting font.";
 const row = el.appendChild(document.createElement("div"));
 row.className = "row";
-for (const name of ["Patrick Hand", "Kalam", "Caveat"]) {
+for (const name of ["Inkling", "Quillow", "Scribbloo", "Tiltwind", "Lankytop", "Plumpkin", "Thudmark"]) {
   const button = row.appendChild(document.createElement("button"));
   button.textContent = name;
   button.onclick = () => applyFont(text, name);
 }
 applyFont(text);
 }, tables: { "font": [
-  ["Patrick Hand", "BodyFont", "default", "Latin, Latin extended, Vietnamese."],
-  ["Kalam", "BodyFont", "", "Latin, Latin extended, Devanagari."],
-  ["Caveat", "BodyFont", "", "Latin, Latin extended, Cyrillic."],
+  ["Inkling", "BodyFont", "default", "Small and tidy, for long text."],
+  ["Quillow", "BodyFont", "", "Thin, tall and quick."],
+  ["Scribbloo", "BodyFont", "", "Loose and messy."],
+  ["Tiltwind", "BodyFont", "", "Leaning."],
+  ["Lankytop", "BodyFont", "", "Long and thin."],
+  ["Plumpkin", "BodyFont", "", "Short, round and wide."],
+  ["Thudmark", "BodyFont", "", "Heavy marker."],
 ] } },
 { id: "export", title: "export", icon: "save", text: "In the browser, save what is drawn inside an element as a standalone SVG or a looping GIF. Colors are resolved. Ordinary HTML text and CSS around the drawing are not included. Both fail if nothing is drawn inside. A GIF records the draw-in, not spinning.", run(el) {
 const art = el.appendChild(document.createElement("div"));
@@ -910,7 +911,7 @@ export default function Page() {
       <GlyphedSequence participants={[{ id: "a", label: "Ann" }, { id: "b", label: "Bo" }]} steps={[{ from: "a", to: "b", label: "hi" }]} />
       <GlyphedMermaid text={"graph LR\\n  a --> b"} />
       <p>This is <GlyphedAnnotation type="circle">important</GlyphedAnnotation>.</p>
-      <GlyphedBody font="Kalam">Long text.</GlyphedBody>
+      <GlyphedBody font="Quillow">Long text.</GlyphedBody>
       <Solid />
     </>
   );
@@ -922,7 +923,7 @@ export default function Page() {
   ["GlyphedSequence", "drawSequence options", "as \"div\"", "A sequence diagram."],
   ["GlyphedMermaid", "text (required) + Mermaid options", "as \"div\"", "Throws on text it cannot read: use an error boundary."],
   ["GlyphedAnnotation", "children + annotate options (type required)", "as \"span\"", "Marks its children; redraws when their text or size changes."],
-  ["GlyphedBody", "children, font", "as \"div\", font \"Patrick Hand\"", "Children in a handwriting font."],
+  ["GlyphedBody", "children, font", "as \"div\", font \"Inkling\"", "Children in a handwriting font."],
 ], "wrapper prop": [
   ["as", "ElementType", "span or div (above)", "Element to render."],
   ["className", "string", "none", "Class of that element."],
@@ -1121,6 +1122,10 @@ try {
 
 for (const [mark, name] of marks) drawIcon(mark, icons[name], { size: 16, animate: false });
 for (const [heading, title] of headings) write(heading, title);
+document.fonts.ready.then(() => {
+  for (const el of document.querySelectorAll("header nav [data-icon]")) drawIcon(el, icons[el.dataset.icon], { size: 20 });
+  for (const a of document.querySelectorAll("header nav a")) annotate(a, { type: "box", padding: -3, color: "#14433a", strokeWidth: 1.5, animate: false });
+});
 
 
 const lazy = new IntersectionObserver((entries) => entries.forEach((e) => {

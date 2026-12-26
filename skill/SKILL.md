@@ -26,7 +26,7 @@ Every option, type and default is in [reference.md](reference.md). Read it befor
 <div id="title" class="box"></div>
 <div id="flow" class="box"></div>
 <script type="module">
-  import { write, drawDiagram } from "https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1/+esm";
+  import { write, drawDiagram } from "https://cdn.jsdelivr.net/npm/glyphed.js@5.0.0/+esm";
 
   write("#title", "How signup works");
   drawDiagram("#flow", {
@@ -37,7 +37,7 @@ Every option, type and default is in [reference.md](reference.md). Read it befor
 </script>
 ```
 
-Icons are a second import: `import { icons } from "https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1/icons/+esm";`
+Icons are a second import: `import { icons } from "https://cdn.jsdelivr.net/npm/glyphed.js@5.0.0/icons/+esm";`
 
 ## What it can draw
 
@@ -53,7 +53,7 @@ Icons are a second import: `import { icons } from "https://cdn.jsdelivr.net/npm/
 | Sequence | `drawSequence(target, { participants, steps })` |
 | Mermaid text | `drawMermaid(target, { text })` (a subset; other lines throw) |
 | 3D | `drawSolid(target, { shape })`: `cube`, `cuboid`, `sphere`, `cylinder`, `cone`, `pyramid`; `drawBarChart3D(target, { data })` |
-| Themed sheet, body font | `applyTheme(target, "chalkboard" \| "notebook" \| "blueprint")`, `applyFont(target, "Patrick Hand" \| "Kalam" \| "Caveat")` |
+| Themed sheet, body font | `applyTheme(target, "chalkboard" \| "notebook" \| "blueprint")`, `applyFont(target, "Inkling" \| "Quillow" \| "Scribbloo" \| "Tiltwind" \| "Lankytop" \| "Plumpkin" \| "Thudmark")` |
 | Playback, export | `controls(el).pause() / resume() / replay()`, `seek(el, ms)`, `toSVG(el)`, `await toGIF(el)` |
 | React | `glyphed.js/react`: `Glyphed`, `GlyphedIcon`, `GlyphedChart`, `GlyphedDiagram`, `GlyphedSequence`, `GlyphedMermaid`, `GlyphedAnnotation`, `GlyphedBody` |
 

@@ -1,6 +1,6 @@
-# glyphed.js 4.1.1 reference
+# glyphed.js 5.0.0 reference
 
-CDN: `https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1/+esm`, icons at `.../glyphed.js@4.1.1/icons/+esm`, React at `.../glyphed.js@4.1.1/react/+esm`. npm: `glyphed.js`, `glyphed.js/icons`, `glyphed.js/react`. Licence PolyForm Shield 1.0.0.
+CDN: `https://cdn.jsdelivr.net/npm/glyphed.js@5.0.0/+esm`, icons at `.../glyphed.js@5.0.0/icons/+esm`, React at `.../glyphed.js@5.0.0/react/+esm`. npm: `glyphed.js`, `glyphed.js/icons`, `glyphed.js/react`. Licence PolyForm Shield 1.0.0.
 
 Snippets assume `import * as G from ".../+esm"` names and `icons` from the icons entry.
 
@@ -174,16 +174,16 @@ G.drawBarChart3D("#o", { data: [{ label: "Mon", value: 3 }, { label: "Tue", valu
 
 ## Themes, fonts, export
 
-`applyTheme(target, name)` returns an undo. `themes[name]` = `{ pen, ink, paper, font, colors, lines: {color,gap,columns?} }`: chalkboard (chalk, Kalam), notebook (pen, Caveat), blueprint (pen, Patrick Hand).
+`applyTheme(target, name)` returns an undo. `themes[name]` = `{ pen, ink, paper, font, colors, lines: {color,gap,columns?} }`: chalkboard (chalk, Scribbloo), notebook (pen, Quillow), blueprint (pen, Inkling).
 
-`applyFont(target, "Patrick Hand" | "Kalam" | "Caveat")` (`bodyFonts`) loads from Google Fonts for long text, returns an undo. None has Greek or Arabic; only Caveat has Cyrillic.
+`applyFont(target, name = "Inkling")`: `"Inkling" | "Quillow" | "Scribbloo" | "Tiltwind" | "Lankytop" | "Plumpkin" | "Thudmark"` (`bodyFonts`), shipped in the package, for long text, returns an undo. Latin, accented, Cyrillic and Greek; no Arabic.
 
 `toSVG(el)` string; `toGIF(el, { fps: 20, scale: 1, background: "#fff" })` Promise of a Blob. Browser only; drawings only, not HTML text; throws if nothing is drawn.
 
 ```js
 G.applyTheme("#p", "chalkboard");
 G.write("#p", "lesson", { pen: G.themes.chalkboard.pen });
-G.applyFont("#q", "Kalam");
+G.applyFont("#q", "Quillow");
 G.write("#r", "save", { animate: false });
 const el = document.querySelector("#r");
 const svg = G.toSVG(el);
@@ -216,7 +216,7 @@ export default function Page() {
       <GlyphedSequence participants={[{ id: "a", label: "Ann" }, { id: "b", label: "Bo" }]} steps={[{ from: "a", to: "b", label: "hi" }]} />
       <GlyphedMermaid text={"graph LR\n  a --> b"} />
       <p>This is <GlyphedAnnotation type="circle">important</GlyphedAnnotation>.</p>
-      <GlyphedBody font="Kalam">Long text.</GlyphedBody>
+      <GlyphedBody font="Quillow">Long text.</GlyphedBody>
       <Solid />
     </>
   );

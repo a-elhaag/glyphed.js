@@ -27,24 +27,30 @@ export interface Hand {
 
 const base: Hand = { lean: 0.05, wide: 1, tall: 1, wobble: 2, round: 1, bounce: 0.45, weight: 2, uneven: 1 };
 
+/** `natural` (the default) and `clean`, then one hand for each of our fonts, under the font's name. */
 export const hands = {
   natural: base,
   clean: { ...base, lean: 0, wobble: 0.2, round: 0.5, bounce: 0, weight: 1.8, uneven: 0 },
-  neat: { ...base, lean: 0, wobble: 0.8, bounce: 0.1, weight: 1.8, uneven: 0.3 },
-  loose: { ...base, lean: 0.08, wide: 1.1, tall: 1.05, wobble: 2.4, bounce: 0.6, uneven: 1.5 },
-  slanted: { ...base, lean: 0.28, tall: 1.08, weight: 1.8 },
-  tall: { ...base, wide: 0.86, tall: 1.28, round: 0.3, weight: 1.8 },
-  round: { ...base, wide: 1.1, tall: 0.9, round: 2.8 },
-  bold: { ...base, wide: 1.08, tall: 0.95, weight: 3 },
+  Inkling: { ...base, lean: 0, wobble: 0.8, bounce: 0.1, weight: 1.8, uneven: 0.3 },
+  Quillow: { ...base, lean: 0.14, wide: 0.88, tall: 1.32, wobble: 2.4, round: 0.5, weight: 1.5 },
+  Scribbloo: { ...base, lean: 0.08, wide: 1.1, tall: 1.05, wobble: 2.4, bounce: 0.6, uneven: 1.5 },
+  Tiltwind: { ...base, lean: 0.28, tall: 1.08, weight: 1.8 },
+  Lankytop: { ...base, wide: 0.86, tall: 1.28, round: 0.3, weight: 1.8 },
+  Plumpkin: { ...base, wide: 1.3, tall: 0.82, wobble: 0.9, round: 3.2, weight: 2.9 },
+  Thudmark: { ...base, wide: 1.08, tall: 0.95, weight: 3 },
 } satisfies Record<string, Hand>;
 
+// The names before the fonts had theirs. They still work, but are not listed in `hands`.
+const OLD = { neat: "Inkling", loose: "Scribbloo", slanted: "Tiltwind", tall: "Lankytop", round: "Plumpkin", bold: "Thudmark" } as const;
+for (const [old, name] of Object.entries(OLD)) Object.defineProperty(hands, old, { value: hands[name] });
+
 /** A built-in hand, "random" for one that never existed, or your own settings. */
-export type HandChoice = keyof typeof hands | "random" | Hand;
+export type HandChoice = keyof typeof hands | keyof typeof OLD | "random" | Hand;
 
 export function pickHand(choice: HandChoice = "natural", rng: Rng = Math.random): Hand {
   const between = (low: number, high: number) => low + rng() * (high - low);
   if (typeof choice !== "string") return choice;
-  if (choice !== "random") return hands[choice] ?? base;
+  if (choice !== "random") return (hands as Record<string, Hand>)[choice] ?? base;
   return {
     lean: between(-0.08, 0.34),
     wide: between(0.82, 1.2),

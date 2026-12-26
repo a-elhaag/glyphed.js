@@ -295,7 +295,7 @@ export interface RenderTextOptions {
   pen?: Pen;
   /** Line thickness in glyph units (default: the hand's); pen styles scale it further. */
   strokeWidth?: number;
-  /** Way of writing: "natural" (default), "clean", "neat", "loose", "slanted", "tall", "round", "bold", "random", or your own `Hand`. */
+  /** Way of writing: "natural" (default), "clean", a font name ("Inkling", "Quillow", …), "random", or your own `Hand`. */
   hand?: HandChoice;
   /** Repeats the exact same lettering (e.g. to match server and client). Default: new every time. */
   seed?: number;

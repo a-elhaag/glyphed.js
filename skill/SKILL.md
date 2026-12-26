@@ -45,7 +45,7 @@ Icons are a second import: `import { icons } from "https://cdn.jsdelivr.net/npm/
 
 | Want | Call |
 |---|---|
-| Handwriting | `write(target, text, { hand, pen, speed, icons })`. Hands: `natural`, `clean`, `neat`, `loose`, `slanted`, `tall`, `round`, `bold`, `random`, or your own |
+| Handwriting | `write(target, text, { hand, pen, speed, icons })`. Hands: `natural`, `clean`, `Inkling`, `Quillow`, `Scribbloo`, `Tiltwind`, `Lankytop`, `Plumpkin`, `Thudmark`, `random`, or your own |
 | Icons (167) | `drawIcon(target, icons.rocket, { size, shade, hover, label })`, or `:rocket:` inside text |
 | Marks on page text | `annotate(target, { type })`: `underline`, `circle`, `box`, `highlight`, `strike`, `cross`, `bracket`, `wavy`, `arrow` (with `note`), `check`, `scribble` |
 | Charts | `drawChart(target, { type, data })`: `bar` (also grouped, stacked), `line`, `area`, `scatter`, `pie`, `donut`; `renderSparkline(values)` |

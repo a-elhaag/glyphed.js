@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { renderText, hands } from "../dist/index.js";
+import { renderText, hands, bodyFonts } from "../dist/index.js";
 
 const paths = (html) => [...html.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
 const opts = { animate: false, copyable: false };
@@ -24,6 +24,13 @@ test("clean changes only a touch", () => {
 
 test("hands differ, and random or unknown hands still draw", () => {
   const width = (hand) => Number(renderText("hello", { ...opts, hand }).match(/width="([\d.]+)"/)[1]);
-  assert.ok(width("tall") < width("natural"));
+  assert.ok(width("Lankytop") < width("natural"));
   for (const hand of [...Object.keys(hands), "random", "nope"]) assert.ok(paths(renderText("ab ا", { ...opts, hand })).length, hand);
+});
+
+test("hands are named like the fonts, and the old names still work", () => {
+  assert.deepEqual(Object.keys(hands).slice(2), bodyFonts);
+  const draw = (hand) => paths(renderText("ab", { ...opts, hand, seed: 3 })).join();
+  assert.equal(draw("neat"), draw("Inkling"));
+  assert.deepEqual(hands.bold, hands.Thudmark);
 });

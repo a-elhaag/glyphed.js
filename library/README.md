@@ -19,10 +19,10 @@ npm install glyphed.js
 Every letter is bent a little differently each time, in every supported script, without turning or resizing it. Pick a way of writing with `hand`:
 
 ```js
-write("#title", "Make it feel human", { hand: "slanted" });
+write("#title", "Make it feel human", { hand: "Tiltwind" });
 ```
 
-`natural` (default), `clean` (tidy, changes only a touch), `neat`, `loose`, `slanted`, `tall`, `round`, `bold`, `random` (a hand that never existed), or your own: `{ lean, wide, tall, wobble, round, bounce, weight }` (see `hands`).
+`natural` (default), `clean` (tidy, changes only a touch), `Inkling`, `Quillow`, `Scribbloo`, `Tiltwind`, `Lankytop`, `Plumpkin`, `Thudmark` (named like [our fonts](#body-fonts)), `random` (a hand that never existed), or your own: `{ lean, wide, tall, wobble, round, bounce, weight }` (see `hands`).
 
 `uneven` sets how irregular the gaps between letters and words are, and how letters sit on the line: 0 is regular, "natural" uses 1. A line measured on its own keeps its width.
 

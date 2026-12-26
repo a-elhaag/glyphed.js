@@ -29,12 +29,12 @@ Snippets assume `import * as G from ".../+esm"` names and `icons` from the icons
 
 `\n` in text is a line break. Ink is the CSS variable `--hw-color` [#000]; `--hw-paper` [#fff] fills 3D faces. To resize set `.hw-word { height; width:auto }` and scale `.hw-copy` with `zoom` (height / 24).
 
-`Hand` fields (natural value): `lean` 0.05, `wide` 1, `tall` 1, `wobble` 2, `round` 1 (corner softness), `bounce` 0.45, `weight` 2, `uneven` 1 (gap irregularity; 0 regular). Others, as changes from natural: clean lean 0, wobble .2, round .5, bounce 0, weight 1.8, uneven 0; neat lean 0, wobble .8, bounce .1, weight 1.8, uneven .3; loose lean .08, wide 1.1, tall 1.05, wobble 2.4, bounce .6, uneven 1.5; slanted lean .28, tall 1.08, weight 1.8; tall wide .86, tall 1.28, round .3, weight 1.8; round wide 1.1, tall .9, round 2.8; bold wide 1.08, tall .95, weight 3.
+`Hand` fields (natural value): `lean` 0.05, `wide` 1, `tall` 1, `wobble` 2, `round` 1 (corner softness), `bounce` 0.45, `weight` 2, `uneven` 1 (gap irregularity; 0 regular). Others, as changes from natural: clean lean 0, wobble .2, round .5, bounce 0, weight 1.8, uneven 0; Inkling lean 0, wobble .8, bounce .1, weight 1.8, uneven .3; Quillow lean .14, wide .88, tall 1.32, wobble 2.4, round .5, weight 1.5; Scribbloo lean .08, wide 1.1, tall 1.05, wobble 2.4, bounce .6, uneven 1.5; Tiltwind lean .28, tall 1.08, weight 1.8; Lankytop wide .86, tall 1.28, round .3, weight 1.8; Plumpkin wide 1.3, tall .82, wobble .9, round 3.2, weight 2.9; Thudmark wide 1.08, tall .95, weight 3.
 
 Pens (width, opacity): pen 1x/1, marker 1.8x/.75, pencil .75x/.85 (grain), chalk 1.6x/.95 (grain). If you insert rendered markup yourself without `attach`, call `fitGrain(el)`.
 
 ```js
-write("#a", "Hello :heart:\nsecond line", { icons, hand: { ...G.hands.neat, lean: -0.1 }, pen: "marker", speed: 1.5, onFinish: () => {} });
+write("#a", "Hello :heart:\nsecond line", { icons, hand: { ...G.hands.Inkling, lean: -0.1 }, pen: "marker", speed: 1.5, onFinish: () => {} });
 ```
 
 Animation: `controls(el)` gives `pause()`, `resume()`, `replay()`, `finished` (promise). `seek(el, ms)` holds that moment and returns the total ms. Letters start 60ms apart, 400ms each. Reduced motion shows everything at once.

@@ -1,6 +1,6 @@
 {
   "name": "glyphed.js",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Renders text, icons, annotations and charts as animated hand-drawn SVG",
   "type": "module",
   "main": "dist/index.js",

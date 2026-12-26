@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.0
+
+### Changed
+- Hands are named like the fonts: `Inkling`, `Quillow`, `Scribbloo`, `Tiltwind`, `Lankytop`, `Plumpkin`, `Thudmark`, next to `natural` and `clean`. The old names (`neat`, `loose`, `slanted`, `tall`, `round`, `bold`) still work.
+- `Quillow` and `Plumpkin` draw like their fonts; `round` now draws as `Plumpkin`.
+
 ## 5.0.0
 
 ### Changed (breaking)

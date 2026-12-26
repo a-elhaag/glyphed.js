@@ -114,7 +114,7 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
       paths.push(strokePath({ d: bend(entry.d, at), transform: `translate(${fmt(at)} 0)`, animate, delay, dots, pen, width: strokeWidth, className: "hw-letter" }));
     } else if (options.looseSpaces) {
       // in running text the gaps between words differ too
-      x += entry.width * (rng() * 0.7 - 0.1) * uneven;
+      x += entry.width * (rng() * 0.45 - 0.3) * uneven; // a little closer or wider, never a long gap
     }
 
     x += entry.width * hand.wide;

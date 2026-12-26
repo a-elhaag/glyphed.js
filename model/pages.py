@@ -101,6 +101,25 @@ def clean_scan(image):
     return Image.fromarray(np.where(out, 0, 255).astype(np.uint8))
 
 
+def clean_flat(image, turn=0):
+    """For flat, evenly lit scans of lined paper: level the page, then take out only long straight lines."""
+    image = image.rotate(turn, expand=True)
+    image = image.resize((1600, round(image.height * 1600 / image.width)), Image.LANCZOS)
+    gray = np.asarray(image, dtype=float)
+    paper = uniform_filter(gray, 51)
+    mask = (gray < paper * 0.9) & (gray < 215)
+    angle = skew_angle(mask)
+    mask = rotate(mask.astype(float), angle, order=1) > 0.35
+    straight = opening(closing(mask, np.ones((1, 7))), np.ones((1, 110)))
+    if (straight & mask).any():
+        runs = run_label(mask, structure=[[0, 1, 0]] * 3)[0]  # vertical runs: a letter crossing a line is taller
+        tall = np.bincount(runs.ravel())[runs]
+        rules = dilation(straight, np.ones((3, 1)))
+        mask &= ~(rules & (tall <= np.median(tall[straight & mask]) + 2))
+    mask = remove_small_objects(mask, max_size=8)
+    return Image.fromarray(np.where(mask, 0, 255).astype(np.uint8))
+
+
 def clean_page(image, turn=0):
     """Upright, cropped, level page without ruled lines. `turn` is degrees anticlockwise."""
     gray = np.asarray(image.rotate(turn, expand=True))
@@ -125,7 +144,7 @@ if __name__ == "__main__":
     for file in sorted(source.iterdir()):
         if file.suffix.lower() not in (".png", ".jpg", ".jpeg", ".heic", ".pdf"):
             continue
-        clean = clean_scan if file.suffix.lower() == ".pdf" else clean_page
+        clean = clean_flat if file.suffix.lower() == ".pdf" else clean_page
         for page in open_pages(file):
             number += 1
             clean(page).save(writer / f"p{number:03}.png")

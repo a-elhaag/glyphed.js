@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1.1
+
+### Changed
+- The movements are learned from more writers (10 for Latin letters).
+- Gaps between words in the natural hand stay shorter.
+
 ## 4.1.0
 
 ### Changed

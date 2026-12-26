@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glyphed.js docs</title>
+<meta name="claude:search" content="Documentation for glyphed.js with a live example beside the code for text, hands, pens, animation, icons, annotations, charts, diagrams, Mermaid, 3D shapes, themes, export and React, plus every option.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Inkling;src:url(Inkling.woff2) format("woff2");font-display:swap}
+:root{--ink:#161917;--green:#14433a;--mint:#dfeae2;--coral:#ff7a59;--coral-text:#c84b2a;--paper:#f7f5ef;--card:#fdfcf8;--line:rgba(20,67,58,.25);--hw-color:var(--green);--hw-paper:var(--card);color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:19px/1.55 Inkling,system-ui,sans-serif}
+a{color:var(--coral-text)}
+:focus-visible{outline:2px solid var(--coral-text);outline-offset:3px;border-radius:6px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;max-width:1160px;margin:0 auto;padding:18px 20px}
+header a{color:var(--green);text-decoration:none}
+header nav{display:flex;gap:16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600}
+.brand img{width:36px;height:36px}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px;max-width:1160px;margin:0 auto;padding:0 20px 80px}
+aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:16px 0}
+aside a{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;padding:3px 10px;border-radius:8px;font-size:17px}
+aside a:hover{background:var(--mint)}
+aside a[aria-current="true"]{background:var(--green);color:var(--paper);--hw-color:var(--paper)}
+aside a span{display:grid;place-items:center;width:16px;height:16px;flex:none}
+aside b{display:block;font-weight:400;font-size:17px;color:var(--coral-text);margin:14px 10px 2px}
+section{padding-top:56px;scroll-margin-top:8px}
+/* only the titles draw themselves; the two animation examples keep theirs */
+.hw-stroke:not(h2 .hw-stroke,#animation .out .hw-stroke,#scrubbing .out .hw-stroke){transition:none!important;stroke-dashoffset:0!important;visibility:visible!important}
+.title{font-size:clamp(30px,4.5vw,44px);line-height:1.3;margin-bottom:6px}
+.hw-word{height:1em;width:auto;max-width:100%;vertical-align:bottom}
+p{max-width:68ch;margin-bottom:12px;overflow-wrap:anywhere}
+.example{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 0;max-width:760px}
+.code{position:relative;background:var(--ink);border-radius:16px;min-width:0;max-width:760px}
+pre{padding:50px 18px 18px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;color:var(--paper);font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre code{font:inherit}
+.c{color:#8fa89b;font-style:italic}.s{color:#ffb59e}.k{color:#ff7a59}.n{color:#e9c46a}.f{color:#8fd3b6}.t{color:#7fc8a9}
+.out{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0;min-height:150px;overflow:auto;display:flex;flex-direction:column;gap:12px;justify-content:safe center;font-size:19px}
+.out svg:not(.hw-word):not(.hw-annotation){max-width:100%;height:auto}
+.out button,.out select{align-self:flex-start}
+.out .hw-sentence{font-size:30px}
+.out .hw-copy{zoom:1.25}
+.title .hw-copy{zoom:1.7}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button,select,input,textarea{font:16px/1.4 Inkling,system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px}
+button,select{cursor:pointer}
+button:hover{background:var(--mint)}
+textarea{width:100%;font-family:ui-monospace,Menlo,monospace}
+.code button{position:absolute;right:10px;top:10px}
+.bar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:-6px;max-width:760px}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:17px;background:var(--card)}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word}
+th{color:var(--green)}
+td:first-child{min-width:110px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+#find{width:100%;max-width:320px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:440px;overflow:auto;max-width:760px;margin:10px 0}
+.grid button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:78px;font-size:11px;overflow-wrap:anywhere;padding:8px 4px}
+.grid button[hidden]{display:none}
+.grid span{display:block;width:32px;height:32px}
+#menu{display:none}
+@media(max-width:700px){
+.layout{grid-template-columns:minmax(0,1fr);gap:0}
+aside{position:static;max-height:none;padding:0}
+#menu{display:inline-block}
+aside nav{display:none}
+aside nav.open{display:block}
+table,tbody,tr,td{display:block;width:100%}
+thead{display:block}
+thead th{display:none}
+thead th:first-child{display:block}
+tr{padding:8px 0;border-bottom:1px solid var(--line)}
+td{border:0;padding:1px 12px;overflow-wrap:anywhere}
+td.empty{display:none}
+td:nth-child(n+2)::before{content:attr(data-label) ": ";color:var(--green);font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="index.html"><img src="logo.svg" alt=""><span>glyphed.js docs</span></a>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="https://www.npmjs.com/package/glyphed.js" target="_blank" rel="noopener">npm</a><a href="https://github.com/a-elhaag/glyphed.js" target="_blank" rel="noopener">GitHub</a></nav>
+</header>
+<div class="layout">
+<aside><button id="menu" type="button" aria-expanded="false">Contents</button><nav id="toc" aria-label="Contents"></nav></aside>
+<main id="main"><noscript>These docs need JavaScript. The same information is in the README on GitHub.</noscript></main>
+</div>
+
+<script type="module">
+const CDN = "https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1";
+const main = document.querySelector("#main");
+
+/* Filled from the CDN after the text of the page is in place. */
+let write, renderText, attach, animateWriting, controls, annotate, renderAnnotation, drawIcon, renderIcon, icon, icons, shapes, sketch, hands, themes,
+  drawChart, renderChart, renderSparkline, chartPalette, drawDiagram, planDiagram, drawSequence, drawMermaid, parseMermaid,
+  drawSolid, drawBarChart3D, applyTheme, applyFont, toSVG, toGIF, seek;
+
+/* Table rows are [name, type, default, what it does]. */
+const textRows = [
+  ["animate", "boolean", "true", "Draw in when scrolled into view. `false` renders the finished drawing."],
+  ["hand", "HandChoice", "\"natural\"", "A built-in name, `\"random\"` or your own `Hand`. See hands."],
+  ["pen", "\"pen\" | \"marker\" | \"pencil\" | \"chalk\"", "\"pen\"", "What it is drawn with."],
+  ["seed", "number", "none", "Repeats the same lettering. Without it every render differs."],
+  ["strokeWidth", "number", "the hand's weight", "Line thickness in glyph units (letters are 24 tall)."],
+  ["icons", "Record<string, Icon>", "none", "Icons usable as `:name:` inside the text."],
+  ["dots", "boolean", "false", "Show a dot where each stroke will start before the pen gets there."],
+  ["copyable", "boolean", "true", "Invisible real text over the drawing, so it can be selected and copied."],
+];
+const attachRows = [
+  ["root", "Element | null", "null (viewport)", "Passed to IntersectionObserver."],
+  ["rootMargin", "string", "\"0px\"", "Passed to IntersectionObserver."],
+  ["threshold", "number | number[]", "0", "Passed to IntersectionObserver."],
+  ["once", "boolean", "true", "Stop watching after the first time. `false` keeps watching; strokes already drawn do not replay by themselves."],
+  ["speed", "number", "1", "Playback speed. 2 is twice as fast."],
+  ["onFinish", "(el: Element) => void", "none", "Called when everything inside has finished drawing."],
+];
+const common = {
+  pen: ["pen", "\"pen\" | \"marker\" | \"pencil\" | \"chalk\"", "\"pen\"", "What it is drawn with."],
+  animate: ["animate", "boolean", "true", "Draw in on scroll, or show at once."],
+  roughness: ["roughness", "number", "1", "0 is clean, 1 a normal hand, 2 loose."],
+  seed: ["seed", "number", "none", "Repeats the same drawing."],
+  dots: ["dots", "boolean", "false", "Show each stroke's start dot before it draws."],
+};
+const chartRows = [
+  ["type", "\"bar\" | \"line\" | \"area\" | \"scatter\" | \"pie\" | \"donut\"", "required", "Which chart."],
+  ["data", "ChartDatum[]", "required", "The values. See the datum table."],
+  ["width", "number", "360", "Width in px."],
+  ["height", "number", "220", "Height in px."],
+  ["fill", "\"none\" | \"hatch\" | \"cross\" | \"solid\"", "\"none\"", "Shading inside bars and slices and under lines."],
+  ["color", "string", "var(--hw-color, #000)", "Mark color for single-series bar, line, area and scatter."],
+  ["colors", "string[]", "chartPalette", "Colors for series and for pie and donut slices, in order."],
+  ["series", "string[]", "none", "Bar only: series names. Draws grouped bars from each datum's `values`, with a legend."],
+  ["stacked", "boolean", "false", "With `series`: stack the bars."],
+  ["format", "(value: number) => string", "up to 2 decimals", "How values are written. Use characters glyphed.js can draw."],
+  ["title", "string", "summary of the data", "Accessible name. It is not drawn on the chart."],
+  common.pen, common.animate, common.roughness, common.seed, common.dots,
+];
+const styleRows = [
+  ["fill", "string", "none", "Fill color. Not for edges and messages."],
+  ["fillStyle", "\"solid\" | \"hatch\" | \"cross\"", "\"solid\"", "How the fill is painted. Not for edges and messages."],
+  ["stroke", "string", "the ink color", "Outline or line color. `\"none\"` hides it."],
+  ["strokeWidth", "number", "2", "Outline or line width (up to 100)."],
+  ["textColor", "string", "the ink color", "Label color."],
+  ["fontSize", "number", "about 14 (edges, messages about 11)", "Letter height in drawing units (up to 500). Boxes and spacing grow with it."],
+  ["opacity", "number", "1", "0 (invisible) to 1."],
+  ["roughness", "number", "the diagram's", "0 to 10, for this item."],
+  ["animate", "boolean", "the diagram's", "Draw this item in, or show it at once."],
+];
+const viewRows = [
+  ["size", "number", "200", "Width and height in px of a solid (a 3D chart uses `width` and `height`)."],
+  ["turn", "number", "35", "Degrees around the vertical axis."],
+  ["tilt", "number", "25", "Degrees towards the viewer. Dragging keeps it between -80 and 80."],
+  ["corners", "\"sharp\" | \"round\" | \"squircle\"", "\"sharp\"", "Corners of every solid but the sphere, and of 3D bars."],
+  ["cornerRadius", "number", "0.5", "0 to 1: how big the corners are."],
+  ["color", "string", "var(--hw-color, #000)", "Line color."],
+  ["faceColor", "string", "var(--hw-paper, #fff)", "Color of the faces."],
+  ["strokeWidth", "number", "2", "Line thickness."],
+  ["edges", "\"round\" | \"square\" | \"pointed\"", "\"round\"", "How lines end and turn corners."],
+  ["shade", "\"hatch\" | \"cross\" | \"solid\"", "none", "Shade it. Faces turned from the light get darker."],
+  ["shadeColor", "string", "the line color", "Color of the shading."],
+  ["light", "[right, up, towards you]", "[-0.5, 0.6, 0.62]", "Where the light comes from. Affects `shade` and `shadow`."],
+  ["shadow", "boolean", "false", "Cast a shadow on the ground (uses `shade`, or hatching)."],
+  ["shadowDarkness", "number", "0.3", "0 (invisible) to 1 (black)."],
+  ["shadowSoftness", "number", "0", "0 (hard edge) to 1 (very soft)."],
+  ["shadowColor", "string", "the line color", "Color of the shadow."],
+  ["title", "string", "the shape name / a data summary", "Accessible name."],
+  common.pen, common.animate, common.roughness,
+  ["seed", "number", "random", "Fixes the hand."],
+];
+
+/* Each example is a real function. The code shown is the code that runs. */
+const docs = [
+["Start", [
+{ id: "install", title: "install", icon: "download", text: "No dependencies, ESM, TypeScript types included. Install from npm, or load it from the CDN in a module script. React is an optional peer dependency, needed only for glyphed.js/react. In the examples below, el is the box beside the code and names are imported from glyphed.js (icons from glyphed.js/icons).", code: `npm install glyphed.js
+
+<div id="title"></div>
+<script type="module">
+  import { write } from "${CDN}/+esm";
+  import { icons } from "${CDN}/icons/+esm";
+  write("#title", "hello :heart:", { icons });
+<\/script>`, tables: { "import from": [
+  ["glyphed.js", "entry point", "", "Everything: writing, icons rendering, annotations, charts, diagrams, Mermaid, 3D, themes, fonts, export."],
+  ["glyphed.js/icons", "entry point", "", "The `icons` map, every icon by name, and `icon()`."],
+  ["glyphed.js/react", "entry point", "", "React components. Needs React 18 or newer."],
+] } },
+{ id: "write", title: "write", icon: "pencil", text: "Renders text into an element and draws it when it scrolls into view. write(target, text, options) takes an element or a CSS selector, does nothing if it matches nothing, and returns a function that stops watching. A new line in the text starts a new line. It takes all the options of renderText and attach.", run(el) {
+write(el, "Hello, world!\nThis is the second line.");
+}, tables: { "write option": [...textRows, ...attachRows] } },
+{ id: "manual", title: "manual control", icon: "sliders", text: "renderText(text, options) returns an HTML string and works without a DOM, so it can run on a server. attach(el, options) draws it on scroll and returns a cleanup. animateWriting(el, { speed }) starts the drawing right away, for a click or a timer, and returns controls.", run(el) {
+const text = el.appendChild(document.createElement("div"));
+text.innerHTML = renderText("Rendered first, drawn later");
+const button = el.appendChild(document.createElement("button"));
+button.textContent = "draw it";
+button.onclick = () => animateWriting(text).replay();
+}, tables: { "renderText option": textRows, "attach option": attachRows } },
+]],
+["Writing", [
+{ id: "hands", title: "hands", icon: "edit", text: "A hand is a way of writing. Letters are bent a little differently every time, without being turned or resized. There are eight named hands, random (a hand that never existed, picked once per text) and your own settings. The hands object holds the named ones.", run(el) {
+const all = ["natural", "clean", "neat", "loose", "slanted", "tall", "round", "bold", "random"];
+for (const hand of all) {
+  const line = el.appendChild(document.createElement("div"));
+  write(line, hand + " hand", { hand });
+}
+const mine = el.appendChild(document.createElement("div"));
+write(mine, "my own hand", { hand: { ...hands.neat, lean: -0.15, wide: 1.2 } });
+}, tables: {
+  "Hand field": [
+    ["lean", "number", "0.05", "Lean to the right. 0 is upright."],
+    ["wide", "number", "1", "Letter width."],
+    ["tall", "number", "1", "Height of the parts above small letters."],
+    ["wobble", "number", "2", "How much the pen strays. 0 is none."],
+    ["round", "number", "1", "How soft the corners are. 0 keeps them sharp."],
+    ["bounce", "number", "0.45", "How far the line of writing rises and falls."],
+    ["weight", "number", "2", "Pen width in glyph units."],
+    ["uneven", "number (optional)", "1 (0 if left out of your own hand)", "How uneven the gaps are and how letters sit on the line. 0 is regular."],
+  ],
+  "named hand": [
+    ["natural", "0.05, 1, 1, 2, 1, 0.45, 2, 1", "default", "A normal person's writing."],
+    ["clean", "0, 1, 1, 0.2, 0.5, 0, 1.8, 0", "", "Tidy, changes only a touch."],
+    ["neat", "0, 1, 1, 0.8, 1, 0.1, 1.8, 0.3", "", "Careful writing."],
+    ["loose", "0.08, 1.1, 1.05, 2.4, 1, 0.6, 2, 1.5", "", "Quick and free."],
+    ["slanted", "0.28, 1, 1.08, 2, 1, 0.45, 1.8, 1", "", "Leans right."],
+    ["tall", "0.05, 0.86, 1.28, 2, 0.3, 0.45, 1.8, 1", "", "Narrow and tall."],
+    ["round", "0.05, 1.1, 0.9, 2, 2.8, 0.45, 2, 1", "", "Soft corners."],
+    ["bold", "0.05, 1.08, 0.95, 2, 1, 0.45, 3, 1", "", "Thick pen."],
+    ["random", "lean -0.08 to 0.34, wide 0.82 to 1.2, tall 0.8 to 1.3, wobble 1.1 to 2.2, round 0 to 3, bounce 0 to 0.8, weight 1.7 to 2.6, uneven 0.3 to 1.4", "", "A new hand each render."],
+  ],
+} },
+{ id: "uneven", title: "uneven spacing", icon: "activity", text: "uneven sets how irregular letter and word gaps are. Set it to 0 for even spacing. It is a field of a Hand, so copy a named hand and change it.", run(el) {
+for (const uneven of [0, 1, 2.5]) {
+  const line = el.appendChild(document.createElement("div"));
+  write(line, "uneven " + uneven + " like this", { seed: 7, hand: { ...hands.natural, uneven } });
+}
+} },
+{ id: "pens", title: "pens", icon: "brush", text: "Four pens, for text, icons, annotations, charts, diagrams and 3D. Pencil and chalk have grain. write and the draw functions size the grain for you; if you insert rendered markup yourself, attach or fitGrain(el) does it.", run(el) {
+for (const pen of ["pen", "marker", "pencil", "chalk"]) {
+  const line = el.appendChild(document.createElement("div"));
+  write(line, pen + " and ink", { pen });
+}
+}, tables: { "pen": [
+  ["pen", "width x1, opacity 1", "default", "Plain ink."],
+  ["marker", "width x1.8, opacity 0.75", "", "Wide and see-through."],
+  ["pencil", "width x0.75, opacity 0.85", "", "Thin, grainy."],
+  ["chalk", "width x1.6, opacity 0.95", "", "Wide, rough grain."],
+] } },
+{ id: "seed", title: "seed", icon: "dice", text: "Every render differs, on purpose. Pass a seed to repeat one exactly, for example so server and client output match. Charts, icons, annotations, diagrams and solids take a seed too.", run(el) {
+for (const seed of [42, 42, undefined]) {
+  const line = el.appendChild(document.createElement("div"));
+  write(line, seed ? "seed 42" : "no seed", { seed });
+}
+} },
+{ id: "colors", title: "colors and CSS", icon: "droplet", text: "Ink comes from the CSS custom property --hw-color (black if unset). Set it on any ancestor. --hw-paper is the background behind the faces of 3D shapes (white if unset). Size the words with CSS; if you do, zoom the copy layer by the same factor so selection lines up.", run(el) {
+el.innerHTML = '<div style="--hw-color:#c84b2a"></div>';
+write(el.firstChild, "coral ink");
+}, tables: { "CSS custom property": [
+  ["--hw-color", "color", "#000", "Ink of letters, icons, annotations, charts, diagrams and solids."],
+  ["--hw-paper", "color", "#fff", "Faces of 3D solids and 3D bars."],
+] } },
+{ id: "styling-text", title: "size and copying", icon: "copy", text: "Each word is an svg 24px tall. To scale it, size .hw-word and scale .hw-copy (the invisible selectable text) to match. Keep .hw-sentence and .hw-token inline, or copying adds line breaks.", code: `.big .hw-word { height: 1em; width: auto; }
+.big .hw-copy { zoom: 2.667; }  /* 64px font-size / 24px word */
+.hw-copy::selection { background: rgba(255, 122, 89, .4); }` },
+{ id: "languages", title: "languages", icon: "globe", text: "Arabic is joined automatically and runs right to left, also inside English. A text that starts with Arabic gets dir=\"rtl\" on its sentence; set dir on the box as well to align it right. Characters outside the list (emoji, Hebrew and other scripts) are skipped without an error.", run(el) {
+for (const text of ["صباح الخير ١٢٣", "доброе утро", "καλημέρα", "zażółć gęślą jaźń", "Grüße, señor! «ça va?»"]) {
+  const line = el.appendChild(document.createElement("div"));
+  line.dir = "auto";
+  write(line, text);
+}
+}, tables: { "set": [
+  ["Latin", "characters", "", "a–z, A–Z, 0–9"],
+  ["Punctuation", "characters", "", ". , ! ? ' - & ( ) — \" ` { } [ ] * = + @ : ; # $ % € / \\ < > ^ _ | ~"],
+  ["European", "characters", "", "ß ẞ ø Ø æ œ ¿ ¡ « » „ “ ” ‘ ’ – … and accented letters: German, French, Spanish, Portuguese, Italian, Nordic, Czech, Polish"],
+  ["Greek", "characters", "", "Modern alphabet with tonos and dialytika (no polytonic)"],
+  ["Cyrillic", "characters", "", "Russian а–я, А–Я, ё, Ё"],
+  ["Arabic", "characters", "", "All letters with joined shapes, lam-alef, short vowels, ، ؛ ؟, Arabic-Indic and Persian digits, ٪"],
+] } },
+{ id: "animation", title: "animation", icon: "play", text: "Set the speed, hear when it finishes, then pause, resume or replay. controls(el) works on anything drawn inside el and never starts a drawing by itself. Letters start 60ms apart and each takes 400ms; speed scales both.", run(el) {
+const text = el.appendChild(document.createElement("div"));
+const status = el.appendChild(document.createElement("small"));
+write(text, "watch me go", {
+  speed: 0.6,
+  onFinish: () => (status.textContent = "finished"),
+});
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+for (const action of ["pause", "resume", "replay"]) {
+  const button = row.appendChild(document.createElement("button"));
+  button.textContent = action;
+  button.onclick = async () => {
+    const drawing = controls(text);
+    drawing[action]();
+    if (action !== "replay") return;
+    status.textContent = "drawing";
+    await drawing.finished;
+    status.textContent = "finished";
+  };
+}
+}, tables: { "controls(el) member": [
+  ["pause()", "method", "", "Freeze the drawing. Also holds what has not started."],
+  ["resume()", "method", "", "Carry on."],
+  ["replay()", "method", "", "Draw everything inside again."],
+  ["finished", "Promise<void>", "", "Resolves when the strokes drawing now are done, at once if none are."],
+] } },
+{ id: "scrub", title: "scrubbing", icon: "fast-forward", text: "seek(el, ms) holds the drawing as it is ms after it started and returns the length of the whole draw-in in ms. Use controls(el).replay() to play it again.", run(el) {
+const art = el.appendChild(document.createElement("div"));
+write(art, "drag the slider", { seed: 3 });
+const slider = el.appendChild(document.createElement("input"));
+slider.type = "range";
+slider.setAttribute("aria-label", "Time");
+const total = seek(art, 1e9);
+slider.max = total;
+slider.value = total;
+slider.oninput = () => seek(art, Number(slider.value));
+} },
+]],
+["Marks", [
+{ id: "icons", title: "icons", icon: "star", text: "Put an icon inside text as :name:, or draw it alone with drawIcon(target, icon, options). renderIcon(icon, options) returns the svg as a string. Import icons by camelCase name to keep only what you use (import { arrowRight } from \"glyphed.js/icons\"), or take the whole icons map, keyed by kebab-case name.", run(el) {
+const text = el.appendChild(document.createElement("div"));
+write(text, "Ship it :rocket: with :heart:", { icons });
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+drawIcon(row.appendChild(document.createElement("span")), icons.heart, { size: 56, hover: true, label: "Love", shade: "solid", color: "#c84b2a" });
+drawIcon(row.appendChild(document.createElement("span")), icons.sun, { size: 56, hover: true, pen: "marker" });
+drawIcon(row.appendChild(document.createElement("span")), icons.cloud, { size: 56, shade: "cross", roughness: 2 });
+}, tables: { "icon option": [
+  ["size", "number", "24", "Size in px. 24 is one line of glyphed text."],
+  ["color", "string", "var(--hw-color, #000)", "Stroke color."],
+  ["strokeWidth", "number", "2", "Pen width on the 24 unit grid."],
+  ["shade", "\"hatch\" | \"cross\" | \"solid\"", "none", "Shade the icon's closed shapes."],
+  ["hover", "boolean", "false", "A little motion while hovered (bell rings, sun spins, others bob)."],
+  ["label", "string", "none", "Accessible name. Without it the icon is hidden from screen readers."],
+  ["delay", "number", "0", "ms before the first stroke."],
+  common.pen, common.animate, common.roughness, common.seed, common.dots,
+  ["root, rootMargin, threshold, once, speed, onFinish", "", "", "drawIcon only: the attach options."],
+] } },
+{ id: "gallery", title: "all icons", icon: "search", text: "Every icon in the set. Search, then press one to copy its :name: shortcode.", gallery: true },
+{ id: "shapes", title: "your own icons", icon: "puzzle", text: "icon(name, strokes) makes an icon on a 24 by 24 grid. Each stroke is one pen stroke: a path string using absolute M, L, C and Z, or one built with the shapes helpers. Angles are in degrees, clockwise from the right.", run(el) {
+const target = icon("target", [
+  shapes.circle(12, 12, 9),
+  shapes.circle(12, 12, 4),
+  shapes.dot(12, 12),
+]);
+const house = icon("shed", [
+  "M3 11 L12 3 L21 11",
+  shapes.rect(5, 11, 14, 10, 1),
+  shapes.star(12, 16, 3, 1.3),
+]);
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+drawIcon(row.appendChild(document.createElement("span")), target, { size: 80 });
+drawIcon(row.appendChild(document.createElement("span")), house, { size: 80 });
+}, tables: { "shapes helper (each returns a path string)": [
+  ["line(x1, y1, x2, y2)", "string", "", "A straight line."],
+  ["dot(x, y)", "string", "", "A dot."],
+  ["poly(points, closed)", "string", "closed false", "Lines through [x, y] points."],
+  ["curve(points, closed, tension)", "string", "false, 1", "A smooth curve through the points."],
+  ["polar(cx, cy, rx, ry, deg)", "[x, y]", "", "A point on an ellipse (returns a point, not a path)."],
+  ["arc(cx, cy, rx, ry, a0, a1)", "string", "", "Part of an ellipse."],
+  ["arcTo(cx, cy, rx, ry, a0, a1)", "string", "", "The same without the leading M, to add to a path."],
+  ["ellipse(cx, cy, rx, ry, start)", "string", "start -150", "A full ellipse."],
+  ["circle(cx, cy, r, start)", "string", "start -150", "A circle."],
+  ["rect(x, y, w, h, r)", "string", "r 0", "A rectangle; r rounds the corners."],
+  ["head(x, y, deg, size)", "string", "size 4.5", "An arrow head with its tip at x, y."],
+  ["star(cx, cy, outer, inner, points)", "string", "points 5", "A star."],
+  ["rays(cx, cy, r1, r2, count, start)", "string[]", "start 0", "Short lines around a point: one stroke each."],
+  ["hatch(x, y, w, h, gap, deg)", "string", "5, 45", "Parallel lines over a box."],
+] } },
+{ id: "sketch", title: "sketch a path", icon: "scissors", text: "sketch(d, rng, options) wobbles any M L C Z path the way the library does. rng is a function returning 0 to 1 (default Math.random). Put the result in your own svg.", run(el) {
+const square = shapes.rect(10, 10, 100, 70);
+el.innerHTML = '<svg width="120" height="90" role="img" aria-label="A sketched square">' +
+  '<path fill="none" stroke="var(--hw-color)" stroke-width="2" d="' + sketch(square, Math.random, { roughness: 2 }) + '"/></svg>';
+}, tables: { "sketch option": [
+  ["roughness", "number", "1", "0 is clean, 1 a normal hand, 2 in a hurry."],
+  ["overshoot", "boolean", "true", "Let closed shapes run past their start."],
+] } },
+{ id: "annotations", title: "annotations", icon: "check", text: "Eleven marks for ordinary page content. annotate(target, options) returns { redraw(), remove() } and follows the text when it reflows. An inline element that wraps is marked line by line. Arrows, notes and checks sit outside the element and take no space, so leave room. renderAnnotation(width, height, options) returns the svg string; annotationBleed (12) is how far it reaches past the box at least.", run(el) {
+const types = ["underline", "circle", "box", "highlight", "strike", "cross", "bracket", "wavy", "arrow", "check", "scribble"];
+el.innerHTML = types.map((type) => '<p style="margin:0 0 6px 16px"><span>' + type + "</span></p>").join("");
+el.querySelectorAll("span").forEach((span, i) => {
+  annotate(span, {
+    type: types[i],
+    color: types[i] === "highlight" ? undefined : "#c84b2a",
+    note: types[i] === "arrow" ? "new!" : undefined,
+    delay: i * 200,
+  });
+});
+}, tables: { "annotate option": [
+  ["type", "\"underline\" | \"circle\" | \"box\" | \"highlight\" | \"strike\" | \"cross\" | \"bracket\" | \"wavy\" | \"arrow\" | \"check\" | \"scribble\"", "required", "The mark."],
+  ["color", "string", "var(--hw-color, #000); highlight #ffd54a", "Stroke color."],
+  ["strokeWidth", "number", "2; highlight: element height + padding", "Pen width in px."],
+  ["padding", "number", "4", "Space between element and mark, px."],
+  ["passes", "number", "1; scribble 2", "Times the pen goes over."],
+  ["note", "string", "none", "Arrow only: handwritten text at the tail, read by screen readers."],
+  ["side", "\"left\" | \"right\" | \"top\" | \"bottom\"", "\"right\"", "Where the arrow comes from. Check honours left, else right."],
+  ["delay", "number", "0", "ms before drawing."],
+  ["duration", "number", "by size, up to 900", "ms for each pass."],
+  common.pen, common.animate, common.roughness, common.seed, common.dots,
+  ["root, rootMargin, threshold, once, speed, onFinish", "", "", "annotate only: the attach options."],
+] } },
+]],
+["Charts", [
+{ id: "charts", title: "charts", icon: "bar-chart", text: "drawChart(target, options) draws a chart; renderChart(options) returns the svg string. Six types. Labels and values are handwritten, and every mark has a hover tooltip. The data here is made up.", run(el) {
+const data = [
+  { label: "Mon", value: 3 },
+  { label: "Tue", value: 7, color: "#c84b2a" },
+  { label: "Wed", value: 5 },
+];
+drawChart(el, { type: "bar", data, fill: "hatch", width: 320, title: "Visits per day" });
+}, tables: {
+  "chart option": chartRows,
+  "ChartDatum field": [
+    ["label", "string", "required", "Name under the bar or beside the slice."],
+    ["value", "number", "0", "The value (y for scatter). Negative values draw as 0 except in scatter."],
+    ["x", "number", "none", "Scatter only: horizontal position."],
+    ["values", "number[]", "none", "Grouped and stacked bars: one per series."],
+    ["color", "string", "the chart's", "Color of this mark. Ignored with `series`."],
+  ],
+} },
+{ id: "series", title: "grouped and stacked bars", icon: "activity", text: "Give series names and a values array per datum. Bars sit side by side, or on top of each other with stacked: true. Series past the number of colors fold into Other.", run(el) {
+const data = [
+  { label: "Q1", values: [12, 19] },
+  { label: "Q2", values: [15, 11] },
+];
+for (const stacked of [false, true]) {
+  drawChart(el.appendChild(document.createElement("div")), {
+    type: "bar", series: ["Web", "Mobile"], colors: ["#14433a", "#c84b2a"],
+    fill: "hatch", stacked, data, width: 320,
+  });
+}
+}, tables: { "bar option": [
+  ["type: \"bar\"", "", "", "Non-negative values."],
+  ["series", "string[]", "none", "Names; turns on grouped bars and a legend."],
+  ["stacked", "boolean", "false", "Stack the series; each column shows its total."],
+  ["values (datum)", "number[]", "0", "One per series."],
+  ["color / colors", "string / string[]", "ink / chartPalette", "`color` for one series, `colors` for several."],
+  ["fill", "Shade | \"none\"", "\"none\"", "Series also differ by hatch angle."],
+] } },
+{ id: "line", title: "line chart", icon: "trending-up", text: "A smoothed line through the points, labelled at the first, last and highest values. fill shades under it.", run(el) {
+const data = ["Mon", "Tue", "Wed", "Thu", "Fri"].map((label, i) => ({ label, value: [3, 7, 5, 9, 8][i] }));
+drawChart(el, { type: "line", data, color: "#c84b2a", width: 320, format: (v) => v + " km" });
+}, tables: { "line option": [
+  ["type: \"line\"", "", "", "Negative values draw as 0."],
+  ["color", "string", "ink", "Line and point color."],
+  ["fill", "Shade | \"none\"", "\"none\"", "Shade under the line."],
+  ["format", "(value) => string", "up to 2 decimals", "The written values."],
+] } },
+{ id: "area", title: "area chart", icon: "mountain", text: "Like a line chart, closed down to the baseline, without point dots. It is shaded only when you set fill.", run(el) {
+const data = ["Mon", "Tue", "Wed", "Thu", "Fri"].map((label, i) => ({ label, value: [3, 7, 5, 9, 8][i] }));
+drawChart(el, { type: "area", data, fill: "hatch", color: "#14433a", width: 320 });
+}, tables: { "area option": [
+  ["type: \"area\"", "", "", "Negative values draw as 0."],
+  ["fill", "Shade | \"none\"", "\"none\"", "`hatch` is drawn crossed here."],
+  ["color", "string", "ink", "Line and shading color."],
+  ["format", "(value) => string", "up to 2 decimals", "The written values."],
+] } },
+{ id: "scatter", title: "scatter chart", icon: "sparkle", text: "Points at x and value, any sign. The smallest and largest value of each axis are written. A point missing x or value is dropped.", run(el) {
+drawChart(el, {
+  type: "scatter", width: 320,
+  data: [{ label: "Ada", x: 1, value: 3 }, { label: "Lin", x: 4, value: 9 }, { label: "Sam", x: 6, value: -2 }, { label: "Kim", x: 8, value: 6 }],
+});
+}, tables: { "scatter option": [
+  ["type: \"scatter\"", "", "", ""],
+  ["x, value (datum)", "number", "required", "Position of the point."],
+  ["label (datum)", "string", "required", "Shown in the tooltip."],
+  ["color", "string", "ink", "Point color; a datum's `color` wins."],
+] } },
+{ id: "pie", title: "pie and donut", icon: "pie-chart", text: "Slices take colors in order; with more slices than colors, the rest fold into Other. When shaded, neighbours hatch in different directions.", run(el) {
+const data = [{ label: "Web", value: 55 }, { label: "iOS", value: 30 }, { label: "Android", value: 15 }];
+for (const type of ["pie", "donut"]) {
+  drawChart(el.appendChild(document.createElement("div")), { type, data, fill: "hatch", width: 320, format: (v) => v + "%" });
+}
+}, tables: { "pie and donut option": [
+  ["type: \"pie\" | \"donut\"", "", "", "Non-negative values."],
+  ["colors", "string[]", "chartPalette (6 colors)", "Slice colors. Its length is the slice limit."],
+  ["color (datum)", "string", "from colors", "Color of one slice."],
+  ["fill", "Shade | \"none\"", "\"none\"", "Shade the slices."],
+  ["format", "(value) => string", "up to 2 decimals", "The written values."],
+] } },
+{ id: "sparkline", title: "sparkline", icon: "trending-down", text: "renderSparkline(values, options) returns a trend line one line of text tall. It is a string: insert it, then call attach to draw it in (or pass animate: false).", run(el) {
+const line = renderSparkline([3, 5, 4, 8, 12], { label: "Rising", color: "#c84b2a", width: 90 });
+el.innerHTML = "<p>Visits " + line + "</p>";
+attach(el.firstChild);
+}, tables: { "sparkline option": [
+  ["width", "number", "64", "Width in px. Height is 24."],
+  ["color", "string", "var(--hw-color, #000)", "Line color."],
+  ["label", "string", "none", "Accessible name. Without it, hidden from screen readers."],
+  ["delay", "number", "0", "ms before drawing."],
+  common.pen, common.animate, common.roughness, common.seed, common.dots,
+] } },
+]],
+["Diagrams", [
+{ id: "flowchart", title: "flowchart", icon: "git-branch", text: "drawDiagram(target, options) lays out nodes and edges by itself. renderDiagram(options) returns the svg string.", run(el) {
+drawDiagram(el, {
+  direction: "down",
+  nodes: [
+    { id: "a", label: "Start", shape: "ellipse" },
+    { id: "b", label: "Valid?", shape: "diamond" },
+    { id: "c", label: "Save", fill: "#ff7a59", fillStyle: "hatch" },
+    { id: "d", label: "Fix" },
+  ],
+  edges: [
+    { from: "a", to: "b" },
+    { from: "b", to: "c", label: "yes" },
+    { from: "b", to: "d", label: "no" },
+    { from: "d", to: "a" },
+  ],
+});
+}, tables: { "diagram option": [
+  ["nodes", "DiagramNode[]", "required", "See nodes."],
+  ["edges", "DiagramEdge[]", "required", "See edges. Unknown ids are ignored."],
+  ["groups", "{ id, label, nodes: string[] } & ItemStyle", "none", "Titled frames. See groups."],
+  ["direction", "\"down\" | \"right\"", "\"down\"", "Which way the flow runs."],
+  ["routing", "\"curved\" | \"orthogonal\"", "\"curved\"", "`orthogonal` turns only at right angles."],
+  ["labelPosition", "\"beside\" | \"on\"", "\"beside\"", "Where edge labels go."],
+  ["style", "ItemStyle", "none", "Defaults for every node, edge and group."],
+  ["shade", "\"hatch\" | \"cross\" | \"solid\"", "none", "Shade every node."],
+  ["color", "string", "var(--hw-color, #000)", "Ink color."],
+  ["title", "string", "summary of the connections", "Accessible name."],
+  common.pen, common.animate, common.roughness, common.seed, common.dots,
+  ["root, rootMargin, threshold, once, speed, onFinish", "", "", "drawDiagram only: the attach options."],
+] } },
+{ id: "nodes", title: "nodes and shapes", icon: "diamond", text: "Seven built-in shapes. A node can carry an icon, several lines, its own look, a fixed position or a minimum size.", run(el) {
+const names = ["box", "ellipse", "diamond", "database", "cloud", "person", "none"];
+drawDiagram(el, {
+  direction: "right",
+  nodes: [
+    ...names.map((shape) => ({ id: shape, label: shape, shape })),
+    { id: "icon", label: "with icon\nand two lines", icon: icons.rocket, width: 130 },
+  ],
+  edges: [],
+});
+}, tables: { "node field": [
+  ["id", "string", "required", "Name used by edges and groups."],
+  ["label", "string", "required", "Text. A new line character starts a new line."],
+  ["shape", "\"box\" | \"ellipse\" | \"diamond\" | \"database\" | \"cloud\" | \"person\" | \"none\" | CustomShape", "\"box\"", "Outline."],
+  ["icon", "Icon", "none", "Drawn above the label."],
+  ["rows", "string[]", "none", "Makes a table box; `shape` is ignored. See ER and class."],
+  ["x, y", "number", "automatic", "Pin the center here. Give both."],
+  ["width, height", "number", "from the content", "Smallest box (20 to 4000). Text that needs more still gets it."],
+  ["color", "string", "ink", "Outline and label color together."],
+  ["seed", "number", "none", "Keeps this node's wobble when others change."],
+  ["fill, fillStyle, stroke, strokeWidth, textColor, fontSize, opacity, roughness, animate", "ItemStyle", "", "See styling."],
+] } },
+{ id: "custom-shape", title: "custom shape", icon: "flag", text: "Give shape your own outline: an absolute M L C Z path with coordinates from 0 to width and 0 to height. Anything else throws an error. Arrows meet its bounding box.", run(el) {
+const tag = { width: 110, height: 50, path: "M0 0 L85 0 L110 25 L85 50 L0 50 Z" };
+drawDiagram(el, {
+  direction: "right",
+  nodes: [{ id: "a", label: "Tag", shape: tag }, { id: "b", label: "Box" }],
+  edges: [{ from: "a", to: "b" }],
+});
+}, tables: { "CustomShape field": [
+  ["path", "string", "required", "Absolute M, L, C, Z."],
+  ["width", "number", "required", "Positive. The path's width."],
+  ["height", "number", "required", "Positive. The path's height."],
+] } },
+{ id: "edges", title: "edges", icon: "arrow-right", text: "Three line styles and five end marks. An edge from a node to itself draws a loop.", run(el) {
+const ends = ["none", "arrow", "triangle", "diamond", "circle"];
+drawDiagram(el, {
+  direction: "right",
+  nodes: ends.flatMap((end) => [{ id: end + "1", label: "A" }, { id: end + "2", label: "B" }]),
+  edges: ends.map((end, i) => ({
+    from: end + "1", to: end + "2", end, start: i === 4 ? "arrow" : "none",
+    line: ["solid", "dashed", "dotted"][i % 3], label: end, fromLabel: "1", toLabel: "*",
+  })),
+});
+}, tables: { "edge field": [
+  ["from, to", "string", "required", "Node ids."],
+  ["label", "string", "none", "Words on the edge. A new line character starts a new line."],
+  ["line", "\"solid\" | \"dashed\" | \"dotted\"", "\"solid\"", "Line style."],
+  ["start", "\"none\" | \"arrow\" | \"triangle\" | \"diamond\" | \"circle\"", "\"none\"", "Mark at the from end."],
+  ["end", "\"none\" | \"arrow\" | \"triangle\" | \"diamond\" | \"circle\"", "\"arrow\"", "Mark at the to end."],
+  ["fromLabel, toLabel", "string", "none", "Words beside each end, such as 1 and *."],
+  ["labelPosition", "\"beside\" | \"on\"", "the diagram's", "`on` breaks the line around the words."],
+  ["routing", "\"curved\" | \"orthogonal\"", "the diagram's", "Route of this edge."],
+  ["seed", "number", "none", "Keeps this edge's wobble."],
+  ["stroke, strokeWidth, textColor, fontSize, opacity, roughness, animate", "LineStyle", "", "See styling."],
+] } },
+{ id: "routing", title: "labels and routing", icon: "link", text: "labelPosition: \"on\" writes the label inside the line and grows the layout to fit; if there is no room, the label goes beside. routing: \"orthogonal\" turns only at right angles. Labels move to stay clear of nodes and each other.", run(el) {
+drawDiagram(el, {
+  routing: "orthogonal",
+  labelPosition: "on",
+  nodes: [{ id: "a", label: "Valid?" }, { id: "b", label: "Save" }, { id: "c", label: "Reject" }],
+  edges: [{ from: "a", to: "b", label: "yes" }, { from: "a", to: "c", label: "no" }],
+});
+} },
+{ id: "groups", title: "groups", icon: "folder", text: "A titled frame around nodes. Groups do not nest: a node belongs to the first group that names it. A group also takes the style fields.", run(el) {
+drawDiagram(el, {
+  nodes: [{ id: "web", label: "Web" }, { id: "api", label: "API" }, { id: "db", label: "DB", shape: "database" }],
+  edges: [{ from: "web", to: "api" }, { from: "api", to: "db" }],
+  groups: [{ id: "front", label: "Frontend", nodes: ["web", "api"], fill: "#dfeae2" }],
+});
+}, tables: { "group field": [
+  ["id", "string", "required", "Name of the group."],
+  ["label", "string", "required", "Title in the corner."],
+  ["nodes", "string[]", "required", "Member ids. Unknown ids are ignored."],
+  ["fill, stroke, textColor, fontSize and the rest", "ItemStyle", "", "See styling."],
+] } },
+{ id: "styling", title: "diagram styling", icon: "settings", text: "Nodes, edges, groups, participants, messages, notes and frames take these fields. style in the options sets them for all, and an item's own field wins. A color holding url( or ; is ignored. Ink is dark by default, so give a dark fill a light textColor and stroke.", run(el) {
+drawDiagram(el, {
+  style: { stroke: "#1d3557", fontSize: 16 },
+  nodes: [
+    { id: "a", label: "Idea", fill: "#fde68a" },
+    { id: "b", label: "Draft", fill: "#2a9d8f", fillStyle: "cross", textColor: "#06403a" },
+    { id: "c", label: "Done", stroke: "#c84b2a", strokeWidth: 4, animate: false },
+  ],
+  edges: [{ from: "a", to: "b" }, { from: "b", to: "c", label: "ship", stroke: "#888", opacity: 0.6, roughness: 3 }],
+});
+}, tables: { "ItemStyle field": styleRows } },
+{ id: "plan", title: "layout only", icon: "map", text: "planDiagram(options) returns where everything goes, without drawing, in drawing units. Use it to place your own content.", run(el) {
+const plan = planDiagram({ nodes: [{ id: "a", label: "One" }, { id: "b", label: "Two" }], edges: [{ from: "a", to: "b" }] });
+write(el.appendChild(document.createElement("div")), "planned");
+const out = el.appendChild(document.createElement("pre"));
+out.style.cssText = "color:inherit;padding:0";
+out.textContent = [...plan.nodes].map(([id, b]) => id + ": x " + Math.round(b.x) + ", y " + Math.round(b.y) + ", w " + Math.round(b.w) + ", h " + Math.round(b.h)).join("\n");
+}, tables: { "DiagramPlan field": [
+  ["nodes", "Map<id, Box>", "", "Box is { x, y, w, h } with x, y at the center."],
+  ["groups", "(Box & { id })[]", "", "Frames."],
+  ["edges", "{ from, to, points, label?, fromLabel?, toLabel?, gap? }[]", "", "Route points and label boxes; `gap` is what an on-line label cuts out."],
+] } },
+{ id: "sequence", title: "sequence", icon: "message", text: "drawSequence(target, options) draws participants and, from top to bottom, messages, notes and frames; renderSequence(options) returns the string. A message to itself loops. Unknown participants are ignored.", run(el) {
+drawSequence(el, {
+  participants: [{ id: "web", label: "Web" }, { id: "api", label: "API", color: "#c84b2a" }],
+  steps: [
+    { from: "web", to: "api", label: "log in", activate: true },
+    { note: "check password", over: ["api"], fill: "#fde68a" },
+    { frame: "alt", label: "ok", elseLabel: "wrong",
+      steps: [{ from: "api", to: "web", label: "token", line: "dashed", deactivate: true }],
+      else: [{ from: "api", to: "api", label: "count it" }] },
+    { frame: "loop", label: "every hour", steps: [{ from: "web", to: "api", label: "refresh" }] },
+    { frame: "opt", label: "if idle", steps: [{ from: "web", to: "api", label: "log out" }] },
+  ],
+});
+}, tables: {
+  "sequence option": [
+    ["participants", "{ id, label, color? } & ItemStyle", "required", "Across the top."],
+    ["steps", "SequenceStep[]", "required", "Messages, notes and frames."],
+    ["style", "ItemStyle", "none", "Defaults for every item."],
+    ["color", "string", "var(--hw-color, #000)", "Ink color."],
+    ["title", "string", "summary of the steps", "Accessible name."],
+    common.pen, common.animate, common.roughness, common.seed, common.dots,
+    ["root, rootMargin, threshold, once, speed, onFinish", "", "", "drawSequence only: the attach options."],
+  ],
+  "message step": [
+    ["from, to", "string", "required", "Participant ids."],
+    ["label", "string", "none", "Words. A new line character starts a new line."],
+    ["line", "\"solid\" | \"dashed\"", "\"solid\"", "Line style."],
+    ["activate", "boolean", "false", "Opens an activation bar on `to`."],
+    ["deactivate", "boolean", "false", "Closes the latest bar on `from`."],
+    ["stroke and other line style fields", "LineStyle", "", "See styling."],
+  ],
+  "note step": [
+    ["note", "string", "required", "The note text."],
+    ["over", "string[]", "required", "Participants it spans."],
+    ["fill and other style fields", "ItemStyle", "", "See styling."],
+  ],
+  "frame step": [
+    ["frame", "\"loop\" | \"alt\" | \"opt\"", "required", "Kind of frame."],
+    ["label", "string", "none", "Condition, shown in brackets."],
+    ["steps", "SequenceStep[]", "required", "Steps inside. Frames nest."],
+    ["else", "SequenceStep[]", "none", "Second part, under a dashed line."],
+    ["elseLabel", "string", "none", "Its condition."],
+    ["fill and other style fields", "ItemStyle", "", "See styling."],
+  ],
+} },
+{ id: "er", title: "ER diagram", icon: "database", text: "A node with rows becomes a table: the label is the title, one line per row. Join them with edges and end labels.", run(el) {
+drawDiagram(el, {
+  direction: "right",
+  nodes: [
+    { id: "users", label: "Users", rows: ["id PK", "email", "name"] },
+    { id: "orders", label: "Orders", rows: ["id PK", "user_id FK", "total"] },
+  ],
+  edges: [{ from: "users", to: "orders", label: "places", end: "none", fromLabel: "1", toLabel: "0..*" }],
+});
+} },
+{ id: "class", title: "class diagram", icon: "code", text: "The same table nodes, with a triangle for inheritance, a diamond for parts and a dashed line for uses.", run(el) {
+drawDiagram(el, {
+  nodes: [
+    { id: "animal", label: "Animal", rows: ["+name: string", "+eat()"] },
+    { id: "dog", label: "Dog", rows: ["+bark()"] },
+    { id: "tail", label: "Tail", rows: [] },
+  ],
+  edges: [
+    { from: "animal", to: "dog", start: "triangle", end: "none" },
+    { from: "dog", to: "tail", start: "diamond", end: "none", line: "dashed" },
+  ],
+});
+} },
+{ id: "mermaid", title: "mermaid", icon: "terminal", text: "Reads part of Mermaid: flowchart, sequenceDiagram, erDiagram and classDiagram. Any other line throws Error(\"Mermaid line N: ...\"), so catch errors on typed input and show them with textContent. Try editing the text.", run(el) {
+const input = el.appendChild(document.createElement("textarea"));
+input.rows = 7;
+input.setAttribute("aria-label", "Mermaid text");
+input.value = `graph LR
+  a([Start]) -->|go| b{Ok?}
+  subgraph sys [System]
+    b -.-> c[(DB)]
+  end`;
+const examples = el.appendChild(document.createElement("div"));
+examples.className = "row";
+const out = el.appendChild(document.createElement("div"));
+const draw = () => {
+  try { drawMermaid(out, { text: input.value }); }
+  catch (error) { out.textContent = error.message; }
+};
+input.oninput = draw;
+const more = {
+  flowchart: input.value,
+  sequence: "sequenceDiagram\n  participant A as Ann\n  A->>+B: hi\n  Note over A,B: greet\n  B-->>-A: hello",
+  er: "erDiagram\n  USERS ||--o{ ORDERS : places\n  USERS {\n    int id PK\n    string email\n  }",
+  class: "classDiagram\n  Animal <|-- Dog\n  Animal : +eat()",
+};
+for (const name in more) {
+  const button = examples.appendChild(document.createElement("button"));
+  button.textContent = name;
+  button.onclick = () => { input.value = more[name]; draw(); };
+}
+draw();
+}, tables: {
+  "Mermaid kind": [
+    ["flowchart / graph", "TD, TB, LR", "", "Nodes id, id[text], id(text), id([text]), id{text}, id[(text)], id@{ shape: cloud|person|none, label: \"text\" }, quoted text, <br/>. Links -->, ---, -.->, <-->, with |label|, chained. subgraph id [title] ... end, one level."],
+    ["sequenceDiagram", "", "", "participant or actor, with as; ->>, -->>, ->, --> with + or -; Note over A,B: text; loop, alt, else, opt ... end. Every message has an arrow head."],
+    ["erDiagram", "", "", "A ||--o{ B : label (.. is dashed); A { ... } with one attribute per line."],
+    ["classDiagram", "", "", "class A { ... }, A : member, <|--, *--, o--, -->, ..>, --, with : label. *-- and o-- look the same."],
+    ["all", "", "", "%% comments, blank lines and a trailing ; are ignored. Mermaid style lines are not read."],
+  ],
+  "Mermaid function": [
+    ["drawMermaid(target, { text, ...options })", "() => void", "", "Draws; returns a cleanup."],
+    ["renderMermaid(text, options)", "string", "", "The svg string."],
+    ["parseMermaid(text)", "{ type: \"diagram\" | \"sequence\", options }", "", "Edit the options (direction, style, routing) before drawing."],
+  ],
+  "Mermaid option": [
+    ["text", "string", "required", "drawMermaid only."],
+    ["shade", "\"hatch\" | \"cross\" | \"solid\"", "none", "Not used by sequences."],
+    ["color", "string", "ink", "Ink color."],
+    ["title", "string", "summary", "Accessible name."],
+    common.pen, common.animate, common.roughness, common.seed, common.dots,
+    ["root, rootMargin, threshold, once, speed, onFinish", "", "", "drawMermaid only: the attach options."],
+  ],
+} },
+]],
+["3D", [
+{ id: "solids", title: "solids", icon: "disc", text: "cube, cuboid, sphere, cylinder, cone and pyramid. Drag to turn, or focus one and use the arrow keys. drawSolid(target, options) returns a cleanup; renderSolid(options) returns the string. Dragging takes over touch gestures on the target, so give each solid its own small box.", run(el) {
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+for (const shape of ["cube", "cuboid", "sphere", "cylinder", "cone", "pyramid"]) {
+  drawSolid(row.appendChild(document.createElement("div")), { shape, size: 120, spin: 20 });
+}
+}, tables: { "solid option": [
+  ["shape", "\"cube\" | \"cuboid\" | \"sphere\" | \"cylinder\" | \"cone\" | \"pyramid\"", "required", "Which solid."],
+  ["dimensions", "{ width?, height?, depth? }", "1 each (cuboid width 1.6)", "Stretch. Cube and sphere keep their proportions."],
+  ...viewRows,
+] } },
+{ id: "dimensions", title: "editing a shape", icon: "ruler", text: "Stretch with dimensions, set colors, line width and line ends. Use cuboid for unequal sides.", run(el) {
+drawSolid(el.appendChild(document.createElement("div")), {
+  shape: "cuboid", dimensions: { width: 1, height: 2, depth: 0.6 }, size: 220,
+  color: "#c84b2a", faceColor: "#dfeae2", strokeWidth: 4, edges: "pointed", turn: 50, tilt: 15,
+});
+} },
+{ id: "corners", title: "corners", icon: "shield", text: "sharp, round or squircle (the app-icon curve), with cornerRadius from 0 to 1.", run(el) {
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+for (const corners of ["sharp", "round", "squircle"]) {
+  for (const shape of ["cube", "cylinder"]) {
+    drawSolid(row.appendChild(document.createElement("div")), { shape, corners, cornerRadius: 0.8, size: 120 });
+  }
+}
+} },
+{ id: "shading", title: "shading", icon: "leaf", text: "hatch, cross or solid. The same three styles shade icons and diagram nodes (shade) and charts (fill).", run(el) {
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+for (const shade of ["hatch", "cross", "solid"]) {
+  drawSolid(row.appendChild(document.createElement("div")), { shape: "cylinder", shade, shadeColor: "#14433a", size: 140 });
+}
+} },
+{ id: "light", title: "light and shadow", icon: "sun", text: "A face gets darker the more it turns from the light, and shadow casts it on the ground. light is [right, up, towards you]. follow makes the light track the pointer.", run(el) {
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+drawSolid(row.appendChild(document.createElement("div")), { shape: "sphere", shade: "solid", shadow: true, follow: true });
+drawSolid(row.appendChild(document.createElement("div")), {
+  shape: "cube", shade: "hatch", shadow: true, light: [1, 1, 0.5],
+  shadowDarkness: 0.6, shadowSoftness: 0.5, shadowColor: "#c84b2a",
+});
+} },
+{ id: "lamp", title: "lamp", icon: "bulb", text: "Give any element as a lamp. It becomes draggable (and works with the arrow keys), stays where you drop it and can light several solids. Read the direction with onLight, then pass it as light and drop the lamp. To hide a lamp use opacity: 0, not display: none.", run(el) {
+const lamp = el.appendChild(document.createElement("div"));
+lamp.style.cssText = "width:48px;height:48px;align-self:flex-end";
+drawIcon(lamp, icons.sun, { size: 48, color: "#c84b2a" });
+const shape = el.appendChild(document.createElement("div"));
+const readout = el.appendChild(document.createElement("code"));
+drawSolid(shape, {
+  shape: "sphere", shade: "solid", shadow: true, lamp,
+  onLight: (light) => (readout.textContent = "light: [" + light + "]"),
+});
+}, tables: { "interaction option (drawSolid and drawBarChart3D)": [
+  ["spin", "number", "0", "Degrees per second. Off with reduced motion."],
+  ["drag", "boolean", "true", "Turn by dragging or with the arrow keys."],
+  ["follow", "boolean", "false", "The light follows the pointer. Needs shade or shadow to show."],
+  ["lamp", "HTMLElement | string", "none", "An element that acts as the light. `follow` overrides it."],
+  ["onLight", "(light: Vec) => void", "none", "Told where the light is when lamp or follow moves it."],
+  ["root, rootMargin, threshold, once, speed, onFinish", "", "", "The attach options."],
+] } },
+{ id: "bars3d", title: "3D bars", icon: "bar-chart", text: "A bar chart with depth, with the same view, light, shade and interaction options. drawBarChart3D(target, options) or renderBarChart3D(options). Negative values count as 0.", run(el) {
+drawBarChart3D(el.appendChild(document.createElement("div")), {
+  data: [{ label: "Mon", value: 3 }, { label: "Tue", value: 7, color: "#c84b2a" }, { label: "Wed", value: 5 }],
+  shade: "cross", shadow: true, corners: "round", width: 300,
+});
+}, tables: { "3D bar option": [
+  ["data", "{ label, value, color? }[]", "required", "One bar each."],
+  ["width", "number", "360", "px."],
+  ["height", "number", "240", "px."],
+  ...viewRows.filter((row) => row[0] !== "size"),
+] } },
+]],
+["More", [
+{ id: "themes", title: "themes", icon: "image", text: "applyTheme(target, name) sets paper, ink and ruled lines on an element and returns an undo. A pen cannot be set from CSS, so pass the theme's pen to what you draw inside.", run(el) {
+let undo = () => {};
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+const board = el.appendChild(document.createElement("div"));
+board.style.cssText = "padding:16px;border-radius:12px";
+const show = (name) => {
+  undo();
+  undo = applyTheme(board, name);
+  const { pen, colors } = themes[name];
+  board.innerHTML = "<div></div><div></div>";
+  write(board.firstChild, "Today's lesson", { pen });
+  drawChart(board.lastChild, { type: "bar", pen, width: 300, data: [{ label: "Mon", value: 9, color: colors[0] }, { label: "Tue", value: 6, color: colors[1] }] });
+};
+for (const name in themes) {
+  const button = row.appendChild(document.createElement("button"));
+  button.textContent = name;
+  button.onclick = () => show(name);
+}
+show("chalkboard");
+}, tables: { "theme (themes[name])": [
+  ["chalkboard", "pen chalk, font Kalam", "ink #efece2, paper #24362f", "colors #a6caf2 #f4a595 #b7dba6 #f2d27a; lines 48px apart."],
+  ["notebook", "pen pen, font Caveat", "ink #2b2a28, paper #f7f3ea", "colors #3f66a8 #b4493a #4f7d45 #a8760a; lines 32px apart."],
+  ["blueprint", "pen pen, font Patrick Hand", "ink #eef3ff, paper #2f4a73", "colors #ffd166 #9ee6ff #c3f0b0 #ffb3a7; a 32px grid."],
+], "Theme field": [
+  ["pen", "Pen", "", "Pass to write and the draw functions."],
+  ["ink, paper", "string", "", "Set as --hw-color, --hw-paper, color and background."],
+  ["font", "BodyFont", "", "A suggestion for applyFont; not loaded for you."],
+  ["colors", "string[]", "", "Series colors that read on this paper."],
+  ["lines", "{ color, gap, columns? }", "", "The ruled lines."],
+] } },
+{ id: "fonts", title: "body fonts", icon: "book", text: "For long text use a handwriting font instead of drawn letters. applyFont(target, name) loads it from Google Fonts the first time and returns an undo. Characters a font lacks use the element's own font. bodyFonts lists the names.", run(el) {
+write(el.appendChild(document.createElement("div")), "a drawn title");
+const text = el.appendChild(document.createElement("p"));
+text.textContent = "Long text stays easy to read in a handwriting font.";
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+for (const name of ["Patrick Hand", "Kalam", "Caveat"]) {
+  const button = row.appendChild(document.createElement("button"));
+  button.textContent = name;
+  button.onclick = () => applyFont(text, name);
+}
+applyFont(text);
+}, tables: { "font": [
+  ["Patrick Hand", "BodyFont", "default", "Latin, Latin extended, Vietnamese."],
+  ["Kalam", "BodyFont", "", "Latin, Latin extended, Devanagari."],
+  ["Caveat", "BodyFont", "", "Latin, Latin extended, Cyrillic."],
+] } },
+{ id: "export", title: "export", icon: "save", text: "In the browser, save what is drawn inside an element as a standalone SVG or a looping GIF. Colors are resolved. Ordinary HTML text and CSS around the drawing are not included. Both fail if nothing is drawn inside. A GIF records the draw-in, not spinning.", run(el) {
+const art = el.appendChild(document.createElement("div"));
+write(art, "save me");
+const status = el.appendChild(document.createElement("small"));
+const save = (blob, name) => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  status.textContent = name + ", " + blob.size + " bytes";
+};
+const row = el.appendChild(document.createElement("div"));
+row.className = "row";
+const svg = row.appendChild(document.createElement("button"));
+svg.textContent = "Download SVG";
+svg.onclick = () => save(new Blob([toSVG(art)], { type: "image/svg+xml" }), "drawing.svg");
+const gif = row.appendChild(document.createElement("button"));
+gif.textContent = "Download GIF";
+gif.onclick = async () => save(await toGIF(art, { scale: 2, fps: 20, background: "#fdfcf8" }), "drawing.gif");
+}, tables: { "GIF option": [
+  ["fps", "number", "20", "Frames per second."],
+  ["scale", "number", "1", "Pixels per CSS pixel; 2 for sharp output."],
+  ["background", "string", "\"#fff\"", "Color behind the ink."],
+] } },
+{ id: "react", title: "react", icon: "cpu", text: "Components from glyphed.js/react, for React 18 and 19. Each takes the options of its draw function as props, plus as, className and style. A drawing redraws only when a prop's value changes (functions are compared by their source text; use key to force it). There are no solid or sparkline components: use a ref and an effect.", code: `import { useEffect, useRef } from "react";
+import { drawSolid } from "glyphed.js";
+import { icons } from "glyphed.js/icons";
+import {
+  Glyphed, GlyphedIcon, GlyphedChart, GlyphedDiagram, GlyphedSequence,
+  GlyphedMermaid, GlyphedAnnotation, GlyphedBody,
+} from "glyphed.js/react";
+
+function Solid() {
+  const ref = useRef(null);
+  useEffect(() => drawSolid(ref.current, { shape: "cube", spin: 20 }), []);
+  return <div ref={ref} />;
+}
+
+export default function Page() {
+  return (
+    <>
+      <Glyphed as="h1" text="Hello :heart:" icons={icons} pen="marker" speed={2} />
+      <GlyphedIcon icon={icons.rocket} size={48} />
+      <GlyphedChart type="bar" data={[{ label: "Mon", value: 3 }]} />
+      <GlyphedDiagram nodes={[{ id: "a", label: "Draft" }, { id: "b", label: "Ship" }]} edges={[{ from: "a", to: "b" }]} />
+      <GlyphedSequence participants={[{ id: "a", label: "Ann" }, { id: "b", label: "Bo" }]} steps={[{ from: "a", to: "b", label: "hi" }]} />
+      <GlyphedMermaid text={"graph LR\\n  a --> b"} />
+      <p>This is <GlyphedAnnotation type="circle">important</GlyphedAnnotation>.</p>
+      <GlyphedBody font="Kalam">Long text.</GlyphedBody>
+      <Solid />
+    </>
+  );
+}`, tables: { "component": [
+  ["Glyphed", "text (required) + write options", "as \"span\"", "Server renders plain text; the client draws over it."],
+  ["GlyphedIcon", "icon (required) + drawIcon options", "as \"span\"", "An icon."],
+  ["GlyphedChart", "drawChart options", "as \"div\"", "A chart. Empty on the server, like the next three."],
+  ["GlyphedDiagram", "drawDiagram options", "as \"div\"", "A diagram."],
+  ["GlyphedSequence", "drawSequence options", "as \"div\"", "A sequence diagram."],
+  ["GlyphedMermaid", "text (required) + Mermaid options", "as \"div\"", "Throws on text it cannot read: use an error boundary."],
+  ["GlyphedAnnotation", "children + annotate options (type required)", "as \"span\"", "Marks its children; redraws when their text or size changes."],
+  ["GlyphedBody", "children, font", "as \"div\", font \"Patrick Hand\"", "Children in a handwriting font."],
+], "wrapper prop": [
+  ["as", "ElementType", "span or div (above)", "Element to render."],
+  ["className", "string", "none", "Class of that element."],
+  ["style", "CSSProperties", "none", "Style of that element."],
+] } },
+{ id: "classes", title: "class names", icon: "tag", text: "Every class the library writes, to style or to query.", tables: { "class": [
+  ["hw-sentence", "span", "", "Wraps one renderText call; carries aria-label."],
+  ["hw-token", "span", "", "A word and the space before it."],
+  ["hw-word", "svg", "", "One word (or run of spaces)."],
+  ["hw-letter", "path", "", "One letter."],
+  ["hw-copy", "span", "", "Invisible selectable text."],
+  ["hw-inline-icon", "g", "", "An icon inside text."],
+  ["hw-draw", "svg", "", "Every drawing; what attach looks for."],
+  ["hw-visible", "added class", "", "Set once drawing has started."],
+  ["hw-stroke", "path", "", "Every drawn stroke."],
+  ["hw-fill", "path", "", "A solid diagram fill."],
+  ["hw-shade, hw-shade-stroke", "g, path", "", "Shading."],
+  ["hw-icon, hw-icon-stroke", "svg, path", "", "Icons."],
+  ["hw-hover, hw-hover-<name>", "g", "", "Hover motion."],
+  ["hw-annotation, hw-annotation-stroke, hw-annotation-host, hw-note", "svg, path, span, g", "", "Annotations and arrow notes."],
+  ["hw-chart, hw-chart-stroke, hw-chart-label, hw-chart-mark", "svg, path, g, g", "", "Charts."],
+  ["hw-sparkline", "svg", "", "Sparklines."],
+  ["hw-diagram, hw-diagram-node, hw-diagram-edge, hw-diagram-group, hw-diagram-label, hw-diagram-icon, hw-diagram-stroke", "svg, g, path", "", "Diagrams. Nodes and groups carry data-id; edges data-from and data-to."],
+  ["hw-sequence, hw-seq-participant, hw-seq-lifeline, hw-seq-message, hw-seq-note, hw-seq-frame, hw-seq-frame-fill, hw-seq-activation, hw-seq-label, hw-seq-stroke", "svg, g, path", "", "Sequence diagrams."],
+  ["hw-solid, hw-solid-stroke", "svg, path", "", "3D."],
+] } },
+{ id: "api", title: "all exports", icon: "clipboard", text: "Everything you can import. render functions return strings and need no DOM; the others work on the page.", tables: {
+  "function (glyphed.js)": [
+    ["write(target, text, options?)", "() => void", "", "Render and draw text."],
+    ["renderText(text, options?)", "string", "", "Text markup."],
+    ["attach(el, options?)", "() => void", "", "Draw on scroll."],
+    ["animateWriting(el, { speed }?)", "DrawingControls", "", "Draw now."],
+    ["controls(el)", "DrawingControls", "", "Pause, resume, replay, finished."],
+    ["renderIcon(icon, options?)", "string", "", "Icon svg."],
+    ["drawIcon(target, icon, options?)", "() => void", "", "Draw an icon."],
+    ["icon(name, strokes)", "Icon", "", "Make an icon."],
+    ["sketch(d, rng?, options?)", "string", "", "Wobble a path."],
+    ["renderAnnotation(width, height, options)", "string", "", "Annotation svg."],
+    ["annotate(target, options)", "{ redraw, remove }", "", "Mark an element."],
+    ["renderChart(options)", "string", "", "Chart svg."],
+    ["drawChart(target, options)", "() => void", "", "Draw a chart."],
+    ["renderSparkline(values, options?)", "string", "", "Sparkline svg."],
+    ["renderDiagram(options)", "string", "", "Diagram svg."],
+    ["drawDiagram(target, options)", "() => void", "", "Draw a diagram."],
+    ["planDiagram(options)", "DiagramPlan", "", "Layout only."],
+    ["renderSequence(options)", "string", "", "Sequence svg."],
+    ["drawSequence(target, options)", "() => void", "", "Draw a sequence diagram."],
+    ["parseMermaid(text)", "{ type, options }", "", "Read Mermaid."],
+    ["renderMermaid(text, options?)", "string", "", "Mermaid to svg."],
+    ["drawMermaid(target, options)", "() => void", "", "Draw Mermaid."],
+    ["renderSolid(options)", "string", "", "Solid svg."],
+    ["drawSolid(target, options)", "() => void", "", "Draw a solid."],
+    ["renderBarChart3D(options)", "string", "", "3D bars svg."],
+    ["drawBarChart3D(target, options)", "() => void", "", "Draw 3D bars."],
+    ["applyTheme(target, name)", "() => void", "", "Themed sheet."],
+    ["applyFont(target, name?)", "() => void", "", "Handwriting body font."],
+    ["toSVG(el)", "string", "", "Export SVG."],
+    ["toGIF(el, options?)", "Promise<Blob>", "", "Export GIF."],
+    ["seek(el, ms)", "number", "", "Hold at a time."],
+    ["fitGrain(root)", "void", "", "Size pencil and chalk grain for markup you inserted."],
+  ],
+  "value (glyphed.js)": [
+    ["hands", "Record<name, Hand>", "", "The named hands."],
+    ["themes", "Record<ThemeName, Theme>", "", "The themes."],
+    ["bodyFonts", "BodyFont[]", "", "Font names."],
+    ["chartPalette", "string[]", "#2458be #c63d24 #077d62 #8a4fb8 #b06f00 #0a7fa8", "Chart colors, checked for color blindness."],
+    ["shapes", "object", "", "Path helpers."],
+    ["annotationBleed", "number", "12", "Margin of an annotation svg."],
+  ],
+  "TypeScript type": [
+    ["RenderTextOptions, PlayOptions, DrawingControls, AttachOptions", "writing", "", "Text and animation."],
+    ["Hand, HandChoice, Pen", "writing", "", "Hands and pens."],
+    ["Icon, RenderIconOptions, DrawIconOptions", "icons", "", "Icons."],
+    ["Annotation, AnnotationType, AnnotationOptions, AnnotateOptions", "marks", "", "Annotations."],
+    ["ChartDatum, ChartOptions, DrawChartOptions, SparklineOptions", "charts", "", "Charts."],
+    ["DiagramNode, DiagramEdge, DiagramOptions, DrawDiagramOptions, DiagramPlan, Box, CustomShape, ItemStyle, LineStyle", "diagrams", "", "Diagrams."],
+    ["SequenceStep, SequenceOptions, DrawSequenceOptions, MermaidStyle, DrawMermaidOptions", "diagrams", "", "Sequence and Mermaid."],
+    ["SolidShape, SolidOptions, BarChart3DOptions, ViewOptions, InteractiveOptions, Vec, Shade, SketchOptions", "3D and shading", "", "3D."],
+    ["Theme, ThemeName, BodyFont", "page", "", "Themes and fonts."],
+    ["GlyphedProps, GlyphedIconProps, GlyphedChartProps, GlyphedDiagramProps, GlyphedSequenceProps, GlyphedMermaidProps, GlyphedAnnotationProps, GlyphedBodyProps, WrapperProps", "glyphed.js/react", "", "Component props."],
+  ],
+} },
+{ id: "access", title: "accessibility", icon: "eye", text: "With reduced motion on, drawings appear at once and solids do not spin. Text carries its real words for screen readers (the drawn paths are hidden from them) and can be selected and copied. Charts, diagrams and solids are images with a name made from their content, or your title. Icons and sparklines are hidden unless you give a label. Lamps and solids work with the keyboard." },
+{ id: "licence", title: "licence", icon: "info", text: "PolyForm Shield 1.0.0. Free to use, including in commercial websites and apps, but not to provide a product that competes with glyphed.js or with a product its author provides using it. Source-available, not open source. Versions up to 2.0.1 stay under ISC." },
+]],
+];
+
+/* Tables whose columns are not name, type, default, description. */
+const HEADS = {
+  "named hand": ["lean, wide, tall, wobble, round, bounce, weight, uneven", "Default", "Looks"],
+  "import from": ["Kind", "", "What is in it"],
+  "pen": ["Width and opacity", "Default", "Looks"],
+  "set": ["Kind", "", "What is covered"],
+  "theme (themes[name])": ["Pen and font", "Ink and paper", "Colors and lines"],
+  "font": ["Type", "Default", "Scripts"],
+  "component": ["Props", "Renders", "What it does"],
+  "class": ["Element", "", "What it is"],
+  "Mermaid kind": ["Directions", "", "What is read"],
+  "function (glyphed.js)": ["Returns", "", "What it does"],
+  "value (glyphed.js)": ["Type", "Value", "What it is"],
+  "TypeScript type": ["Group", "", "For"],
+  "controls(el) member": ["Type", "", "What it does"],
+  "shapes helper (each returns a path string)": ["Returns", "Default", "Draws"],
+};
+const make = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const body = (fn) => fn.toString().replace(/^[^{]*\{\n?/, "").replace(/\n?\}$/, "");
+async function copy(button, text, back) {
+  try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; } catch { button.textContent = "Select and copy"; }
+  setTimeout(back, 1500);
+}
+/* A small highlighter: comment, string, tag, keyword, number, function name. */
+const TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(<\/?[A-Za-z][\w.-]*|\/?>)|\b(const|let|var|for|of|in|if|else|return|import|from|export|default|function|new|await|async|try|catch|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_$][\w$]*)(?=\()/g;
+function highlight(code) {
+  const out = make("code");
+  let last = 0;
+  for (const m of code.matchAll(TOKEN)) {
+    const kind = "cstknf"[m.slice(1).findIndex((part) => part !== undefined)];
+    out.append(code.slice(last, m.index), make("span", { className: kind, textContent: m[0] }));
+    last = m.index + m[0].length;
+  }
+  out.append(code.slice(last));
+  return out;
+}
+function copyable(code) {
+  const b = make("button", { type: "button", textContent: "Copy" });
+  b.onclick = () => copy(b, code, () => (b.textContent = "Copy"));
+  return make("div", { className: "code" }, make("pre", { tabIndex: 0 }, highlight(code)), b);
+}
+function table(name, rows) {
+  const heads = [name, ...(HEADS[name] || ["Type", "Default", "What it does"])];
+  const unused = (i) => !heads[i] && rows.every((row) => !row[i]);
+  const cell = (value, i) => {
+    const td = make("td", { className: value ? "" : "empty", hidden: unused(i) });
+    td.dataset.label = heads[i];
+    if (i === 3) td.append(...value.split("`").map((part, j) => (j % 2 ? make("code", { textContent: part }) : part)));
+    else if (value) td.append(make("code", { textContent: value }));
+    return td;
+  };
+  return make("div", { className: "scroll" }, make("table", {},
+    make("thead", {}, make("tr", {}, ...heads.map((h, i) => make("th", { textContent: h, hidden: unused(i) })))),
+    make("tbody", {}, ...rows.map((row) => make("tr", {}, ...row.map(cell))))));
+}
+
+/* 1. The words, code and tables: these need nothing from the CDN. */
+const toc = document.querySelector("#toc");
+const headings = [], examples = [], marks = [];
+let gallery;
+for (const [group, items] of docs) {
+  toc.append(make("b", { textContent: group }));
+  for (const d of items) {
+    const mark = make("span", { ariaHidden: "true" });
+    marks.push([mark, d.icon]);
+    toc.append(make("a", { href: "#" + d.id }, mark, d.title));
+    const heading = make("h2", { className: "title", textContent: d.title });
+    const s = make("section", { id: d.id }, heading, make("p", { textContent: d.text }));
+    main.append(s);
+    headings.push([heading, d.title]);
+    if (d.code) s.append(copyable(d.code));
+    if (d.run) {
+      const out = make("div", { className: "out" });
+      const again = make("button", { type: "button", textContent: "Draw again" });
+      s.append(make("div", { className: "example" }, copyable(body(d.run)), out), make("div", { className: "bar" }, again));
+      examples.push([d, out, again]);
+    }
+    if (d.gallery) {
+      const find = make("input", { id: "find", type: "search", placeholder: "Search icons", ariaLabel: "Search icons" });
+      const count = make("p", { ariaLive: "polite" });
+      const grid = make("div", { className: "grid" });
+      s.append(find, count, grid);
+      gallery = { find, count, grid };
+    }
+    for (const [name, rows] of Object.entries(d.tables || {})) s.append(table(name, rows));
+  }
+}
+const spy = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (e.isIntersecting) toc.querySelectorAll("a").forEach((a) => a.setAttribute("aria-current", a.hash === "#" + e.target.id));
+}), { rootMargin: "0px 0px -75% 0px" });
+main.querySelectorAll("section").forEach((s) => spy.observe(s));
+const menu = document.querySelector("#menu");
+menu.onclick = () => menu.setAttribute("aria-expanded", toc.classList.toggle("open"));
+toc.onclick = (e) => { if (e.target.closest("a")) { toc.classList.remove("open"); menu.setAttribute("aria-expanded", false); } };
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+
+/* 2. The drawings. */
+try {
+  const [G, I] = await Promise.all([import(CDN + "/+esm"), import(CDN + "/icons/+esm")]);
+  ({ write, renderText, attach, animateWriting, controls, annotate, renderAnnotation, drawIcon, renderIcon, icon, shapes, sketch, hands, themes,
+    drawChart, renderChart, renderSparkline, chartPalette, drawDiagram, planDiagram, drawSequence, drawMermaid, parseMermaid,
+    drawSolid, drawBarChart3D, applyTheme, applyFont, toSVG, toGIF, seek } = G);
+  icons = I.icons;
+} catch (e) {
+  main.prepend(make("p", { role: "alert", textContent: "Could not load glyphed.js from the CDN, so the examples are not drawn. Reload to try again." }));
+  examples.forEach(([, out, again]) => { out.textContent = "Not drawn: the library did not load."; again.disabled = true; });
+  throw e;
+}
+
+for (const [mark, name] of marks) drawIcon(mark, icons[name], { size: 16, animate: false });
+for (const [heading, title] of headings) write(heading, title);
+
+
+const lazy = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (e.isIntersecting) { lazy.unobserve(e.target); e.target.start(); }
+}), { rootMargin: "100px" });
+for (const [d, out, again] of examples) {
+  // A fresh box each time, so old observers and theme styles go with the old one.
+  let box = out;
+  box.start = () => d.run(box);
+  again.onclick = () => { const next = box.cloneNode(false); next.removeAttribute("style"); box.replaceWith(next); box = next; d.run(box); };
+  lazy.observe(box);
+}
+
+const tiles = Object.entries(icons).sort(([a], [b]) => a.localeCompare(b)).map(([name, value]) => {
+  const art = make("span");
+  const tile = make("button", { type: "button", title: "Copy :" + name + ":" }, art, name);
+  tile.dataset.name = name;
+  tile.onclick = () => copy(tile, ":" + name + ":", () => tile.replaceChildren(art, name));
+  tile.start = () => drawIcon(art, value, { size: 32, animate: false });
+  gallery.grid.append(tile);
+  lazy.observe(tile);
+  return tile;
+});
+gallery.find.oninput = () => {
+  const q = gallery.find.value.trim().toLowerCase();
+  let shown = 0;
+  for (const tile of tiles) if (!(tile.hidden = !tile.dataset.name.includes(q))) shown++;
+  gallery.count.textContent = shown + " of " + tiles.length + " icons";
+};
+gallery.find.oninput();
+</script>
+</body>
+</html>

@@ -15,3 +15,11 @@ The studio editor is a separate, private project.
 npm install
 npm test
 ```
+
+## Install the skill
+
+Teaches Claude Code to draw with glyphed.js:
+
+```bash
+npx skills add a-elhaag/glyphed.js -g
+```

@@ -645,23 +645,17 @@ drawChart("#marks", { type: "bar", pen, data: [{ label: "Mon", value: 9, color: 
 
 ## Body fonts
 
-For long text, use a handwriting font instead of drawn letters: `"Patrick Hand"` (neat print, the default), `"Kalam"` or `"Caveat"`. The font is loaded from Google Fonts when you first call it.
+For long text, use one of our own handwriting fonts instead of drawn letters: `"Inkling"` (neat, the default), `"Quillow"`, `"Scribbloo"`, `"Tiltwind"`, `"Lankytop"`, `"Plumpkin"` or `"Thudmark"`. The fonts ship with the package, made from the library's own letters, and load only when you first call it. No outside font service is used.
 
 ```js
 import { applyFont } from "glyphed.js";
 
-applyFont("article", "Patrick Hand");
+applyFont("article", "Inkling");
 ```
 
-In React, `<GlyphedBody font="Kalam">…</GlyphedBody>` (from `glyphed.js/react`) does the same and undoes it on unmount. Each theme suggests one as `themes[name].font`; `applyTheme` does not load it.
+In React, `<GlyphedBody font="Quillow">…</GlyphedBody>` (from `glyphed.js/react`) does the same and undoes it on unmount. Each theme suggests one as `themes[name].font`; `applyTheme` does not load it.
 
-| Font | Latin, Latin extended | Cyrillic | Greek | Arabic | Also |
-| ---- | --------------------- | -------- | ----- | ------ | ---- |
-| Patrick Hand | yes | no | no | no | Vietnamese |
-| Kalam | yes | no | no | no | Devanagari |
-| Caveat | yes | yes | no | no | |
-
-Characters a font lacks are shown in the element's own font.
+The fonts cover Latin (with accents), Russian Cyrillic, Greek and digits. They have no Arabic; those letters keep the element's own font.
 
 ## License
 

@@ -16,7 +16,7 @@ const page = () =>
     h(GlyphedDiagram, { nodes: [{ id: "a", label: "a" }], edges: [] }),
     h(GlyphedSequence, { participants: [{ id: "a", label: "a" }], steps: [], className: "seq" }),
     h(GlyphedAnnotation, { type: "underline" }, "marked"),
-    h(GlyphedBody, { font: "Kalam", className: "body" }, "long text"),
+    h(GlyphedBody, { font: "Quillow", className: "body" }, "long text"),
     h(GlyphedMermaid, { text: "graph TD\n a --> b", className: "mmd" }),
   );
 

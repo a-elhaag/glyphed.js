@@ -1,366 +1,474 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>glyphed.js · make it feel human</title>
-<meta name="description" content="Hand-drawn text, 3D shapes, charts, diagrams and icons that animate on your landing page.">
-<link rel="icon" href="favicon.svg">
+<title>glyphed.js — make it feel human</title>
+<meta name="claude:search" content="Landing page for glyphed.js, a web library that draws text, icons, charts, diagrams and 3D shapes as live hand-drawn SVG. Visitors type their own words, change hand and pen, stack takes to see every render differ, and try each drawing type.">
+<meta name="description" content="glyphed.js draws text, icons, diagrams, charts and 3D shapes by hand, live, as animated SVG. Zero dependencies.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
-  :root { --paper: #f4f1e8; --ink: #14433a; --red: #c84b2a; --blue: #1f6f5c; --dot: #14433a22; }
-  body.chalk { --paper: #24362f; --ink: #efece2; --red: #f4a595; --blue: #a9e0c8; --dot: #ffffff14; }
-  body.chalk .wall span:hover { --hw-color: #14433a; }
-  body.marker .frame path { stroke-width: 4; }
-  body.pencil .frame path { stroke-width: 1.7; stroke-opacity: .85; }
-  body.chalk .frame path { stroke-width: 3.4; stroke-opacity: .9; }
-  /* The library's grain is sized in drawing units, so it turns to blotches on large letters. Grain in screen pixels instead. */
-  body.chalk g[filter], body.pencil g[filter] { filter: none; }
-  body.chalk svg:not(.frame) { mask-clip: no-clip; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  body.pencil svg:not(.frame) { mask-clip: no-clip; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  * { box-sizing: border-box; }
-  html { overflow-x: clip; }
-  body { margin: 0; overflow-x: clip; background: var(--paper) radial-gradient(var(--dot) 1px, transparent 1.5px) 0 0 / 24px 24px; color: var(--ink); font: 23px/1.7 system-ui, sans-serif; --hw-color: var(--ink); --hw-paper: var(--paper); }
-  a { color: inherit; }
-  [data-hand] .hw-word, .hand .hw-word { height: 1em; width: auto; overflow: visible; vertical-align: middle; }
-  [data-hand] { word-spacing: .1em; }
-  [data-box], [data-swipe] { position: relative; isolation: isolate; }
-  [data-box] > .frame, [data-swipe] > .frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; pointer-events: none; }
-  .frame path { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-  :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
-  nav { position: fixed; z-index: 20; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: center; }
-  nav button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-  nav a, nav button { text-decoration: none; font-size: 20px; line-height: 1; padding: 9px 16px; display: flex; gap: 8px; align-items: center; transition: transform .2s; --hw-color: var(--ink); }
-  nav a:hover, nav button:hover { transform: translateY(-2px); }
-  nav a:first-child { margin-right: auto; padding-left: 8px; }
-  #mark { width: 30px; height: 30px; }
-
-  #object { position: fixed; z-index: 2; left: 0; top: 0; width: 420px; height: 420px; margin: -210px 0 0 -210px; --hw-color: var(--ink); cursor: grab; touch-action: pan-y; }
-  #object svg { width: 100%; height: 100%; }
-
-  .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; text-align: center; }
-  .giant { font-size: min(22vw, 23vh); line-height: 1.08; margin: 0; white-space: nowrap; }
-  .giant > span { display: block; will-change: transform; }
-  .giant > span:nth-child(2) { --hw-color: var(--red); }
-  .hero p { position: relative; z-index: 3; max-width: 620px; margin: 3vh 24px 0; font-size: clamp(22px, 2.6vw, 30px); }
-
-
-  .say { position: relative; z-index: 3; min-height: 190vh; }
-  .say p { position: sticky; top: 18vh; max-width: 15em; margin: 0; padding: 0 6vw; font-size: clamp(40px, 6.6vw, 92px); line-height: 1.25; }
-  .say i { font-style: normal; opacity: .14; transition: opacity .25s, color .25s; }
-  .say i.lit { opacity: 1; }
-  .say i.key.lit { --hw-color: var(--red); }
-
-  .stack { position: relative; z-index: 4; max-width: 1100px; margin: 0 auto; padding: 0 20px 6vh; }
-  .card { position: sticky; top: calc(80px + var(--i) * 16px); height: min(640px, calc(100vh - 170px)); margin-bottom: 12vh; border-radius: 36px; padding: clamp(22px, 4vw, 48px); display: flex; flex-direction: column; gap: 14px; transform-origin: 50% 0; color: var(--ink); --hw-color: var(--ink); }
-  .card h2 { font-size: clamp(40px, 4.6vw, 62px); line-height: 1.15; margin: 0; width: fit-content; max-width: 100%; }
-  .card p { margin: 0; font-size: 28px; }
-  .demo { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-  .demo svg.hw-chart { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .look { position: absolute; z-index: 5; right: 22px; top: 22px; border: 0; background: none; color: inherit; font: inherit; font-size: 20px; line-height: 1; padding: 10px 16px; cursor: pointer; }
-  .look:hover { transform: translateY(-2px); }
-  /* Notebook page: everything centred on ruled lines. */
-  .ruled { text-align: center; align-items: center; }
-  .ruled .demo { width: 100%; }
-  .field { width: 100%; max-width: 420px; height: 62px; flex: none; display: grid; place-items: center; font-size: 26px; }
-  .field input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: text; font-size: 20px; }
-  .field:focus-within { outline: 3px dashed var(--ink); outline-offset: 6px; }
-  #typed { font-size: clamp(56px, 12vw, 170px); min-height: 1.2em; max-width: 100%; text-align: center; }
-  /* Graph paper: the shape fills the sheet, words sit in the corner. */
-  .graph .demo { position: absolute; inset: 0; }
-  .graph > div:first-of-type { position: relative; z-index: 1; margin-top: auto; max-width: 380px; pointer-events: none; }
-  /* Taped-in chart. */
-  .tape { position: absolute; top: -12px; width: 130px; height: 34px; }
-  .tape.left { left: -26px; transform: rotate(-32deg); }
-  .tape.right { right: -26px; transform: rotate(32deg); }
-  #chart { flex: 1; width: 100%; min-height: 0; position: relative; }
-  /* Blueprint. */
-  .card.blue { --paper: #14433a; --ink: #f4f1e8; --hw-paper: #14433a; }
-  #flow { width: 100%; height: 100%; min-height: 0; }
-  #flow svg { width: 100%; height: 100%; }
-  /* Three postcards. */
-  .posts { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: center; }
-  .post { height: 70%; min-width: 0; display: grid; place-items: center; padding: 12px; font-size: clamp(30px, 3.4vw, 52px); }
-  .post:nth-child(1) { transform: rotate(-4deg); }
-  .post:nth-child(2) { transform: rotate(2deg) translateY(-18px); }
-  .post:nth-child(3) { transform: rotate(5deg); }
-  /* Sticker sheet. */
-  .sheet > div:first-of-type { text-align: right; align-self: flex-end; }
-  .sheet h2, .sheet p { margin-left: auto; }
-  .sheet .demo { order: -1; margin-top: 44px; }
-  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; width: 100%; height: 100%; align-content: center; overflow: hidden; }
-  .wall span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; transition: transform .2s ease-out, background .2s; }
-  .wall span:hover { transform: scale(1.1); background: #ff9a7d; --hw-color: #14433a; }
-
-  .end { position: relative; z-index: 3; min-height: 120vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 0 20px 6vh; }
-  .end h2 { font-size: min(17vw, 24vh); line-height: 1.1; margin: 0 0 4vh; --hw-color: var(--blue); }
-  #code { text-align: left; max-width: 100%; padding: 20px 26px; font-size: clamp(15px, 2vw, 21px); line-height: 1.9; }
-  #code div { min-height: 1em; }
-  .button { display: inline-block; margin-top: 26px; font-size: 30px; line-height: 1; text-decoration: none; padding: 18px 34px; --hw-color: var(--ink); }
-
-  .giant { cursor: pointer; }
-  .note { display: none; position: absolute; font-size: 24px; --hw-color: var(--blue); pointer-events: none; }
-  .note > svg { width: 90px; height: 60px; overflow: visible; fill: none; stroke: var(--blue); stroke-width: 2.4; stroke-linecap: round; }
-  .doodle { position: absolute; z-index: 1; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none; color: var(--red); --hw-color: var(--red); }
-  @media (min-width: 761px) {
-    .hero { position: relative; align-items: flex-start; text-align: left; padding-left: 7vw; }
-    .hero p { margin-left: 0; margin-right: 0; }
-    .say p { max-width: 66vw; }
-    .note { display: flex; flex-direction: column; align-items: flex-start; }
-    .note.one { left: 57vw; top: 14vh; max-width: 40vw; }
-    .note.two { left: 80vw; top: 76vh; flex-direction: column-reverse; }
-  }
-  @media (max-width: 760px) {
-    .giant { font-size: min(31vw, 20vh); }
-    .card { top: calc(70px + var(--i) * 10px); border-radius: 26px; }
-    .card p { font-size: 21px; line-height: 1.5; }
-    .card h2 { font-size: 36px; }
-    .ruled, .sheet, .graph > div:first-of-type { padding-top: 0; }
-    .card:not(.sheet) .look { top: auto; bottom: 14px; }
-    .graph > div:first-of-type { margin-top: 0; }
-    .card.blue .demo { margin-bottom: 48px; }
-    .sheet > div:first-of-type { margin-top: 0; }
-    .posts { grid-template-columns: 1fr; gap: 10px; }
-    .post { height: 90%; }
-    .post:nth-child(2) { transform: rotate(2deg); }
-    nav a:not(:first-child), nav button.pen { padding: 8px 9px; font-size: 15px; }
-    .pen-label { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .say i { opacity: 1; } }
+:root{--ink:#161917;--green:#14433a;--green-2:#2f6b5a;--mint:#dfeae2;--peach:#ffe6dd;--paper:#f7f5ef;--coral:#ff7a59;--coral-text:#c84b2a;--card:#fdfcf8;--line:rgba(20,67,58,.28);--hw-color:var(--green);--hw-paper:var(--paper);color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:19px/1.55 Inkling,system-ui,sans-serif;overflow-x:clip}
+@font-face{font-family:Inkling;src:url(Inkling.woff2) format("woff2");font-display:swap}
+a{color:var(--coral-text)}
+:focus-visible{outline:2px solid var(--coral-text);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:72px 0 8px}
+.h2{--hw-color:var(--green)}
+#try .h2,#marks .h2,#charts .h2,#solids .h2,#more .h2{--hw-color:var(--coral)}
+.band{margin-top:72px;padding:56px 0;box-shadow:0 0 0 100vmax var(--band);background:var(--band);clip-path:inset(0 -100vmax)}
+#draws{--band:var(--green);color:var(--paper);--hw-color:var(--paper)}
+#draws .h2{--hw-color:var(--coral)}
+#draws .card,#draws button,#draws input{background:#1c5247;color:var(--paper);--hw-paper:#1c5247}
+#draws input::placeholder{color:#c5d8cd}
+#diagrams{--band:var(--mint)}
+#solids{--hw-color:var(--green)}
+#install{--band:var(--coral);--hw-color:var(--ink)}
+#install .h2{--hw-color:var(--ink)}
+#install .primary{background:var(--green);border-color:var(--green);color:var(--paper)}
+footer{color:var(--ink)}
+.hw-word{height:1em;width:auto;max-width:100%;vertical-align:bottom}
+.hw{display:block;line-height:1.25}
+.h1{font-size:clamp(58px,13vw,152px);line-height:1.12}
+.h2{font-size:clamp(32px,6vw,58px);margin-bottom:8px}
+.lead{max-width:56ch;margin-bottom:28px;font-size:17px}
+button,.btn,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--green);background:var(--mint)}
+button[aria-pressed="true"]{background:var(--green);color:var(--paper);border-color:var(--green)}
+.primary,.primary:hover{background:var(--coral);color:var(--ink);border-color:var(--coral)}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--coral-text);width:100%}
+input[type=checkbox]{accent-color:var(--green)}
+textarea{width:100%;resize:vertical}
+code,pre,textarea.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;overflow-x:auto;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:var(--card);border-radius:18px;padding:20px;min-width:0;--hw-paper:var(--card)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+label.f{display:grid;gap:4px;font-size:13px}
+.note{font-size:13px;opacity:.85}
+@media(max-width:760px){.two,.three{grid-template-columns:minmax(0,1fr)}section{padding-top:52px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<nav>
-  <a href="./" data-box="#f4f1e8"><img id="mark" src="favicon.svg" alt=""><span data-hand="glyphed.js"></span></a>
-  <button id="pen" class="pen" type="button" data-box="#f4f1e8" title="Change the pen"><span class="pen-label" data-hand="pen:"></span><span></span></button>
-  <a href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f4f1e8"><span data-hand="Docs"></span></a>
-  <a href="https://www.npmjs.com/package/glyphed.js" data-box="#f4f1e8"><span data-hand="npm"></span></a>
-  <a href="https://github.com/a-elhaag/glyphed.js" data-box="#f4f1e8"><span data-hand="GitHub"></span></a>
-</nav>
-<div id="object" aria-hidden="true"></div>
+<a href="#main" class="btn" style="position:absolute;left:-9999px" onfocus="this.style.left='8px'" onblur="this.style.left='-9999px'">Skip to content</a>
 
-<header class="hero">
-  <h1 class="giant" aria-label="Make it feel human"><span data-slide="-1" data-hand="make it"></span><span data-slide="1" data-hand="feel"></span><span data-slide="-1" data-hand="human"></span></h1>
-  <div class="note one" aria-hidden="true"><span data-hand="click the title. never the same twice"></span><svg viewBox="0 0 90 60"></svg></div>
-  <div class="note two" aria-hidden="true"><span data-hand="drag me"></span><svg viewBox="0 0 90 60"></svg></div>
-  <p data-hand="Text, shapes and charts that draw themselves by hand, for your landing page."></p>
+<header class="wrap">
+<style>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--green);font-weight:600}.brand img{width:40px;height:40px}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 14px;border-radius:12px;color:var(--green);text-decoration:none;font-weight:500}nav a:hover{background:var(--mint)}nav a span{display:grid;place-items:center;width:20px;height:20px}@media(max-width:480px){nav{display:grid;grid-template-columns:1fr 1fr;width:100%}nav a:last-child:nth-child(odd){grid-column:1/-1}}</style>
+<a class="brand" href="#main"><img src="logo.svg" alt="">glyphed.js</a>
+<nav aria-label="Main"><a href="#try"><span data-icon="pencil" aria-hidden="true"></span>Try it</a><a href="#draws"><span data-icon="sparkle" aria-hidden="true"></span>What it draws</a><a href="docs.html"><span data-icon="book" aria-hidden="true"></span>Docs</a><a href="https://www.npmjs.com/package/glyphed.js" target="_blank" rel="noopener"><span data-icon="download" aria-hidden="true"></span>npm</a><a href="https://github.com/a-elhaag/glyphed.js" target="_blank" rel="noopener"><span data-icon="star" aria-hidden="true"></span>Star on GitHub</a></nav>
 </header>
 
+<main id="main" class="wrap">
 
-<section class="say"><p>Every landing page looks the same. Same font, same boxes, same button. Yours can look like a person made it.</p></section>
+<section id="hero">
+<style>#hero{padding-top:48px}#stack{display:block;min-height:2.3em}#stack div+div{--hw-color:var(--coral)}#hero .row{margin-top:22px}#take{font-variant-numeric:tabular-nums;min-width:6ch}</style>
+<h1 class="h1" aria-label="make it feel human"><span id="stack"></span></h1>
+<p class="lead" style="margin-top:18px">A small web library that draws text, icons, diagrams, charts and 3D shapes as if a person drew them, live, as animated SVG. Zero dependencies. <strong id="diff">Every render is different.</strong></p>
+<div class="row">
+<button id="again" class="primary" type="button">Write it again</button>
+<span id="take" role="status">Take 1</span>
+</div>
+<div class="row">
+<code class="card" style="padding:9px 14px">npm i glyphed.js</code>
+<button type="button" data-copy="npm i glyphed.js">Copy</button>
+<a class="btn" href="docs.html">Open the docs</a>
+</div>
+</section>
 
+<section id="try">
+<style>#stage{min-height:190px;display:flex;align-items:center;font-size:clamp(34px,7vw,72px);overflow:hidden}#stage>div{width:100%}#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:16px 0}#own{display:none}#own.on{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}</style>
+<h2 class="hw h2" data-write="your words, your hand"></h2>
+<p class="lead">Type something. Pick a hand and a pen. Lock the seed to get the exact same drawing back.</p>
+<div class="card">
+<div id="stage"><div></div></div>
+<label class="f">Your words<input id="text" type="text" value="hello, it's me :rocket:" maxlength="80" dir="auto"></label>
+<div id="controls">
+<label class="f">Hand<select id="hand"></select></label>
+<label class="f">Pen<select id="pen"><option>pen</option><option>marker</option><option>pencil</option><option>chalk</option></select></label>
+<label class="f">Speed <span id="speedv">1×</span><input id="speed" type="range" min="0.25" max="3" step="0.25" value="1"></label>
+<label class="f">Seed<span class="row" style="flex-wrap:nowrap"><input id="seed" type="number" value="7" style="min-width:0;width:100%"><input id="lock" type="checkbox" aria-label="Lock the seed"></span></label>
+</div>
+<div id="own"></div>
+<div class="row">
+<button id="redo" class="primary" type="button">New take</button>
+<button id="pause" type="button">Pause</button>
+<button id="resume" type="button">Resume</button>
+<button id="replay" type="button">Replay</button>
+<button id="svg" type="button">Save SVG</button>
+<button id="gif" type="button">Save GIF</button>
+<span id="state" class="note" role="status"></span>
+</div>
+<p class="note" style="margin-top:8px">The words stay real text: select them, copy them, or have a screen reader read them.</p>
+</div>
+<pre style="margin-top:12px"><code id="snippet"></code></pre>
+</section>
 
-<main class="stack">
-  <article class="card ruled" style="--i:0" data-box="#f4f1e8" data-paper="ruled"><div><h2 data-swipe="#a9d2bd" data-hand="Write anything"></h2><p data-hand="Every letter is drawn fresh, so no two look alike."></p></div>
-    <div class="demo"><label class="field" data-box="#f4f1e8"><span data-hand="tap and type"></span><input id="say" value="hello!" maxlength="14" dir="auto" autocomplete="off" aria-label="Type something"></label><div id="typed" dir="auto"></div></div></article>
-  <article class="card graph" style="--i:1" data-box="#f4f1e8" data-paper="graph"><div><h2 data-swipe="#ffc3ae" data-hand="Real 3D"></h2><p data-hand="Drag it. No 3D engine to load."></p></div>
-    <div class="demo"><div id="solid"></div></div></article>
-  <article class="card taped" style="--i:2" data-box="#f4f1e8"><span class="tape left" data-box="#ff9a7d"></span><span class="tape right" data-box="#ff9a7d"></span><div><h2 data-swipe="#cfe0b4" data-hand="Charts that move"></h2><p data-hand="Bars, lines and pies, drawn while you watch."></p></div>
-    <div class="demo"><div id="chart"></div></div></article>
-  <article class="card blue" style="--i:3" data-box="#f4f1e8" data-paper="graph"><div><h2 data-hand="Show how it works"></h2><p data-hand="Boxes and arrows from a few lines of code."></p></div>
-    <div class="demo"><div id="flow"></div></div></article>
-  <article class="card" style="--i:4" data-box="#f4f1e8"><div><h2 data-swipe="#ff9a7d" data-hand="Speak their language"></h2><p data-hand="Joined Arabic, Russian, Greek and more."></p></div>
-    <div class="posts"><div class="post" data-box="#ffc3ae"><div id="arabic" dir="rtl" lang="ar"></div></div><div class="post" data-box="#a9d2bd"><div data-write="Привет"></div></div><div class="post" data-box="#cfe0b4"><div data-write="Γεια σου"></div></div></div></article>
-  <article class="card sheet" style="--i:5" data-box="#f4f1e8"><div><h2 data-swipe="#ffc3ae" data-hand="167 icons"></h2><p data-hand="Each one drawn by the same hand. Touch one."></p></div>
-    <div class="demo"><div class="wall" id="wall"></div></div></article>
+<section id="langs">
+<style>#langs ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}#langs li{font-size:32px}#langs small{display:block;font-size:13px}</style>
+<h2 class="hw h2" data-write="many ways to say it"></h2>
+<p class="lead">English, Arabic with joined letters, right to left, Russian, Greek, accented letters and digits.</p>
+<ul>
+<li class="card"><small>English</small><div class="hw" lang="en" data-write="good morning"></div></li>
+<li class="card" dir="rtl"><small lang="en" dir="ltr">Arabic</small><div class="hw" lang="ar" data-write="صباح الخير"></div></li>
+<li class="card"><small>Russian</small><div class="hw" lang="ru" data-write="доброе утро"></div></li>
+<li class="card"><small>Greek</small><div class="hw" lang="el" data-write="καλημέρα"></div></li>
+<li class="card"><small>Polish</small><div class="hw" lang="pl" data-write="zażółć gęślą"></div></li>
+<li class="card"><small>German</small><div class="hw" lang="de" data-write="schöne Grüße"></div></li>
+<li class="card"><small>Digits</small><div class="hw" data-write="0123456789"></div></li>
+</ul>
+</section>
+
+<section id="marks">
+<style>#page{font-size:clamp(19px,2.6vw,24px);line-height:3;padding:36px clamp(20px,6vw,72px)}#page span{white-space:nowrap}</style>
+<h2 class="hw h2" data-write="mark it up"></h2>
+<p class="lead">The paragraph below is ordinary page text. The marks are drawn on top of it.</p>
+<div class="card" id="page">
+<p><span data-mark="underline">Underline</span> the point, <span data-mark="circle">circle</span> the price, put a <span data-mark="box">box</span> around a name, or <span data-mark="highlight">highlight the good part</span>. <span data-mark="strike">Strike</span> the old line, <span data-mark="cross">cross</span> it out, <span data-mark="bracket">bracket</span> a thought, add a <span data-mark="wavy">wavy line</span>. <span data-mark="scribble">Scribble</span> the rest.</p>
+<p>Tick what is <span data-mark="check">done</span></p>
+<p>Point with an <span data-mark="arrow">arrow</span></p>
+</div>
+<div class="row" style="margin-top:12px"><button id="remark" type="button">Mark it again</button></div>
+</section>
+
+<section id="draws" class="band">
+<style>#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:340px;overflow:auto;padding:4px}#grid button{height:52px;padding:0;display:grid;place-items:center}#grid button[hidden]{display:none}#find{width:min(320px,100%);margin-bottom:12px}</style>
+<h2 class="hw h2" data-write="167 icons :star:"></h2>
+<p class="lead">Hover to move them. Click one to copy its name, then type it inside any text, like <code>:rocket:</code>.</p>
+<input id="find" type="search" placeholder="Find an icon" aria-label="Find an icon">
+<div class="card"><div id="grid"></div></div>
+<p class="note" id="copied" role="status" style="min-height:1.6em"></p>
+</section>
+
+<section id="charts">
+<style>#chart{width:100%;min-height:280px}#spark svg{vertical-align:middle}</style>
+<h2 class="hw h2" data-write="charts by hand"></h2>
+<p class="lead">Sample data. Pick a kind.</p>
+<div class="row" id="ctype" role="group" aria-label="Chart kind" style="margin-bottom:12px"></div>
+<div class="card"><div id="chart"></div></div>
+<p style="margin-top:12px">A sparkline fits in a sentence: <span id="spark"></span> like this.</p>
+</section>
+
+<section id="diagrams" class="band">
+<style>#dia,#merout{display:flex;align-items:center;justify-content:center;min-height:300px}#dia svg,#merout svg{width:100%;height:auto;max-width:760px;max-height:380px}#mer{min-height:190px}#err{color:var(--coral-text);min-height:1.6em;font-size:13px}</style>
+<h2 class="hw h2" data-write="draw how it works"></h2>
+<p class="lead">Flowchart, free-form layout, sequence, entity-relationship and class diagrams. Each box and line can be styled.</p>
+<div class="row" id="dtype" role="group" aria-label="Diagram kind" style="margin-bottom:12px"></div>
+<div class="card"><div id="dia"></div></div>
+<h3 style="margin:28px 0 8px">Or write it as Mermaid text</h3>
+<div class="two">
+<div><textarea id="mer" class="code" spellcheck="false" aria-label="Mermaid text">graph LR
+  A([Visit]) --> B{Like it?}
+  B -->|yes| C[Install]
+  B -.->|not yet| D[Read docs]
+  D --> C</textarea><p id="err" role="alert"></p></div>
+<div class="card"><div id="merout"></div></div>
+</div>
+</section>
+
+<section id="solids">
+<style>#scene{position:relative;display:flex;justify-content:center;align-items:center;min-height:320px;overflow:hidden}#lamp{position:absolute;top:18px;left:18px;width:44px;height:44px;padding:0;border-radius:50%;touch-action:none;cursor:grab;z-index:1;display:grid;place-items:center}#solid{touch-action:none}#bars{display:flex;justify-content:center;align-items:center;overflow:hidden;touch-action:pan-y}#bars svg,#solid svg{max-width:100%;height:auto}</style>
+<h2 class="hw h2" data-write="it has a back side"></h2>
+<p class="lead">Drag to turn, or focus and use the arrow keys. Drag the lamp to move the light.</p>
+<div class="row" style="margin-bottom:12px">
+<label class="f">Shape<select id="shape"><option>cube</option><option>cuboid</option><option>sphere</option><option>cylinder</option><option>cone</option><option>pyramid</option></select></label>
+<label class="f">Corners<select id="corners"><option>squircle</option><option>round</option><option>sharp</option></select></label>
+<label class="f">Shading<select id="shade"><option>hatch</option><option>cross</option><option>solid</option></select></label>
+<label class="row"><input id="spin" type="checkbox" checked> Spin</label>
+<label class="row"><input id="shadow" type="checkbox" checked> Shadow</label>
+</div>
+<div class="two">
+<div class="card" id="scene"><button id="lamp" type="button" aria-label="Lamp. Move with arrow keys."></button><div id="solid"></div></div>
+<div class="card"><div id="bars"></div></div>
+</div>
+</section>
+
+<section id="themes">
+<style>.theme{border-radius:18px;padding:20px;min-width:0;border:1px solid var(--line)}.theme .hw{font-size:34px}.theme p{font-size:20px;margin-top:8px}</style>
+<h2 class="hw h2" data-write="change the paper"></h2>
+<p class="lead">Three themes, and three handwriting-style fonts for body text.</p>
+<div class="three">
+<div class="theme" data-theme="chalkboard" data-font="Kalam"></div>
+<div class="theme" data-theme="notebook" data-font="Caveat"></div>
+<div class="theme" data-theme="blueprint" data-font="Patrick Hand"></div>
+</div>
+</section>
+
+<section id="more">
+<style>#shapes{display:flex;gap:18px;align-items:center;flex-wrap:wrap}#own-dia svg{max-width:100%;height:auto}</style>
+<h2 class="hw h2" data-write="bring your own"></h2>
+<div class="two">
+<div class="card"><h3>Your own shapes</h3><p>Make an icon or a diagram box from your own path.</p><div id="shapes"></div><div id="own-dia"></div></div>
+<div style="min-width:0"><h3>React</h3><pre><code>import { Glyphed } from "glyphed.js/react";
+import { icons } from "glyphed.js/icons";
+
+&lt;Glyphed as="h1" text="Hello :heart:"
+  icons={icons} pen="marker" /&gt;</code></pre>
+<h3 style="margin-top:16px">Export</h3><p>Save any drawing as SVG or GIF. Use the buttons in <a href="#try">Try it</a>.</p></div>
+</div>
+</section>
+
+<section id="install" class="band" style="text-align:center">
+<style>#install .row{justify-content:center}</style>
+<h2 class="hw h2" data-write="make it feel human :heart:"></h2>
+<div class="row" style="margin-top:20px"><code class="card" style="padding:9px 14px">npm i glyphed.js</code><button type="button" data-copy="npm i glyphed.js">Copy</button></div>
+<div class="row" style="margin-top:12px"><a class="btn primary" href="docs.html">Read the docs</a><a class="btn" href="https://www.npmjs.com/package/glyphed.js" target="_blank" rel="noopener">npm</a><a class="btn" href="https://github.com/a-elhaag/glyphed.js" target="_blank" rel="noopener">GitHub</a></div>
+</section>
 </main>
 
-<footer class="end">
-  <h2 data-hand="your turn"></h2>
-  <div id="code" data-box="#f4f1e8"></div>
-  <a class="button" href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f4f1e8"><span data-hand="Read the docs"></span></a>
-  <p data-hand="Source-available under PolyForm Shield."></p>
-</footer>
+<footer class="wrap" style="padding:56px 20px 40px"><p class="note">Licence: <a href="https://github.com/a-elhaag/glyphed.js/blob/main/LICENSE" target="_blank" rel="noopener">PolyForm Shield 1.0.0</a>. Free to use, including in commercial products, but not to build a product that competes with glyphed.js. Source-available.</p></footer>
 
 <script type="module">
-import { write, renderText, sketch, shapes, renderSolid, renderIcon, drawSolid, drawChart, drawDiagram, drawIcon } from "https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1/+esm";
-import { icons } from "https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1/icons/+esm";
+const CDN = "https://cdn.jsdelivr.net/npm/glyphed.js@4.1.1";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-const $ = (s) => document.querySelector(s);
-const all = (s) => [...document.querySelectorAll(s)];
-const clamp = (n) => Math.max(0, Math.min(1, n));
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let G, I;
+try {
+  [G, { icons: I }] = await Promise.all([import(CDN + "/+esm"), import(CDN + "/icons/+esm")]);
+} catch (e) {
+  $$("[data-write]").forEach(el => (el.textContent = el.dataset.write.replace(/:\w+:/g, "")));
+  $("#stack").textContent = "make it feel human";
+  throw e;
+}
 
-// ---- The pen the whole page is drawn with. Changing it reloads, so everything is drawn again with it.
-const PENS = ["pen", "marker", "pencil", "chalk"];
-const pen = PENS.includes(localStorage.getItem("pen")) ? localStorage.getItem("pen") : "pen";
-document.body.classList.add(pen);
-$("#pen > span:last-child").dataset.hand = pen;
-$("#pen").setAttribute("aria-label", `Pen: ${pen}. Change the pen`);
-$("#pen").onclick = () => { localStorage.setItem("pen", PENS[(PENS.indexOf(pen) + 1) % PENS.length]); location.reload(); };
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy]");
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
+  catch { b.textContent = "Select and copy"; }
+  setTimeout(() => (b.textContent = "Copy"), 1500);
+});
 
-// ---- Words and boxes, all drawn by the library.
-const words = (text, animate = false) => renderText(text, { animate, copyable: false, icons, strokeWidth: 2.2, pen });
-const draw = (el) => {
-  write(el, el.dataset.hand, { copyable: false, pen, speed: el.closest(".giant") ? 1 : 2.5, strokeWidth: el.closest(".giant, .end h2") ? (pen === "chalk" || pen === "marker" ? 1.9 : 2.8) : el.closest(".card p") ? 2.6 : 2.2 });
-  // Drawn spaces sit at the start of the next word and would indent a wrapped line; use real ones.
-  el.querySelectorAll(".hw-token").forEach((token) => {
-    const first = token.firstElementChild;
-    if (first && !first.querySelector("path")) { first.remove(); token.before(" "); }
-  });
+// Copy layer has to scale with the drawn words.
+const fit = () => $$(".hw-copy").forEach(c => (c.style.zoom = parseFloat(getComputedStyle(c.parentElement).fontSize) / 24));
+const say = (el, text, opts = {}) => { const stop = G.write(el, text, { icons: I, ...opts }); fit(); return stop; };
+
+$$("[data-write]").forEach(el => say(el, el.dataset.write));
+
+/* Hero */
+let take = 0;
+const stack = $("#stack");
+function newTake() {
+  take++;
+  stack.innerHTML = "<div></div><div></div>";
+  say(stack.children[0], "make it", { strokeWidth: 3 });
+  say(stack.children[1], "feel human", { strokeWidth: 3 });
+  $("#take").textContent = "Take " + take;
+}
+newTake();
+$("#again").onclick = newTake;
+
+/* Playground */
+const hand = $("#hand");
+[...Object.keys(G.hands), "random", "your own"].forEach(n => hand.add(new Option(n, n)));
+const own = { lean: 0, wide: 1, tall: 1, wobble: 1, round: 1, bounce: 1, weight: 1, ...G.hands.natural };
+const ranges = { lean: [-.4, .4], wide: [.6, 1.5], tall: [.6, 1.5], wobble: [0, 3], round: [0, 3], bounce: [0, 3], weight: [.5, 2], uneven: [0, 2] };
+for (const [k, [a, b]] of Object.entries(ranges)) {
+  const l = document.createElement("label");
+  l.className = "f";
+  l.textContent = k;
+  const r = Object.assign(document.createElement("input"), { type: "range", min: a, max: b, step: .05, value: own[k] });
+  r.onchange = () => { own[k] = +r.value; draw(); };
+  l.append(r);
+  $("#own").append(l);
+}
+const stage = $("#stage > div");
+let stopStage;
+function draw() {
+  const text = $("#text").value || " ";
+  const o = { hand: hand.value === "your own" ? own : hand.value, pen: $("#pen").value, speed: +$("#speed").value };
+  if ($("#lock").checked) o.seed = +$("#seed").value;
+  $("#own").classList.toggle("on", hand.value === "your own");
+  stopStage?.();
+  stage.dir = /^[^A-Za-z]*[\u0600-\u06FF]/.test(text) ? "rtl" : "ltr";
+  $("#state").textContent = "";
+  stopStage = say(stage, text, { ...o, onFinish: () => ($("#state").textContent = "Finished") });
+  const shown = JSON.stringify(o.hand);
+  $("#snippet").textContent = `write("#title", ${JSON.stringify(text)}, {\n  icons, hand: ${shown}, pen: "${o.pen}", speed: ${o.speed}${o.seed === undefined ? "" : ", seed: " + o.seed}\n});`;
+}
+let typing;
+$("#text").oninput = () => { clearTimeout(typing); typing = setTimeout(draw, 350); };
+["hand", "pen", "seed", "lock"].forEach(id => ($("#" + id).onchange = draw));
+$("#speed").oninput = e => ($("#speedv").textContent = e.target.value + "×");
+$("#speed").onchange = draw;
+$("#redo").onclick = draw;
+$("#pause").onclick = () => G.controls(stage).pause();
+$("#resume").onclick = () => G.controls(stage).resume();
+$("#replay").onclick = () => { $("#state").textContent = ""; const c = G.controls(stage); c.replay(); c.finished.then(() => ($("#state").textContent = "Finished")); };
+function save(blob, name) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $("#state").textContent = "Saved " + name + ". Some preview frames block downloads.";
+}
+$("#svg").onclick = () => save(new Blob([G.toSVG(stage)], { type: "image/svg+xml" }), "glyphed.svg");
+$("#gif").onclick = async () => {
+  $("#state").textContent = "Recording…";
+  try { save(await G.toGIF(stage, { scale: 2, background: "#f4f1e8" }), "glyphed.gif"); }
+  catch { $("#state").textContent = "Could not record the GIF here."; }
 };
-all("[data-hand]").forEach(draw);
-// Click the title and it is written again, differently.
-$(".giant").onclick = () => all(".giant > span").forEach(draw);
-all(".note > svg").forEach((svg, i) => {
-  const d = i ? "M10 55 C 0 30, 10 15, 30 6 M18 4 L31 5 L27 17" : "M70 4 C 70 34, 40 48, 8 42 M20 33 L7 42 L21 50";
-  svg.innerHTML = `<path d="${sketch(d, Math.random, { roughness: 1.6 })}"/>`;
-});
-// Click blank paper to leave a doodle there.
-const doodles = ["heart", "star", "rocket", "coffee", "sun", "gift"].filter((n) => icons[n]);
-addEventListener("click", (e) => {
-  if (!e.target.isConnected || e.target.closest("a, button, input, label, h1, .card, #object, #code")) return;
-  const spot = document.body.appendChild(document.createElement("div"));
-  spot.className = "doodle";
-  spot.style.left = `${e.pageX}px`; spot.style.top = `${e.pageY}px`;
-  drawIcon(spot, icons[doodles[Math.floor(Math.random() * doodles.length)]], { size: 56, pen });
-  all(".doodle").slice(0, -40).forEach((old) => old.remove());
-});
-$("#code").innerHTML = ["npm install glyphed.js", "", 'import { write } from "glyphed.js";', 'write("#title", "hello, human");'].map((line) => `<div class="hand">${line && words(line)}</div>`).join("");
+draw();
 
-/** Ruled or squared lines on a sheet. */
-function paper(kind, w, h) {
-  if (!kind) return "";
-  const step = kind === "ruled" ? 46 : 38;
-  let lines = "";
-  for (let y = step * 2; y < h - 10; y += step) lines += `M14 ${y} L${w - 14} ${y} `;
-  if (kind === "graph") for (let x = step; x < w - 10; x += step) lines += `M${x} 14 L${x} ${h - 14} `;
-  const margin = kind === "ruled" ? `<path fill="none" style="stroke:var(--red);stroke-width:1.5;opacity:.6" d="${sketch(`M64 12 L64 ${h - 12}`, Math.random)}"/>` : "";
-  return `<path fill="none" style="stroke:var(--blue);stroke-width:1.2;opacity:.28" d="${sketch(lines, Math.random, { roughness: 0.5 })}"/>${margin}`;
-}
-
-/** A pencil box behind an element: paper, coloured-pencil scribble, then an outline gone over twice. */
-let boxes = 0;
-function frame(el) {
-  const { offsetWidth: w, offsetHeight: h } = el;
-  const round = Math.min(26, h / 2);
-  const outline = () => sketch(shapes.rect(3, 3, w - 6, h - 6, round), Math.random, { roughness: el.matches(".card") ? 3 : 1.7 });
-  if (el.dataset.swipe) {
-    let zig = `M4 ${h * 0.55}`;
-    for (let x = 4; x < w - 4; x += 13) zig += ` L${x + 9} ${h * 0.35} L${x + 13} ${h * 0.75}`;
-    el.querySelector(":scope > .frame")?.remove();
-    el.insertAdjacentHTML("afterbegin", `<svg class="frame" aria-hidden="true" viewBox="0 0 ${w} ${h}"><path fill="none" style="stroke:${el.dataset.swipe};stroke-width:9;opacity:.75" d="${sketch(zig, Math.random, { roughness: 2.5 })}"/></svg>`);
-    return;
-  }
-  const color = el.dataset.box, id = `box-${++boxes}`;
-  let scribble = "";
-  if (color !== "#f4f1e8") {
-    const gap = Math.max(5, Math.min(9, h / 12));
-    let lines = "";
-    for (let x = -h; x < w; x += gap * (0.7 + Math.random() * 0.6)) lines += `M${x} ${h} L${x + h * 0.75} 0 `;
-    scribble = `<clipPath id="${id}"><path d="${outline()}"/></clipPath><path clip-path="url(#${id})" style="stroke:${color};stroke-width:${gap * 0.72};fill:none;opacity:.55" d="${sketch(lines, Math.random, { roughness: 2.4 })}"/>`;
-  }
-  el.querySelector(":scope > .frame")?.remove();
-  el.insertAdjacentHTML("afterbegin", `<svg class="frame" aria-hidden="true" viewBox="0 0 ${w} ${h}"><path style="fill:var(--paper);stroke:none" d="${outline()}"/>${scribble}${paper(el.dataset.paper, w, h)}<path fill="none" d="${outline()}"/><path fill="none" style="stroke-width:1.2" d="${outline()}"/></svg>`);
-}
-const sizes = new ResizeObserver((entries) => entries.forEach((e) => frame(e.target)));
-all("[data-box], [data-swipe]").forEach((el) => sizes.observe(el, { box: "border-box" }));
-
-
-// ---- The sentence lights up word by word.
-const say = $(".say p");
-const sentence = say.textContent.split(" ");
-say.setAttribute("aria-label", say.textContent);
-say.innerHTML = sentence.map((w, i) => `<i class="hand ${i > sentence.length - 8 ? "key" : ""}">${words(w)}</i>`).join(" ");
-
-// ---- Cards. Each has a button that redraws its demo in the next of the library's styles.
-const chalky = pen === "chalk";
-const PEN_LOOKS = [pen, ...PENS.filter((p) => p !== pen)];
-const tones = chalky ? ["#a9e0c8", "#f4a595", "#b7dba6", "#f6c3a8"] : ["#1f6f5c", "#c84b2a", "#4f7d45", "#8a6d3b"];
-let wait, typedPen = pen;
-const type = () => { $("#typed").classList.add("hand"); return write("#typed", $("#say").value || "...", { icons, copyable: false, pen: typedPen }); };
-let stopType = () => {};
-const retype = () => { stopType(); stopType = type(); };
-$("#say").oninput = () => { clearTimeout(wait); wait = setTimeout(retype, 300); };
-
-const demos = [
-  { looks: PEN_LOOKS, draw: (look) => { typedPen = look; retype(); } },
-  { looks: ["hatch", "cross", "solid", "sharp", "round"], draw: (look) => drawSolid("#solid", { pen, shape: "cube", size: Math.min(560, innerWidth - 100, innerHeight - 200), corners: look === "sharp" || look === "round" ? look : "squircle", faceColor: "#ffc3ae", shade: look === "cross" || look === "solid" ? look : "hatch", shadow: true, spin: still ? 0 : 20, title: "Cube you can turn" }) },
-  { looks: ["hatch", "cross", "solid", "pie", "line"], draw: (look) => drawChart("#chart", { pen, speed: 2, type: look === "pie" || look === "line" ? look : "bar", width: 640, height: 320, fill: look === "cross" || look === "solid" ? look : "hatch", color: tones[0], data: [["Mon", 9], ["Tue", 16], ["Wed", 12], ["Thu", 24], ["Fri", 31]].map(([label, value], i) => ({ label, value, color: tones[i % 4] })) }) },
-  { looks: ["plain", "hatch", "cross", "marker"], draw: (look) => drawDiagram("#flow", { pen: look === "marker" ? "marker" : pen, shade: look === "hatch" || look === "cross" ? look : undefined, speed: 2, direction: innerWidth > 760 ? "right" : "down", nodes: [{ id: "a", label: "Visit" }, { id: "b", label: "Smile", shape: "ellipse" }, { id: "c", label: "Stay?", shape: "diamond" }, { id: "d", label: "Buy" }], edges: [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d", label: "yes" }] }) },
-  { looks: PEN_LOOKS, draw: (look) => { const stops = [["#arabic", "أهلا وسهلا"], ...all("[data-write]").map((el) => [el, el.dataset.write])].map(([el, text]) => write(el, text, { copyable: false, pen: look })); all("#arabic, [data-write]").forEach((el) => el.classList.add("hand")); return () => stops.forEach((stop) => stop()); } },
-  { looks: PEN_LOOKS, draw: (look) => { $("#wall").innerHTML = Object.entries(icons).slice(0, 60).map(([name, i]) => `<span title="${name}">${renderIcon(i, { size: 44, animate: false, pen: look })}</span>`).join(""); } },
-];
-all(".card").forEach((card, i) => {
-  const { looks, draw: show } = demos[i];
-  const button = card.appendChild(document.createElement("button"));
-  button.type = "button";
-  button.className = "look hand";
-  button.dataset.box = "#f4f1e8";
-  button.title = "Change the style";
-  let at = 0, stop = () => {};
-  const apply = () => {
-    stop();
-    stop = show(looks[at]) ?? (() => {});
-    button.setAttribute("aria-label", `Style: ${looks[at]}. Change the style`);
-    button.querySelector(":scope > .label")?.remove();
-    button.insertAdjacentHTML("beforeend", `<span class="label">${words(`style: ${looks[at]}`)}</span>`);
-  };
-  button.onclick = () => { at = (at + 1) % looks.length; apply(); };
-  apply();
-  sizes.observe(button, { box: "border-box" });
-});
-
-// ---- The floating shape: where it is and what it is, at points along the page.
-const top = (el) => el.getBoundingClientRect().top + scrollY;
-function path() {
-  const wide = innerWidth > 760, vh = innerHeight;
-  return [
-    { at: 0, x: wide ? 0.76 : 0.72, y: wide ? 0.52 : 0.89, s: wide ? 0.95 : 0.42, shape: "cube", color: "#ff9a7d" },
-    { at: top($(".say")) - vh * 0.3, x: wide ? 0.84 : 0.75, y: wide ? 0.5 : 0.82, s: wide ? 0.75 : 0.6, shape: "cylinder", color: "#a9d2bd" },
-    { at: top($(".say")) + vh * 0.9, x: wide ? 0.84 : 0.25, y: wide ? 0.55 : 0.84, s: wide ? 0.72 : 0.55, shape: "pyramid", color: "#ffc3ae" },
-    { at: top($(".stack")), x: 1.25, y: 0.3, s: 0.6, shape: "cube", color: "#ff9a7d" },
-    { at: top($(".end")) - vh * 0.4, x: -0.25, y: 0.3, s: 0.6, shape: "cube", color: "#ff9a7d" },
-    { at: top($(".end")) + vh * 0.2, x: 0.5, y: 0.12, s: 0.45, shape: "cube", color: "#cfe0b4" },
-  ];
-}
-let points = path(), drag = 0, last = "";
-function object(time) {
-  const y = scrollY;
-  const i = Math.max(0, points.findLastIndex((p) => p.at <= y));
-  const a = points[i], b = points[i + 1] ?? a;
-  let t = b === a ? 0 : clamp((y - a.at) / (b.at - a.at));
-  t = t * t * (3 - 2 * t);
-  const mix = (k) => a[k] + (b[k] - a[k]) * t;
-  const near = t < 0.5 ? a : b;
-  const el = $("#object");
-  el.style.transform = `translate(${mix("x") * innerWidth}px, ${mix("y") * innerHeight}px) scale(${mix("s")})`;
-  // Off screen, nothing to redraw.
-  if (mix("x") > 1.2 || mix("x") < -0.2) return;
-  const turn = Math.round(35 + y * 0.18 + drag + (still ? 0 : time / 60));
-  const tilt = Math.round(24 + Math.sin(y / 500) * 14);
-  const key = `${near.shape} ${near.color} ${turn} ${tilt}`;
-  if (key === last) return;
-  last = key;
-  // One seed, so the lines hold still while the shape turns.
-  el.innerHTML = renderSolid({ pen, shape: near.shape, size: 420, turn, tilt, corners: "squircle", faceColor: near.color, shade: "hatch", strokeWidth: 3, seed: 11, animate: false });
-}
-let held;
-$("#object").onpointerdown = (e) => { held = e.clientX; $("#object").setPointerCapture(e.pointerId); };
-$("#object").onpointerup = $("#object").onpointercancel = () => (held = undefined);
-$("#object").onpointermove = (e) => { if (held === undefined) return; drag += (e.clientX - held) * 0.6; held = e.clientX; };
-
-// ---- Everything that follows the scroll.
-function scroll() {
-  const y = scrollY, vh = innerHeight;
-  if (!still) all("[data-slide]").forEach((el) => (el.style.transform = `translateX(${el.dataset.slide * y * 0.12}px)`));
-  const box = $(".say").getBoundingClientRect();
-  const read = clamp((vh * 0.6 - box.top) / (box.height - vh * 0.9));
-  all(".say i").forEach((word, i, words) => word.classList.toggle("lit", i < read * words.length));
-  // A card shrinks back as the next one slides over it.
-  const cards = all(".card");
-  cards.forEach((card, i) => {
-    const next = cards[i + 1];
-    const covered = next ? clamp(1 - (next.getBoundingClientRect().top - card.getBoundingClientRect().top) / card.offsetHeight) : 0;
-    card.style.transform = still ? "" : `scale(${1 - covered * 0.07})`;
-    card.style.filter = `brightness(${1 - covered * 0.25})`;
+/* Annotations */
+let marks = [];
+function mark() {
+  marks.forEach(m => m.remove());
+  marks = $$("[data-mark]").map((el, i) => {
+    const type = el.dataset.mark;
+    return G.annotate(el, {
+      type, delay: i * 250, color: type === "highlight" ? "#ff7a59" : "#c84b2a",
+      ...(type === "arrow" ? { note: "here", side: "right" } : {}),
+    });
   });
 }
-let queued;
-addEventListener("scroll", () => (queued ||= requestAnimationFrame(() => { queued = 0; scroll(); })), { passive: true });
-addEventListener("resize", () => { points = path(); scroll(); });
-document.fonts.ready.then(() => { points = path(); scroll(); });
-scroll();
-(function loop(time) { object(still ? 0 : time); requestAnimationFrame(loop); })(0);
+$("#remark").onclick = mark;
+document.fonts.ready.then(mark);
+
+/* Icons */
+const grid = $("#grid");
+for (const [name, ic] of Object.entries(I)) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.name = name;
+  b.title = name;
+  b.setAttribute("aria-label", "Copy :" + name + ":");
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(`:${name}:`); $("#copied").textContent = `Copied :${name}:`; }
+    catch { $("#copied").textContent = `Its name is :${name}:`; }
+  };
+  grid.append(b);
+  G.drawIcon(b, ic, { size: 28, hover: true });
+}
+$("#find").oninput = e => $$("button", grid).forEach(b => (b.hidden = !b.dataset.name.includes(e.target.value.trim().toLowerCase())));
+
+/* Charts */
+const days = [["Mon", 3], ["Tue", 7], ["Wed", 5], ["Thu", 9], ["Fri", 6]].map(([label, value]) => ({ label, value }));
+const pairs = [["Q1", [12, 19]], ["Q2", [15, 11]], ["Q3", [18, 14]]].map(([label, values]) => ({ label, values }));
+const colors = ["#14433a", "#ff7a59", "#2f6b5a", "#c84b2a"];
+const kinds = {
+  bar: { type: "bar", data: days.map((d, i) => ({ ...d, color: i % 2 ? "#c84b2a" : "#14433a" })), fill: "hatch" },
+  grouped: { type: "bar", data: pairs, series: ["Web", "Mobile"], fill: "hatch", colors },
+  stacked: { type: "bar", data: pairs, series: ["Web", "Mobile"], stacked: true, fill: "hatch", colors },
+  line: { type: "line", data: days, color: "#c84b2a" },
+  area: { type: "area", data: days, color: "#14433a" },
+  scatter: { type: "scatter", color: "#c84b2a", data: [[1, 3], [2, 5], [3, 4], [5, 8], [6, 7], [8, 11]].map(([x, value], i) => ({ label: "Point " + (i + 1), x, value })) },
+  pie: { type: "pie", data: days.slice(0, 4), fill: "hatch", colors },
+  donut: { type: "donut", data: days.slice(0, 4), fill: "hatch", colors },
+};
+let kind = "bar", stopChart;
+function chart() {
+  stopChart?.();
+  const el = $("#chart");
+  stopChart = G.drawChart(el, { ...kinds[kind], width: Math.max(260, Math.min(640, el.clientWidth)), height: 280 });
+}
+function tabs(host, names, current, pick) {
+  names.forEach(n => {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: n });
+    b.setAttribute("aria-pressed", n === current);
+    b.onclick = () => { $$("button", host).forEach(x => x.setAttribute("aria-pressed", x === b)); pick(n); };
+    host.append(b);
+  });
+}
+tabs($("#ctype"), Object.keys(kinds), kind, n => { kind = n; chart(); });
+chart();
+$("#spark").innerHTML = G.renderSparkline([3, 5, 4, 8, 6, 12], { label: "Sample trend, rising", color: "#c84b2a", animate: false });
+
+/* Diagrams */
+const box = (id, label, more) => ({ id, label, ...more });
+const link = (from, to, label) => ({ from, to, ...(label && { label }) });
+const soft = { fill: "#ff7a59", fillStyle: "hatch" };
+const dias = {
+  flowchart: el => G.drawDiagram(el, { direction: "right", nodes: [box("s", "Start", { shape: "ellipse" }), box("c", "Valid?", { shape: "diamond" }), box("v", "Save", soft)], edges: [link("s", "c"), link("c", "v", "yes")] }),
+  "free-form": el => G.drawDiagram(el, { nodes: [box("u", "You", { shape: "person", x: 60, y: 130 }), box("w", "Web", { x: 230, y: 50 }), box("d", "Data", { shape: "database", x: 260, y: 210 }), box("c", "Cloud", { shape: "cloud", x: 420, y: 100, stroke: "#c84b2a" })], edges: [link("u", "w"), link("w", "d"), link("w", "c")] }),
+  sequence: el => G.drawSequence(el, { participants: [{ id: "web", label: "Web" }, { id: "api", label: "API", color: "#c84b2a" }], steps: [{ from: "web", to: "api", label: "log in", activate: true }, { note: "check password", over: ["api"] }, { from: "api", to: "web", label: "token", line: "dashed", deactivate: true }] }),
+  "entity-relationship": el => G.drawDiagram(el, { direction: "right", nodes: [box("u", "Users", { rows: ["id PK", "email", "name"] }), box("o", "Orders", { rows: ["id PK", "user_id FK", "total"] })], edges: [link("u", "o", "places")] }),
+  class: el => G.drawMermaid(el, { text: "classDiagram\n  class Pen {\n    +color\n    +draw()\n  }\n  class Marker {\n    +width\n  }\n  Pen <|-- Marker" }),
+};
+let stopDia;
+function dia(n) { stopDia?.(); $("#dia").replaceChildren(); stopDia = dias[n]($("#dia")); }
+tabs($("#dtype"), Object.keys(dias), "flowchart", dia);
+dia("flowchart");
+let stopMer, merTimer;
+function mermaid() {
+  const text = $("#mer").value;
+  try {
+    G.parseMermaid(text);
+    stopMer?.();
+    stopMer = G.drawMermaid($("#merout"), { text });
+    $("#err").textContent = "";
+  } catch (e) { $("#err").textContent = e.message; }
+}
+// A wide flowchart is unreadable on a phone, so there it starts top to bottom.
+if (innerWidth < 760) $("#mer").value = $("#mer").value.replace("graph LR", "graph TD");
+$("#mer").oninput = () => { clearTimeout(merTimer); merTimer = setTimeout(mermaid, 500); };
+mermaid();
+
+/* 3D */
+const lamp = $("#lamp");
+G.drawIcon(lamp, I.bulb, { size: 24 });
+let stopSolid, stopBars;
+function solid() {
+  stopSolid?.();
+  stopSolid = G.drawSolid("#solid", {
+    shape: $("#shape").value, corners: $("#corners").value, shade: $("#shade").value,
+    shadow: $("#shadow").checked, spin: $("#spin").checked ? 20 : 0, size: 260, lamp,
+  });
+}
+function bars() {
+  stopBars?.();
+  const w = Math.max(240, Math.min(420, $("#bars").clientWidth));
+  stopBars = G.drawBarChart3D("#bars", { data: days, width: w, height: 280, corners: $("#corners").value, shade: $("#shade").value });
+}
+["shape", "corners", "shade", "spin", "shadow"].forEach(id => ($("#" + id).onchange = () => { solid(); bars(); }));
+solid();
+bars();
+
+/* Themes */
+$$(".theme").forEach(el => {
+  const name = el.dataset.theme, t = G.themes[name];
+  G.applyTheme(el, name);
+  const h = document.createElement("div"), p = document.createElement("p"), ic = document.createElement("div");
+  h.className = "hw";
+  p.textContent = "Body text in " + el.dataset.font + ".";
+  el.append(h, p, ic);
+  say(h, name, { pen: t.pen });
+  G.applyFont(p, el.dataset.font);
+  G.drawIcon(ic, I.pencil, { size: 40, pen: t.pen });
+});
+
+/* Own shapes */
+const target = G.icon("target", [G.shapes.circle(12, 12, 9), G.shapes.circle(12, 12, 4), G.shapes.dot(12, 12)]);
+const house = G.icon("house", [G.shapes.poly([[4, 11], [12, 3], [20, 11]]), G.shapes.rect(6, 11, 12, 10)]);
+[target, house].forEach(ic => { const d = document.createElement("div"); $("#shapes").append(d); G.drawIcon(d, ic, { size: 64 }); });
+G.drawDiagram("#own-dia", { direction: "right", nodes: [
+  { id: "a", label: "tag", shape: { path: "M0 0 L90 0 L120 30 L90 60 L0 60 L0 0 Z", width: 120, height: 60 } },
+  { id: "b", label: "done", shape: "ellipse" }], edges: [{ from: "a", to: "b" }] });
+
+/* Menu: our own icons, each in a drawn frame */
+$$("nav [data-icon]").forEach(el => G.drawIcon(el, I[el.dataset.icon], { size: 20, hover: true }));
+$$("nav a").forEach(a => G.annotate(a, { type: "box", padding: -3, color: "#14433a", strokeWidth: 1.5, animate: false }));
+
+/* Drawn frames */
+$$(".card").forEach(el => G.annotate(el, { type: "box", padding: el.tagName === "CODE" ? 0 : -3, color: el.closest("#draws") ? "#ff7a59" : "#14433a", strokeWidth: 1.5, animate: false }));
+G.annotate("#diff", { type: "underline", color: "#ff7a59", delay: 900 });
+
+/* Redraw sized drawings when the width changes */
+let width = innerWidth, resizing;
+addEventListener("resize", () => {
+  clearTimeout(resizing);
+  resizing = setTimeout(() => {
+    fit();
+    if (innerWidth === width) return;
+    width = innerWidth;
+    chart(); bars(); marks.forEach(m => m.redraw());
+  }, 200);
+});
 </script>
 </body>
 </html>

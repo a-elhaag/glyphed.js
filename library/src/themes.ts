@@ -17,9 +17,9 @@ export interface Theme {
 }
 
 export const themes: Record<ThemeName, Theme> = {
-  chalkboard: { pen: "chalk", ink: "#efece2", paper: "#24362f", font: "Kalam", colors: ["#a6caf2", "#f4a595", "#b7dba6", "#f2d27a"], lines: { color: "rgba(255,255,255,0.07)", gap: 48 } },
-  notebook: { pen: "pen", ink: "#2b2a28", paper: "#f7f3ea", font: "Caveat", colors: ["#3f66a8", "#b4493a", "#4f7d45", "#a8760a"], lines: { color: "rgba(63,102,168,0.28)", gap: 32 } },
-  blueprint: { pen: "pen", ink: "#eef3ff", paper: "#2f4a73", font: "Patrick Hand", colors: ["#ffd166", "#9ee6ff", "#c3f0b0", "#ffb3a7"], lines: { color: "rgba(255,255,255,0.16)", gap: 32, columns: true } },
+  chalkboard: { pen: "chalk", ink: "#efece2", paper: "#24362f", font: "Scribbloo", colors: ["#a6caf2", "#f4a595", "#b7dba6", "#f2d27a"], lines: { color: "rgba(255,255,255,0.07)", gap: 48 } },
+  notebook: { pen: "pen", ink: "#2b2a28", paper: "#f7f3ea", font: "Quillow", colors: ["#3f66a8", "#b4493a", "#4f7d45", "#a8760a"], lines: { color: "rgba(63,102,168,0.28)", gap: 32 } },
+  blueprint: { pen: "pen", ink: "#eef3ff", paper: "#2f4a73", font: "Inkling", colors: ["#ffd166", "#9ee6ff", "#c3f0b0", "#ffb3a7"], lines: { color: "rgba(255,255,255,0.16)", gap: 32, columns: true } },
 };
 
 /** One square of the paper. Lines bow a little, differently each time, and meet themselves at the edges. */

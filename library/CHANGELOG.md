@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.0
+
+### Changed (breaking)
+- `applyFont` and `GlyphedBody` use our own fonts, shipped in the package: `Inkling` (default), `Quillow`, `Scribbloo`, `Tiltwind`, `Lankytop`, `Plumpkin`, `Thudmark`. The Google Fonts names `Patrick Hand`, `Kalam` and `Caveat` are gone, and nothing is loaded from Google.
+- `themes[name].font` suggests one of the new fonts.
+- Redrawn `&` and `@`.
+
 ## 4.1.1
 
 ### Changed

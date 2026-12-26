@@ -3,7 +3,7 @@ import { hash, signed, type Rng } from "./random.js";
 /** Delay between consecutive strokes (letters, icon parts, chart marks). */
 export const STAGGER_MS = 60;
 /** How long one stroke takes to draw in. */
-export const STROKE_MS = 400;
+const STROKE_MS = 400;
 /** Every drawn stroke carries this class; `animateWriting()` flips its dashoffset to 0. */
 export const STROKE_CLASS = "hw-stroke";
 /** Every drawn <svg> carries this class; `attach()` animates whatever it finds with it. */

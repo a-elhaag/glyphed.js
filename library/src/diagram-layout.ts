@@ -146,7 +146,7 @@ export function wordsSize(value: string, scale: number): [number, number] {
 }
 
 /** Clear space between an "on" label's letters and the ends of its line: wobble, pen width and the random width of spaces. */
-export const gapPad = (edge: DiagramEdge, look: ItemStyle, scale: number, roughness = 1) =>
+const gapPad = (edge: DiagramEdge, look: ItemStyle, scale: number, roughness = 1) =>
   2 + (look.strokeWidth ?? 2) + (look.roughness ?? roughness) + scale * (3 + (edge.label!.split(" ").length - 1) / 2);
 
 const isOn = (options: DiagramOptions, e: DiagramEdge) => !!e.label && (e.labelPosition ?? options.labelPosition) === "on";

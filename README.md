@@ -8,7 +8,6 @@ Hand-drawn text, icons, charts, diagrams and 3D shapes that draw themselves.
 | [skill/](skill/) | A skill that teaches AI assistants to use the library. |
 | [model/](model/) | Learns how pens move from handwriting and writes `library/src/learned.ts`. |
 | [docs/](docs/) | The website. |
-| [specs/](specs/) | Design notes. |
 
 The studio editor is a separate, private project.
 

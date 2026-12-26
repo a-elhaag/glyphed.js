@@ -7,9 +7,9 @@
 <meta name="description" content="Hand-drawn text, 3D shapes, charts, diagrams and icons that animate on your landing page.">
 <link rel="icon" href="favicon.svg">
 <style>
-  :root { --paper: #f7f3ea; --ink: #2b2a28; --red: #b4493a; --blue: #3f66a8; --dot: #2b2a2822; }
-  body.chalk { --paper: #24362f; --ink: #efece2; --red: #f4a595; --blue: #a6caf2; --dot: #ffffff14; }
-  body.chalk #mark, body.chalk .wall span:hover { --hw-color: #2b2a28; }
+  :root { --paper: #f4f1e8; --ink: #14433a; --red: #c84b2a; --blue: #1f6f5c; --dot: #14433a22; }
+  body.chalk { --paper: #24362f; --ink: #efece2; --red: #f4a595; --blue: #a9e0c8; --dot: #ffffff14; }
+  body.chalk .wall span:hover { --hw-color: #14433a; }
   body.marker .frame path { stroke-width: 4; }
   body.pencil .frame path { stroke-width: 1.7; stroke-opacity: .85; }
   body.chalk .frame path { stroke-width: 3.4; stroke-opacity: .9; }
@@ -32,7 +32,7 @@
   nav a, nav button { text-decoration: none; font-size: 20px; line-height: 1; padding: 9px 16px; display: flex; gap: 8px; align-items: center; transition: transform .2s; --hw-color: var(--ink); }
   nav a:hover, nav button:hover { transform: translateY(-2px); }
   nav a:first-child { margin-right: auto; padding-left: 8px; }
-  #mark { display: grid; place-items: center; width: 30px; height: 30px; font-size: 28px; }
+  #mark { width: 30px; height: 30px; }
 
   #object { position: fixed; z-index: 2; left: 0; top: 0; width: 420px; height: 420px; margin: -210px 0 0 -210px; --hw-color: var(--ink); cursor: grab; touch-action: pan-y; }
   #object svg { width: 100%; height: 100%; }
@@ -74,7 +74,7 @@
   .tape.right { right: -26px; transform: rotate(32deg); }
   #chart { flex: 1; width: 100%; min-height: 0; position: relative; }
   /* Blueprint. */
-  .card.blue { --paper: #2f4a73; --ink: #eef3ff; --hw-paper: #2f4a73; }
+  .card.blue { --paper: #14433a; --ink: #f4f1e8; --hw-paper: #14433a; }
   #flow { width: 100%; height: 100%; min-height: 0; }
   #flow svg { width: 100%; height: 100%; }
   /* Three postcards. */
@@ -89,7 +89,7 @@
   .sheet .demo { order: -1; margin-top: 44px; }
   .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; width: 100%; height: 100%; align-content: center; overflow: hidden; }
   .wall span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; transition: transform .2s ease-out, background .2s; }
-  .wall span:hover { transform: scale(1.1); background: #ecc960; --hw-color: #2b2a28; }
+  .wall span:hover { transform: scale(1.1); background: #ff9a7d; --hw-color: #14433a; }
 
   .end { position: relative; z-index: 3; min-height: 120vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 0 20px 6vh; }
   .end h2 { font-size: min(17vw, 24vh); line-height: 1.1; margin: 0 0 4vh; --hw-color: var(--blue); }
@@ -130,11 +130,11 @@
 </head>
 <body>
 <nav>
-  <a href="./" data-box="#f7f3ea"><span id="mark" data-box="#ecc960" data-hand="G"></span><span data-hand="glyphed.js"></span></a>
-  <button id="pen" class="pen" type="button" data-box="#f7f3ea" title="Change the pen"><span class="pen-label" data-hand="pen:"></span><span></span></button>
-  <a href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f7f3ea"><span data-hand="Docs"></span></a>
-  <a href="https://www.npmjs.com/package/glyphed.js" data-box="#f7f3ea"><span data-hand="npm"></span></a>
-  <a href="https://github.com/a-elhaag/glyphed.js" data-box="#f7f3ea"><span data-hand="GitHub"></span></a>
+  <a href="./" data-box="#f4f1e8"><img id="mark" src="favicon.svg" alt=""><span data-hand="glyphed.js"></span></a>
+  <button id="pen" class="pen" type="button" data-box="#f4f1e8" title="Change the pen"><span class="pen-label" data-hand="pen:"></span><span></span></button>
+  <a href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f4f1e8"><span data-hand="Docs"></span></a>
+  <a href="https://www.npmjs.com/package/glyphed.js" data-box="#f4f1e8"><span data-hand="npm"></span></a>
+  <a href="https://github.com/a-elhaag/glyphed.js" data-box="#f4f1e8"><span data-hand="GitHub"></span></a>
 </nav>
 <div id="object" aria-hidden="true"></div>
 
@@ -150,24 +150,24 @@
 
 
 <main class="stack">
-  <article class="card ruled" style="--i:0" data-box="#f7f3ea" data-paper="ruled"><div><h2 data-swipe="#8fb3dc" data-hand="Write anything"></h2><p data-hand="Every letter is drawn fresh, so no two look alike."></p></div>
-    <div class="demo"><label class="field" data-box="#f7f3ea"><span data-hand="tap and type"></span><input id="say" value="hello!" maxlength="14" dir="auto" autocomplete="off" aria-label="Type something"></label><div id="typed" dir="auto"></div></div></article>
-  <article class="card graph" style="--i:1" data-box="#f7f3ea" data-paper="graph"><div><h2 data-swipe="#e8988a" data-hand="Real 3D"></h2><p data-hand="Drag it. No 3D engine to load."></p></div>
+  <article class="card ruled" style="--i:0" data-box="#f4f1e8" data-paper="ruled"><div><h2 data-swipe="#a9d2bd" data-hand="Write anything"></h2><p data-hand="Every letter is drawn fresh, so no two look alike."></p></div>
+    <div class="demo"><label class="field" data-box="#f4f1e8"><span data-hand="tap and type"></span><input id="say" value="hello!" maxlength="14" dir="auto" autocomplete="off" aria-label="Type something"></label><div id="typed" dir="auto"></div></div></article>
+  <article class="card graph" style="--i:1" data-box="#f4f1e8" data-paper="graph"><div><h2 data-swipe="#ffc3ae" data-hand="Real 3D"></h2><p data-hand="Drag it. No 3D engine to load."></p></div>
     <div class="demo"><div id="solid"></div></div></article>
-  <article class="card taped" style="--i:2" data-box="#f7f3ea"><span class="tape left" data-box="#ecc960"></span><span class="tape right" data-box="#ecc960"></span><div><h2 data-swipe="#a3c293" data-hand="Charts that move"></h2><p data-hand="Bars, lines and pies, drawn while you watch."></p></div>
+  <article class="card taped" style="--i:2" data-box="#f4f1e8"><span class="tape left" data-box="#ff9a7d"></span><span class="tape right" data-box="#ff9a7d"></span><div><h2 data-swipe="#cfe0b4" data-hand="Charts that move"></h2><p data-hand="Bars, lines and pies, drawn while you watch."></p></div>
     <div class="demo"><div id="chart"></div></div></article>
-  <article class="card blue" style="--i:3" data-box="#f7f3ea" data-paper="graph"><div><h2 data-hand="Show how it works"></h2><p data-hand="Boxes and arrows from a few lines of code."></p></div>
+  <article class="card blue" style="--i:3" data-box="#f4f1e8" data-paper="graph"><div><h2 data-hand="Show how it works"></h2><p data-hand="Boxes and arrows from a few lines of code."></p></div>
     <div class="demo"><div id="flow"></div></div></article>
-  <article class="card" style="--i:4" data-box="#f7f3ea"><div><h2 data-swipe="#ecc960" data-hand="Speak their language"></h2><p data-hand="Joined Arabic, Russian, Greek and more."></p></div>
-    <div class="posts"><div class="post" data-box="#e8988a"><div id="arabic" dir="rtl" lang="ar"></div></div><div class="post" data-box="#8fb3dc"><div data-write="Привет"></div></div><div class="post" data-box="#a3c293"><div data-write="Γεια σου"></div></div></div></article>
-  <article class="card sheet" style="--i:5" data-box="#f7f3ea"><div><h2 data-swipe="#e8988a" data-hand="167 icons"></h2><p data-hand="Each one drawn by the same hand. Touch one."></p></div>
+  <article class="card" style="--i:4" data-box="#f4f1e8"><div><h2 data-swipe="#ff9a7d" data-hand="Speak their language"></h2><p data-hand="Joined Arabic, Russian, Greek and more."></p></div>
+    <div class="posts"><div class="post" data-box="#ffc3ae"><div id="arabic" dir="rtl" lang="ar"></div></div><div class="post" data-box="#a9d2bd"><div data-write="Привет"></div></div><div class="post" data-box="#cfe0b4"><div data-write="Γεια σου"></div></div></div></article>
+  <article class="card sheet" style="--i:5" data-box="#f4f1e8"><div><h2 data-swipe="#ffc3ae" data-hand="167 icons"></h2><p data-hand="Each one drawn by the same hand. Touch one."></p></div>
     <div class="demo"><div class="wall" id="wall"></div></div></article>
 </main>
 
 <footer class="end">
   <h2 data-hand="your turn"></h2>
-  <div id="code" data-box="#f7f3ea"></div>
-  <a class="button" href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f7f3ea"><span data-hand="Read the docs"></span></a>
+  <div id="code" data-box="#f4f1e8"></div>
+  <a class="button" href="https://github.com/a-elhaag/glyphed.js#readme" data-box="#f4f1e8"><span data-hand="Read the docs"></span></a>
   <p data-hand="Source-available under PolyForm Shield."></p>
 </footer>
 
@@ -243,7 +243,7 @@ function frame(el) {
   }
   const color = el.dataset.box, id = `box-${++boxes}`;
   let scribble = "";
-  if (color !== "#f7f3ea") {
+  if (color !== "#f4f1e8") {
     const gap = Math.max(5, Math.min(9, h / 12));
     let lines = "";
     for (let x = -h; x < w; x += gap * (0.7 + Math.random() * 0.6)) lines += `M${x} ${h} L${x + h * 0.75} 0 `;
@@ -265,7 +265,7 @@ say.innerHTML = sentence.map((w, i) => `<i class="hand ${i > sentence.length - 8
 // ---- Cards. Each has a button that redraws its demo in the next of the library's styles.
 const chalky = pen === "chalk";
 const PEN_LOOKS = [pen, ...PENS.filter((p) => p !== pen)];
-const tones = chalky ? ["#a6caf2", "#f4a595", "#b7dba6", "#f2d27a"] : ["#3f66a8", "#b4493a", "#4f7d45", "#a8760a"];
+const tones = chalky ? ["#a9e0c8", "#f4a595", "#b7dba6", "#f6c3a8"] : ["#1f6f5c", "#c84b2a", "#4f7d45", "#8a6d3b"];
 let wait, typedPen = pen;
 const type = () => { $("#typed").classList.add("hand"); return write("#typed", $("#say").value || "...", { icons, copyable: false, pen: typedPen }); };
 let stopType = () => {};
@@ -274,7 +274,7 @@ $("#say").oninput = () => { clearTimeout(wait); wait = setTimeout(retype, 300); 
 
 const demos = [
   { looks: PEN_LOOKS, draw: (look) => { typedPen = look; retype(); } },
-  { looks: ["hatch", "cross", "solid", "sharp", "round"], draw: (look) => drawSolid("#solid", { pen, shape: "cube", size: Math.min(560, innerWidth - 100, innerHeight - 200), corners: look === "sharp" || look === "round" ? look : "squircle", faceColor: "#e8988a", shade: look === "cross" || look === "solid" ? look : "hatch", shadow: true, spin: still ? 0 : 20, title: "Cube you can turn" }) },
+  { looks: ["hatch", "cross", "solid", "sharp", "round"], draw: (look) => drawSolid("#solid", { pen, shape: "cube", size: Math.min(560, innerWidth - 100, innerHeight - 200), corners: look === "sharp" || look === "round" ? look : "squircle", faceColor: "#ffc3ae", shade: look === "cross" || look === "solid" ? look : "hatch", shadow: true, spin: still ? 0 : 20, title: "Cube you can turn" }) },
   { looks: ["hatch", "cross", "solid", "pie", "line"], draw: (look) => drawChart("#chart", { pen, speed: 2, type: look === "pie" || look === "line" ? look : "bar", width: 640, height: 320, fill: look === "cross" || look === "solid" ? look : "hatch", color: tones[0], data: [["Mon", 9], ["Tue", 16], ["Wed", 12], ["Thu", 24], ["Fri", 31]].map(([label, value], i) => ({ label, value, color: tones[i % 4] })) }) },
   { looks: ["plain", "hatch", "cross", "marker"], draw: (look) => drawDiagram("#flow", { pen: look === "marker" ? "marker" : pen, shade: look === "hatch" || look === "cross" ? look : undefined, speed: 2, direction: innerWidth > 760 ? "right" : "down", nodes: [{ id: "a", label: "Visit" }, { id: "b", label: "Smile", shape: "ellipse" }, { id: "c", label: "Stay?", shape: "diamond" }, { id: "d", label: "Buy" }], edges: [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d", label: "yes" }] }) },
   { looks: PEN_LOOKS, draw: (look) => { const stops = [["#arabic", "أهلا وسهلا"], ...all("[data-write]").map((el) => [el, el.dataset.write])].map(([el, text]) => write(el, text, { copyable: false, pen: look })); all("#arabic, [data-write]").forEach((el) => el.classList.add("hand")); return () => stops.forEach((stop) => stop()); } },
@@ -285,7 +285,7 @@ all(".card").forEach((card, i) => {
   const button = card.appendChild(document.createElement("button"));
   button.type = "button";
   button.className = "look hand";
-  button.dataset.box = "#f7f3ea";
+  button.dataset.box = "#f4f1e8";
   button.title = "Change the style";
   let at = 0, stop = () => {};
   const apply = () => {
@@ -305,12 +305,12 @@ const top = (el) => el.getBoundingClientRect().top + scrollY;
 function path() {
   const wide = innerWidth > 760, vh = innerHeight;
   return [
-    { at: 0, x: wide ? 0.76 : 0.72, y: wide ? 0.52 : 0.89, s: wide ? 0.95 : 0.42, shape: "cube", color: "#ecc960" },
-    { at: top($(".say")) - vh * 0.3, x: wide ? 0.84 : 0.75, y: wide ? 0.5 : 0.82, s: wide ? 0.75 : 0.6, shape: "cylinder", color: "#8fb3dc" },
-    { at: top($(".say")) + vh * 0.9, x: wide ? 0.84 : 0.25, y: wide ? 0.55 : 0.84, s: wide ? 0.72 : 0.55, shape: "pyramid", color: "#e8988a" },
-    { at: top($(".stack")), x: 1.25, y: 0.3, s: 0.6, shape: "cube", color: "#ecc960" },
-    { at: top($(".end")) - vh * 0.4, x: -0.25, y: 0.3, s: 0.6, shape: "cube", color: "#ecc960" },
-    { at: top($(".end")) + vh * 0.2, x: 0.5, y: 0.12, s: 0.45, shape: "cube", color: "#a3c293" },
+    { at: 0, x: wide ? 0.76 : 0.72, y: wide ? 0.52 : 0.89, s: wide ? 0.95 : 0.42, shape: "cube", color: "#ff9a7d" },
+    { at: top($(".say")) - vh * 0.3, x: wide ? 0.84 : 0.75, y: wide ? 0.5 : 0.82, s: wide ? 0.75 : 0.6, shape: "cylinder", color: "#a9d2bd" },
+    { at: top($(".say")) + vh * 0.9, x: wide ? 0.84 : 0.25, y: wide ? 0.55 : 0.84, s: wide ? 0.72 : 0.55, shape: "pyramid", color: "#ffc3ae" },
+    { at: top($(".stack")), x: 1.25, y: 0.3, s: 0.6, shape: "cube", color: "#ff9a7d" },
+    { at: top($(".end")) - vh * 0.4, x: -0.25, y: 0.3, s: 0.6, shape: "cube", color: "#ff9a7d" },
+    { at: top($(".end")) + vh * 0.2, x: 0.5, y: 0.12, s: 0.45, shape: "cube", color: "#cfe0b4" },
   ];
 }
 let points = path(), drag = 0, last = "";

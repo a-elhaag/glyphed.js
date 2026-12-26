@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- The natural hand is more human: uneven gaps between letters and words, letters that sit a little high or low, and more movement in the line. Set `uneven: 0` in your own hand for the old even spacing.
+
 ## 4.0.0
 
 Includes everything listed under 3.1.0, which was never published.

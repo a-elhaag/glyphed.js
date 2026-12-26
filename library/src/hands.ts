@@ -21,15 +21,17 @@ export interface Hand {
   bounce: number;
   /** Pen width in glyph units. */
   weight: number;
+  /** How uneven the gaps between letters and words are, and how letters sit on the line; 0 (default) is regular. */
+  uneven?: number;
 }
 
-const base: Hand = { lean: 0.04, wide: 1, tall: 1, wobble: 1.7, round: 0.8, bounce: 0.25, weight: 2 };
+const base: Hand = { lean: 0.05, wide: 1, tall: 1, wobble: 2, round: 1, bounce: 0.45, weight: 2, uneven: 1 };
 
 export const hands = {
   natural: base,
-  clean: { ...base, lean: 0, wobble: 0.2, round: 0.5, bounce: 0, weight: 1.8 },
-  neat: { ...base, lean: 0, wobble: 0.8, bounce: 0.1, weight: 1.8 },
-  loose: { ...base, lean: 0.08, wide: 1.1, tall: 1.05, wobble: 2.4, bounce: 0.6 },
+  clean: { ...base, lean: 0, wobble: 0.2, round: 0.5, bounce: 0, weight: 1.8, uneven: 0 },
+  neat: { ...base, lean: 0, wobble: 0.8, bounce: 0.1, weight: 1.8, uneven: 0.3 },
+  loose: { ...base, lean: 0.08, wide: 1.1, tall: 1.05, wobble: 2.4, bounce: 0.6, uneven: 1.5 },
   slanted: { ...base, lean: 0.28, tall: 1.08, weight: 1.8 },
   tall: { ...base, wide: 0.86, tall: 1.28, round: 0.3, weight: 1.8 },
   round: { ...base, wide: 1.1, tall: 0.9, round: 2.8 },
@@ -51,6 +53,7 @@ export function pickHand(choice: HandChoice = "natural", rng: Rng = Math.random)
     round: between(0, 3),
     bounce: between(0, 0.8),
     weight: between(1.7, 2.6),
+    uneven: between(0.3, 1.4),
   };
 }
 
@@ -58,7 +61,7 @@ const BASELINE = 18;
 const SMALL_TOP = 9;
 type Point = [number, number];
 
-const gauss = (rng: Rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
+export const gauss = (rng: Rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 
 /** One pen stroke ("M … C … L …") as points STEP apart. */
 function points(stroke: string): Point[] {
@@ -152,8 +155,10 @@ export function bender(hand: Hand, joined = false, rng: Rng = Math.random): (d: 
     if (y < SMALL_TOP) y = SMALL_TOP + (y - SMALL_TOP) * hand.tall;
     return [x * hand.wide + hand.lean * (BASELINE - y), y + bounce];
   };
-  return (d, offset) =>
-    d
+  return (d, offset) => {
+    // a letter sits a touch high or low on the line; joined script must not, or it comes apart
+    const lift = joined ? 0 : gauss(rng) * 0.3 * (hand.uneven ?? 0);
+    return d
       .split(/(?=M)/)
       .filter((stroke) => stroke.trim())
       .map((stroke) => {
@@ -181,5 +186,7 @@ export function bender(hand: Hand, joined = false, rng: Rng = Math.random): (d: 
         }
         return `${path} L${fix(out[last][0])} ${fix(out[last][1])}`;
       })
-      .join(" ");
+      .join(" ")
+      .replace(/([MLQ])([-\d.]+) ([-\d.]+)( ([-\d.]+) ([-\d.]+))?/g, (_, c, x, y, pair, x2, y2) => `${c}${x} ${fix(+y + lift)}${pair ? ` ${x2} ${fix(+y2 + lift)}` : ""}`);
+  };
 }

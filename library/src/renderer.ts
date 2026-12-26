@@ -3,7 +3,7 @@ import { ARABIC_CHARS, draw, shape } from "./glyphs/arabic.js";
 import type { Icon } from "./icons/types.js";
 import { seeded, type Rng } from "./engine/random.js";
 import { sketch } from "./engine/sketch.js";
-import { bender, pickHand, type Hand, type HandChoice } from "./hands.js";
+import { bender, pickHand, type Hand, type HandChoice, gauss } from "./hands.js";
 import {
   DRAW_CLASS,
   STAGGER_MS,
@@ -68,6 +68,8 @@ export interface LineOptions {
   hand?: HandChoice;
   /** Makes the letters repeatable. Default: new every time. */
   rng?: Rng;
+  /** Uneven gaps between words; for free-flowing text, where the width may change. */
+  looseSpaces?: boolean;
 }
 
 /**
@@ -78,7 +80,8 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
   if (HAS_ARABIC.test(text)) return layoutMixed(text, options);
   const hand = pickHand(options.hand, options.rng);
   const { delayOffset = 0, animate = true, icons, dots = false, pen, strokeWidth = hand.weight } = options;
-  const bend = bender(hand, false, options.rng);
+  const rng = options.rng ?? Math.random;
+  const bend = bender(hand, false, rng);
   let x = 0;
   const paths: string[] = [];
   let index = 0;
@@ -104,8 +107,14 @@ export function layoutLine(text: string, options: LineOptions = {}): LineLayout 
     const entry = glyphs[rawChar] ?? glyphs[rawChar.toLowerCase()];
     if (!entry) continue;
 
+    const uneven = hand.uneven ?? 0;
     if (entry.d) {
-      paths.push(strokePath({ d: bend(entry.d, x), transform: `translate(${fmt(x)} 0)`, animate, delay, dots, pen, width: strokeWidth, className: "hw-letter" }));
+      // no two gaps alike. The letter shifts but the line keeps its width, so layouts stay put.
+      const at = x + Math.max(-0.7, Math.min(0.7, gauss(rng) * 0.4)) * uneven;
+      paths.push(strokePath({ d: bend(entry.d, at), transform: `translate(${fmt(at)} 0)`, animate, delay, dots, pen, width: strokeWidth, className: "hw-letter" }));
+    } else if (options.looseSpaces) {
+      // in running text the gaps between words differ too
+      x += entry.width * (rng() * 0.7 - 0.1) * uneven;
     }
 
     x += entry.width * hand.wide;
@@ -243,6 +252,7 @@ function renderWhitespace(
     const { svg, letterCount: count } = renderWord(chunk.replace(/\s/g, " "), {
       ...options,
       icons: undefined,
+      looseSpaces: true,
       delayOffset: delayOffset + letterCount,
     });
     markup.push(svg);

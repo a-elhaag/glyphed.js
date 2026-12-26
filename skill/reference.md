@@ -1,6 +1,6 @@
-# glyphed.js 5.0.0 reference
+# glyphed.js 5.1.0 reference
 
-CDN: `https://cdn.jsdelivr.net/npm/glyphed.js@5.0.0/+esm`, icons at `.../glyphed.js@5.0.0/icons/+esm`, React at `.../glyphed.js@5.0.0/react/+esm`. npm: `glyphed.js`, `glyphed.js/icons`, `glyphed.js/react`. Licence PolyForm Shield 1.0.0.
+CDN: `https://cdn.jsdelivr.net/npm/glyphed.js@5.1.0/+esm`, icons at `.../glyphed.js@5.1.0/icons/+esm`, React at `.../glyphed.js@5.1.0/react/+esm`. npm: `glyphed.js`, `glyphed.js/icons`, `glyphed.js/react`. Licence PolyForm Shield 1.0.0.
 
 Snippets assume `import * as G from ".../+esm"` names and `icons` from the icons entry.
 

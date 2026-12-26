@@ -6,7 +6,7 @@
 <title>glyphed.js — make it feel human</title>
 <meta name="claude:search" content="Landing page for glyphed.js, a web library that draws text, icons, charts, diagrams and 3D shapes as live hand-drawn SVG. Visitors type their own words, change hand and pen, stack takes to see every render differ, and try each drawing type.">
 <meta name="description" content="glyphed.js draws text, icons, diagrams, charts and 3D shapes by hand, live, as animated SVG. Zero dependencies.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <style>
 :root{--ink:#161917;--green:#14433a;--green-2:#2f6b5a;--mint:#dfeae2;--peach:#ffe6dd;--paper:#f7f5ef;--coral:#ff7a59;--coral-text:#c84b2a;--card:#fdfcf8;--line:rgba(20,67,58,.28);--hw-color:var(--green);--hw-paper:var(--paper);color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -59,8 +59,8 @@ label.f{display:grid;gap:4px;font-size:13px}
 <a href="#main" class="btn" style="position:absolute;left:-9999px" onfocus="this.style.left='8px'" onblur="this.style.left='-9999px'">Skip to content</a>
 
 <header class="wrap">
-<style>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--green);font-weight:600}.brand img{width:40px;height:40px}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 14px;border-radius:12px;color:var(--green);text-decoration:none;font-weight:500}nav a:hover{background:var(--mint)}nav a span{display:grid;place-items:center;width:20px;height:20px}@media(max-width:480px){nav{display:grid;grid-template-columns:1fr 1fr;width:100%}nav a:last-child:nth-child(odd){grid-column:1/-1}}</style>
-<a class="brand" href="#main"><img src="logo.svg" alt="">glyphed.js</a>
+<style>header.wrap{padding-top:18px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--green);font-weight:600}.brand img{width:40px;height:40px}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 14px;border-radius:12px;color:var(--green);text-decoration:none;font-weight:500}nav a:hover{background:var(--mint)}nav a span{display:grid;place-items:center;width:20px;height:20px}@media(max-width:480px){nav{display:grid;grid-template-columns:1fr 1fr;width:100%}nav a:last-child:nth-child(odd){grid-column:1/-1}}</style>
+<a class="brand" href="#main"><img src="favicon.svg?v=2" alt="">glyphed.js</a>
 <nav aria-label="Main"><a href="#try"><span data-icon="pencil" aria-hidden="true"></span>Try it</a><a href="#draws"><span data-icon="sparkle" aria-hidden="true"></span>What it draws</a><a href="docs.html"><span data-icon="book" aria-hidden="true"></span>Docs</a><a href="https://www.npmjs.com/package/glyphed.js" target="_blank" rel="noopener"><span data-icon="download" aria-hidden="true"></span>npm</a><a href="https://github.com/a-elhaag/glyphed.js" target="_blank" rel="noopener"><span data-icon="star" aria-hidden="true"></span>Star on GitHub</a></nav>
 </header>
 
@@ -224,7 +224,7 @@ import { icons } from "glyphed.js/icons";
 <footer class="wrap" style="padding:56px 20px 40px"><p class="note">Licence: <a href="https://github.com/a-elhaag/glyphed.js/blob/main/LICENSE" target="_blank" rel="noopener">PolyForm Shield 1.0.0</a>. Free to use, including in commercial products, but not to build a product that competes with glyphed.js. Source-available.</p></footer>
 
 <script type="module">
-const CDN = "https://cdn.jsdelivr.net/npm/glyphed.js@5.1.0";
+const CDN = "https://cdn.jsdelivr.net/npm/glyphed.js@5.2.0";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 

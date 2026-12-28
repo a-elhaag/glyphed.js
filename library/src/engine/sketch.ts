@@ -2,6 +2,7 @@
  * Turns clean geometry into a hand-drawn stroke: vertices drift a little, straight lines bow,
  * curve handles loosen, and closed shapes don't meet — the pen runs past its start like a real loop.
  */
+import { normalizePath } from "./path.js";
 import { signed, type Rng } from "./random.js";
 import { fmt } from "./stroke.js";
 import type { Point } from "./shapes.js";
@@ -54,7 +55,7 @@ function parse(d: string): Subpath[] {
       current.closed = true;
       command = "";
     } else {
-      i++; // unsupported token; skip rather than throw on user-supplied paths
+      i++; // stray token; never loop on it
     }
   }
   return subpaths;
@@ -63,13 +64,13 @@ function parse(d: string): Subpath[] {
 const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1]];
 const len = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-/** Wobbles a path built from M / L / C / Z. Fresh randomness per call unless `rng` is seeded. */
+/** Wobbles any SVG path. Fresh randomness per call unless `rng` is seeded. */
 export function sketch(d: string, rng: Rng = Math.random, options: SketchOptions = {}): string {
   const { roughness = 1, overshoot = true } = options;
   if (roughness <= 0) return d;
   const out: string[] = [];
 
-  for (const sub of parse(d)) {
+  for (const sub of parse(normalizePath(d))) {
     const { segments } = sub;
     if (segments.length === 0) continue;
 
@@ -128,4 +129,13 @@ export function sketch(d: string, rng: Rng = Math.random, options: SketchOptions
   }
 
   return out.join(" ");
+}
+
+/** The closed subpaths of `drawn`, which is `sketch(d)` at this roughness, ready to fill. */
+export function closedOutline(d: string, drawn: string, roughness = 1): string {
+  const clean = normalizePath(d);
+  if (roughness <= 0) return clean.split(/ (?=M)/).filter((part) => part.endsWith("Z")).join(" ");
+  // The pen never writes Z, so which loops close comes from the clean path, in the same order.
+  const closed = parse(clean).filter((sub) => sub.segments.length > 0).map((sub) => sub.closed);
+  return drawn.split(/ (?=M)/).filter((_, i) => closed[i]).map((part) => `${part} Z`).join(" ");
 }

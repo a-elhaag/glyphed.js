@@ -7,9 +7,12 @@ import { escapeAttr, fmt, strokePath, type Pen } from "./stroke.js";
 export type Shade = "hatch" | "cross" | "solid";
 
 export interface ShadeOptions {
-  rng: Rng;
-  color: string;
-  animate: boolean;
+  /** Source of randomness (default Math.random). */
+  rng?: Rng;
+  /** Ink color (default `var(--hw-color, #000)`). */
+  color?: string;
+  /** Draw the lines in (default true). */
+  animate?: boolean;
   delay?: number;
   duration?: number;
   roughness?: number;
@@ -35,7 +38,7 @@ function scribble(box: [number, number, number, number], gap: number, deg: numbe
   const half = Math.hypot(w, h) / 2;
   if (!Number.isFinite(x + y + half)) return "";
   // Very big shapes get wider gaps instead of more lines.
-  gap = Math.max(gap, (half * 2) / MAX_LINES);
+  gap = Math.max(gap, (half * 2) / MAX_LINES) || 1; // a zero gap would never advance
   // Points along a stroke, close enough together to show a tremor at the scale of the gap.
   const steps = Math.max(2, Math.min(24, Math.ceil((half * 2) / (gap * 4))));
   const parts: string[] = [];
@@ -59,15 +62,15 @@ function scribble(box: [number, number, number, number], gap: number, deg: numbe
 }
 
 /** Shades inside the path `shape`, whose bounding box is `box`. `evenodd` cuts overlapping parts of `shape` out. */
-export function shade(shape: string, box: [number, number, number, number], style: Shade, options: ShadeOptions, evenodd = false): string {
-  const { rng, color, animate, delay = 0, duration = 900, roughness = 1, pen, dots, deg = 45, gap = 4.5 } = options;
+export function shade(shape: string, box: [number, number, number, number], style: Shade, options: ShadeOptions = {}, evenodd = false): string {
+  const { rng = Math.random, color = "var(--hw-color, #000)", animate = true, delay = 0, duration = 900, roughness = 1, pen, dots, deg = 45, gap = 4.5 } = options;
   // Drawn from the same rng as the strokes: unique per drawing, and repeatable with a seed.
   const id = `hw-shade-${Math.floor(rng() * 2 ** 40).toString(36)}`;
   const solid = style === "solid";
   const lines = (style === "cross" ? [deg, deg + 90] : [deg]).map((angle, i) =>
     strokePath({
       // A marker fill keeps its strokes close, or unevenness would leave bare stripes.
-      d: scribble(box, solid ? gap * 0.65 : gap, angle, rng, Math.min(roughness, 2), solid ? 0.1 : 0.45),
+      d: scribble(box, solid ? gap * 0.65 : gap, angle, rng, Math.max(0, Math.min(roughness, 2)), solid ? 0.1 : 0.45),
       animate,
       pen,
       dots,

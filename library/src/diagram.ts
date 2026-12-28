@@ -4,7 +4,7 @@ import { NODE_SCALE, drawGroup, drawNode, table, type NodePen } from "./diagram-
 import { hash, rngFor, seeded, type Rng } from "./engine/random.js";
 import { shade } from "./engine/shade.js";
 import { sketch } from "./engine/sketch.js";
-import { DRAW_CLASS, STAGGER_MS, STROKE_CLASS, escapeAttr, fmt, strokePath, applyPen } from "./engine/stroke.js";
+import { DRAW_CLASS, STAGGER_MS, escapeAttr, fmt, strokePath, applyPen, fillPath } from "./engine/stroke.js";
 import { fitGrain } from "./engine/stroke.js";
 import { attach, type AttachOptions } from "./observer.js";
 import { LETTER_HEIGHT, layoutLine } from "./renderer.js";
@@ -87,10 +87,7 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     return `<g class="hw-${kind}-label" transform="translate(${fmt(start)} ${fmt(y - h / 2)}) scale(${fmt(scale)})"${tint}>${line.paths}</g>`;
   };
 
-  /**
-   * The look's fill inside the path `d`, there from the moment its item starts. It is classed as a stroke
-   * and hidden the way one is, so attach(), controls() and export treat it as part of the drawing.
-   */
+  /** The look's fill inside the path `d`, there from the moment its item starts. */
   const paint = (d: string, box: [number, number, number, number], look: ItemStyle) => {
     const { fill, fillStyle = "solid" } = look;
     if (!fill || fill === "none") return "";
@@ -98,11 +95,7 @@ export function canvas(options: CanvasOptions, kind: "diagram" | "seq") {
     if (fillStyle !== "solid") {
       return shade(d, box, fillStyle, { rng: hand.rng, color: fill, animate: moving, delay: clock, roughness: look.roughness ?? roughness, pen: options.pen, dots, gap: 6 });
     }
-    const wait = Math.round(clock);
-    const style = moving
-      ? ` style="stroke-dasharray:1;stroke-dashoffset:1;visibility:hidden;transition:stroke-dashoffset 0ms linear ${wait}ms,visibility 0s linear ${wait}ms;"`
-      : "";
-    return `<path d="${escapeAttr(d)}" fill="${escapeAttr(fill)}" stroke="none"${style} class="${STROKE_CLASS} hw-fill" />`;
+    return fillPath(d, fill, moving, clock);
   };
 
   /** The <svg> around `parts`, sized to everything bounded so far. */

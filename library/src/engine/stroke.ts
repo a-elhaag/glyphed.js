@@ -111,7 +111,8 @@ export interface StrokeOptions {
   /** Scales `width` and `opacity` to match the pen (default "pen"). */
   pen?: Pen;
   d: string;
-  animate: boolean;
+  /** Draw in (default true). False gives a finished stroke. */
+  animate?: boolean;
   /** ms before this stroke starts drawing. */
   delay?: number;
   /** ms this stroke takes to draw. */
@@ -135,7 +136,7 @@ export interface StrokeOptions {
 export function strokePath(options: StrokeOptions): string {
   const {
     d,
-    animate,
+    animate = true,
     delay = 0,
     duration = STROKE_MS,
     transform,
@@ -164,10 +165,22 @@ export function strokePath(options: StrokeOptions): string {
   const cls = className ? `${STROKE_CLASS} ${className}` : STROKE_CLASS;
 
   return (
-    `<path d="${escapeAttr(d)}"${transform ? ` transform="${transform}"` : ""} stroke="${escapeAttr(color)}" fill="none" ` +
-    `stroke-width="${fmt(width * penWidth)}" stroke-linecap="${linecap}" stroke-linejoin="${linejoin}"` +
-    `${alpha === 1 ? "" : ` stroke-opacity="${fmt(alpha)}"`} pathLength="1" style="${style}" class="${cls}" />`
+    `<path d="${escapeAttr(d)}"${transform ? ` transform="${escapeAttr(transform)}"` : ""} stroke="${escapeAttr(color)}" fill="none" ` +
+    `stroke-width="${fmt(width * penWidth)}" stroke-linecap="${escapeAttr(linecap)}" stroke-linejoin="${escapeAttr(linejoin)}"` +
+    `${alpha === 1 ? "" : ` stroke-opacity="${fmt(alpha)}"`} pathLength="1" style="${style}" class="${escapeAttr(cls)}" />`
   );
+}
+
+/**
+ * A flat fill that is there from the moment `delay` (ms). It is classed as a stroke and hidden the way
+ * one is, so attach(), controls() and export treat it as part of the drawing.
+ */
+export function fillPath(d: string, fill: string, animate: boolean, delay: number): string {
+  const wait = Math.round(delay);
+  const style = animate
+    ? ` style="stroke-dasharray:1;stroke-dashoffset:1;visibility:hidden;transition:stroke-dashoffset 0ms linear ${wait}ms,visibility 0s linear ${wait}ms;"`
+    : "";
+  return `<path d="${escapeAttr(d)}" fill="${escapeAttr(fill)}" stroke="none"${style} class="${STROKE_CLASS} hw-fill" />`;
 }
 
 export function fmt(n: number): string {

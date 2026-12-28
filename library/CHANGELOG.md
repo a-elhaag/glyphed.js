@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.3.0
+
+### Added
+- Paths in `icon()`, `sketch()` and diagram `CustomShape.path` accept every SVG path command: `M L H V C S Q T A Z`, absolute or relative. Before, only absolute `M L C Z` worked.
+- `renderIcon` and `drawIcon` take `viewBox: [x, y, width, height]` for a canvas of any size. `size` is the longest side in px and defaults to the longest viewBox side (24 without a viewBox).
+- `renderIcon` and `drawIcon` take `fill: string | true`: an opaque fill under each closed shape, so it hides what is behind. `true` uses `var(--hw-paper, #fff)`.
+- `strokePath(options)` returns one drawn `<path>` as a string.
+- `shade(path, box, style, options?)` returns pen shading clipped to a path, in `"hatch"`, `"cross"` or `"solid"`.
+- Types `StrokeOptions` and `ShadeOptions`.
+
+### Changed
+- Lowercase `m l c z` in your own paths are now relative, as in SVG. They were read as absolute before.
+
 ## 5.2.2
 
 ### Fixed

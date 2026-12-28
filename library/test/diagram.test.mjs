@@ -68,7 +68,7 @@ test("new shapes and custom paths render", () => {
 });
 
 test("a bad custom path throws", () => {
-  for (const shape of [{ path: "M0 0 A1 1 0 0 1 2 2", width: 2, height: 2 }, { path: "m0 0 l2 2", width: 2, height: 2 }, { path: "M0 0 L2 2", width: 0, height: 2 }])
+  for (const shape of [{ path: "M0 0 A1 1 0 2 1 2 2", width: 2, height: 2 }, { path: "M0 0 L2", width: 2, height: 2 }, { path: "M0 0 L2 2", width: 0, height: 2 }])
     assert.throws(() => renderDiagram({ nodes: [{ id: "a", label: "a", shape }], edges: [] }), Error);
 });
 

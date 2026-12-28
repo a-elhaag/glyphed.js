@@ -1,6 +1,6 @@
 /**
  * Clean geometry builders. Each returns an SVG path `d` using only absolute M / L / C / Z,
- * the subset `sketch()` knows how to wobble. Angles are in degrees, clockwise from +x (SVG's y-down).
+ * the form `sketch()` reduces every path to. Angles are in degrees, clockwise from +x (SVG's y-down).
  */
 import { fmt } from "./stroke.js";
 

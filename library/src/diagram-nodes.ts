@@ -1,6 +1,7 @@
 /** Node shapes: their outlines, where an edge meets them, and how one node is drawn. */
 import { GROUP_PAD, GROUP_SCALE, GROUP_TITLE, type Box, type CustomShape, type DiagramNode } from "./diagram-layout.js";
 import { arc, arcTo, ellipse, poly, rect, type Point } from "./engine/shapes.js";
+import { scanPath } from "./engine/path.js";
 import { escapeAttr, fmt } from "./engine/stroke.js";
 
 export const NODE_SCALE = 0.6;
@@ -31,23 +32,13 @@ export function table({ rows, label, icon }: DiagramNode, scale = NODE_SCALE) {
   };
 }
 
-/** Throws unless the path is absolute M / L / C / Z with whole coordinate groups, and the size is positive. */
+/** Throws unless the path is valid SVG and the size is positive; returns it as absolute M / L / C / Z tokens. */
 export function checkShape({ path, width, height }: CustomShape): string[] {
-  const bad = () => new Error(`glyphed: a custom shape needs an absolute M L C Z path and a positive width and height`);
-  if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw bad();
-  const tokens = String(path).match(/[MLCZ]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|[^\s,]/g) ?? [];
-  let command = "";
-  let count = 0;
-  const complete = () => (command === "Z" ? count === 0 : count > 0 && count % (command === "C" ? 6 : 2) === 0);
-  for (const token of tokens) {
-    if (/^[MLCZ]$/.test(token)) {
-      if (command ? !complete() : token !== "M") throw bad();
-      [command, count] = [token, 0];
-    } else if (command && Number.isFinite(Number(token))) count++;
-    else throw bad();
+  const [d, valid] = scanPath(String(path));
+  if (!(width > 0 && height > 0 && Number.isFinite(width + height) && valid && d)) {
+    throw new Error(`glyphed: a custom shape needs a valid SVG path and a positive width and height`);
   }
-  if (!command || !complete()) throw bad();
-  return tokens;
+  return d.split(" ");
 }
 
 /** Moves (and, if the box was dragged bigger, stretches) a checked custom path into its box. Numbers alternate x, y. */

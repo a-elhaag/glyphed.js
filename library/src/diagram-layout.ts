@@ -31,7 +31,7 @@ export interface DiagramNode extends ItemStyle {
   seed?: number;
 }
 
-/** Your own outline: absolute M / L / C / Z, with coordinates from 0 to `width` and 0 to `height`. */
+/** Your own outline: any SVG path, with coordinates from 0 to `width` and 0 to `height`. */
 export interface CustomShape {
   path: string;
   width: number;

@@ -7,7 +7,7 @@ export {
   type DrawingControls,
 } from "./renderer.js";
 export { hands, type Hand, type HandChoice } from "./hands.js";
-export { fitGrain, type Pen } from "./engine/stroke.js";
+export { fitGrain, strokePath, type Pen, type StrokeOptions } from "./engine/stroke.js";
 export { attach, type AttachOptions } from "./observer.js";
 export { applyFont, bodyFonts, type BodyFont } from "./fonts.js";
 export { applyTheme, themes, type Theme, type ThemeName } from "./themes.js";
@@ -72,7 +72,7 @@ export {
   type InteractiveOptions,
   type Vec,
 } from "./solids.js";
-export { type Shade } from "./engine/shade.js";
+export { shade, type Shade, type ShadeOptions } from "./engine/shade.js";
 export { sketch, type SketchOptions } from "./engine/sketch.js";
 export * as shapes from "./engine/shapes.js";
 

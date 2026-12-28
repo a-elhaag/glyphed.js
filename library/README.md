@@ -2,6 +2,8 @@
 
 Renders text, icons, annotations, and charts as animated hand-drawn SVG. Each letter is a real monoline glyph path (not a font), drawn in with a stroke animation as its word scrolls into view — bent anew each time in a way learned from real handwriting, so the same word never renders identically twice.
 
+Website: https://glyphed-js.vercel.app. Docs: https://glyphed-js.vercel.app/docs.html.
+
 - Zero dependencies, ESM, TypeScript strict, ~small
 - Latin (with German, French, Spanish, Nordic and Czech accented letters), Russian Cyrillic, joined right-to-left Arabic, 0–9, and punctuation; full a–z, A–Z (`. , ! ? ' - & ( ) — " \` { } [ ] * = + @ : ; # $ % € / \ < > ^ _ | ~`) coverage
 - Scroll-triggered draw-in animation via `IntersectionObserver`, or static fully-drawn output
@@ -120,12 +122,20 @@ write("#hello", "Ship it :rocket: with :heart:", { icons });
 
 Bundled: `activity` `alert` `anchor` `apple` `arrow-down` `arrow-left` `arrow-right` `arrow-up` `arrow-up-right` `bag` `balloon` `bar-chart` `battery` `bell` `bike` `bluetooth` `bolt` `book` `bookmark` `briefcase` `brush` `bug` `bulb` `cake` `calendar` `camera` `campfire` `car` `cart` `cat` `check` `chevron-down` `chevron-left` `chevron-right` `chevron-up` `clipboard` `clock` `cloud` `code` `coffee` `coin` `compass` `copy` `cpu` `credit-card` `crown` `database` `diamond` `dice` `disc` `download` `droplet` `earth` `edit` `external-link` `eye` `fast-forward` `file` `film` `fish` `flag` `flame` `flower` `folder` `gift` `git-branch` `glasses` `globe` `headphones` `heart` `help` `home` `hourglass` `image` `info` `key` `keyboard` `laptop` `leaf` `lifebuoy` `link` `lock` `mail` `map` `medal` `menu` `message` `mic` `minus` `monitor` `moon` `mountain` `mouse` `music` `paperclip` `pause` `paw` `pencil` `phone` `pie-chart` `pin` `pizza` `plane` `planet` `play` `plug` `plus` `podcast` `power` `printer` `puzzle` `qr-code` `radio` `rain` `record` `refresh` `repeat` `rewind` `rocket` `ruler` `save` `scissors` `search` `send` `server` `settings` `shield` `shuffle` `skip-back` `skip-forward` `sliders` `smile` `snow` `snowflake` `sparkle` `sprout` `star` `stop` `store` `storm` `sun` `sunrise` `tablet` `tag` `target` `terminal` `thermometer` `thumbs-up` `trash` `tree` `trending-down` `trending-up` `trophy` `truck` `tv` `umbrella` `unlock` `upload` `user` `video` `volume` `volume-off` `wallet` `watch` `wifi` `wind` `x`.
 
-Make your own with `icon(name, strokes)` — strokes are path strings (absolute `M L C Z`) or built with the `shapes` helpers:
+Make your own with `icon(name, strokes)` — strokes are path strings or built with the `shapes` helpers. Paths take every SVG path command (`M L H V C S Q T A Z`), absolute or relative:
 
 ```js
-import { icon, shapes } from "glyphed.js";
+import { icon, shapes, renderIcon } from "glyphed.js";
 
 const target = icon("target", [shapes.circle(12, 12, 9), shapes.circle(12, 12, 4), shapes.dot(12, 12)]);
+
+// Custom art: any path command, on a canvas of any size, with a paper fill that hides what is behind
+const scene = icon("scene", [
+  "M10 60 h100 v12 h-100 z",
+  "M30 60 V32 q15 -20 30 0 t30 0 v28 z",
+  "M78 24 a12 12 0 1 1 24 0 a12 12 0 1 1 -24 0 z",
+]);
+const svg = renderIcon(scene, { viewBox: [0, 0, 120, 80], fill: true, size: 240 });
 ```
 
 ### Annotations
@@ -212,7 +222,9 @@ Starts the draw-in transition immediately on a rendered `.hw-word` element (or a
 | Option        | Type      | Default                   | Description                                                   |
 | ------------- | --------- | ------------------------- | ------------------------------------------------------------- |
 | `animate`     | `boolean` | `true`                    | Draw strokes in one after another.                            |
-| `size`        | `number`  | `24`                      | Rendered px size (24 = one line of text).                     |
+| `viewBox`     | `[x, y, width, height]` | `[0, 0, 24, 24]` | Canvas of any size and origin.                        |
+| `size`        | `number`  | longest viewBox side (`24`) | Rendered px size of the longest side (24 = one line of text). |
+| `fill`        | `string \| true` | none               | Opaque fill under each closed shape, so it hides what is behind. `true` uses `var(--hw-paper, #fff)`. Later strokes cover earlier ones. |
 | `color`       | `string`  | `var(--hw-color, #000)`   | Stroke color.                                                 |
 | `strokeWidth` | `number`  | `2`                       | Pen width in grid units, same as letters.                     |
 | `roughness`   | `number`  | `1`                       | `0` clean, `1` default hand, `2` loose.                       |
@@ -223,6 +235,13 @@ Starts the draw-in transition immediately on a rendered `.hw-word` element (or a
 | `hover`       | `boolean` | `false`                   | Icon moves while hovered (bell rings, sun spins, heart beats). |
 
 `drawIcon` also takes the `AttachOptions`.
+
+### `strokePath(options)` and `shade(path, [x, y, width, height], style, options?)`
+
+Lower-level pieces for custom art. `strokePath` returns one drawn `<path>` as a string. `shade` returns pen shading clipped to the path. Style is `"hatch"`, `"cross"` or `"solid"`. Types: `StrokeOptions`, `ShadeOptions`.
+
+- `strokePath` options: `d` (required), `animate` (`true`), `delay`, `duration`, `color`, `width` (`2`), `opacity`, `pen`, `transform`, `linecap`, `linejoin`, `className`, `dots`.
+- `shade` options: `rng` (`Math.random`), `color`, `animate` (`true`), `delay`, `duration`, `roughness`, `pen`, `dots`, `deg` (`45`), `gap` (`4.5`), `opacity`.
 
 ### `annotate(target, options)` / `renderAnnotation(width, height, options)`
 
@@ -296,7 +315,7 @@ drawDiagram("#flow", {
 Besides `id`, `label` and `color`, a node takes:
 
 - `label`: `"\n"` starts a new line.
-- `shape`: `"box"` (default), `"ellipse"`, `"diamond"`, `"database"`, `"cloud"`, `"person"`, `"none"`, or your own `{ path, width, height }`. The path uses absolute `M L C Z` only, with coordinates from 0 to `width` and 0 to `height`; anything else throws.
+- `shape`: `"box"` (default), `"ellipse"`, `"diamond"`, `"database"`, `"cloud"`, `"person"`, `"none"`, or your own `{ path, width, height }`. The path takes every SVG path command (`M L H V C S Q T A Z`), absolute or relative, with coordinates from 0 to `width` and 0 to `height`; a malformed path throws.
 - `icon`: an icon drawn above the label, e.g. `icons.rocket`.
 - `rows`: turns the node into a table (ER or class box) with `label` as the title and one line per row. `shape` is ignored.
 - `x`, `y`: put the node's center here instead of the automatic spot. Give both.

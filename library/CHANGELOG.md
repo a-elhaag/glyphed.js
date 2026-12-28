@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.2.1
+
+### Fixed
+- Mermaid flowcharts accept labels written inside the link: `-. text .->` and `-- text -->`.
+
 ## 5.2.0
 
 ### Changed

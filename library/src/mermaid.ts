@@ -49,6 +49,8 @@ function flowchart(lines: Line[], direction: "down" | "right"): DiagramOptions {
   // Mermaid's `id@{ shape: cloud, label: "text" }`, for the shapes brackets can't say.
   const attrsAt = /@\{\s*shape:\s*(cloud|person|none)(?:\s*,\s*label:\s*"([^"]*)")?\s*\}/y;
   const linkAt = /\s*(-\.->|<-->|-->|---(?![-ox>]))(?:\s*\|([^|]*)\|)?/y;
+  // The other way to label a link: `-. text .->` and `-- text -->`.
+  const wordsAt = /\s*(?:-\. ?([^|]+?) ?\.->|-- ([^|]+?) -->)/y;
 
   for (const line of lines) {
     const { text, fail } = line;
@@ -106,10 +108,19 @@ function flowchart(lines: Line[], direction: "down" | "right"): DiagramOptions {
 
     let from = node();
     while (at < text.length) {
-      const link = read(linkAt) ?? fail();
+      let link = read(linkAt);
+      let kind = link?.[1];
+      let words = link?.[2] ?? "";
+      if (!link) {
+        link = read(wordsAt) ?? fail();
+        kind = link[1] === undefined ? "-->" : "-.->";
+        words = link[1] ?? link[2];
+        // A second link inside the words would be swallowed with its node.
+        if (/--|-\.|\.-/.test(words)) fail();
+      }
       const to = node();
-      const label = breaks(unquote((link[2] ?? "").trim())).replace(/\n/g, " ");
-      edges.push({ from, to, ...LINKS[link[1]], ...(label && { label }) });
+      const label = breaks(unquote(words.trim())).replace(/\n/g, " ");
+      edges.push({ from, to, ...LINKS[kind!], ...(label && { label }) });
       from = to;
     }
   }

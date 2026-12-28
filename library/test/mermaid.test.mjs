@@ -93,3 +93,13 @@ test("a subgraph with only nodes of an earlier one throws at its end", () => {
   assert.throws(() => parseMermaid("graph TD\n subgraph s\n a\n end\n subgraph t\n a\n end"), /Mermaid line 7: /);
   assert.equal(parseMermaid("graph TD\n subgraph s\n a\n end\n subgraph t\n a --> b\n end").options.groups.length, 2);
 });
+
+test("reads a label written inside the link", () => {
+  const { options } = parseMermaid('flowchart LR\n A -. maybe .-> B\n B -.no.-> C\n C -- "yes, v1.2" --> D');
+  assert.deepEqual(
+    options.edges.map((e) => [e.label, e.line, e.end]),
+    [["maybe", "dashed", "arrow"], ["no", "dashed", "arrow"], ["yes, v1.2", undefined, "arrow"]],
+  );
+  // Another link inside the words would silently lose a node.
+  assert.throws(() => parseMermaid("flowchart LR\n A -- x --- B --> C"), /Mermaid line 2/);
+});

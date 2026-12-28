@@ -2,7 +2,7 @@
 
 Hand-drawn text, icons, charts, diagrams and 3D shapes that draw themselves.
 
-Website: https://glyphed-js.vercel.app. Docs: https://glyphed-js.vercel.app/docs.html.
+Website: https://js.glyphed.io. Docs: https://js.glyphed.io/docs.html.
 
 https://github.com/user-attachments/assets/8fdea748-8754-4a62-8efc-0b1919ef7160
 

@@ -2,7 +2,7 @@
 
 Renders text, icons, annotations, and charts as animated hand-drawn SVG. Each letter is a real monoline glyph path (not a font), drawn in with a stroke animation as its word scrolls into view — bent anew each time in a way learned from real handwriting, so the same word never renders identically twice.
 
-Website: https://glyphed-js.vercel.app. Docs: https://glyphed-js.vercel.app/docs.html.
+Website: https://js.glyphed.io. Docs: https://js.glyphed.io/docs.html.
 
 - Zero dependencies, ESM, TypeScript strict, ~small
 - Latin (with German, French, Spanish, Nordic and Czech accented letters), Russian Cyrillic, joined right-to-left Arabic, 0–9, and punctuation; full a–z, A–Z (`. , ! ? ' - & ( ) — " \` { } [ ] * = + @ : ; # $ % € / \ < > ^ _ | ~`) coverage

@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.2.2
+
+### Fixed
+- Mermaid flowcharts accept dotted links with no arrow head: `-.-` and `-. text .-`.
+
 ## 5.2.1
 
 ### Fixed

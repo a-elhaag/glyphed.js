@@ -103,3 +103,11 @@ test("reads a label written inside the link", () => {
   // Another link inside the words would silently lose a node.
   assert.throws(() => parseMermaid("flowchart LR\n A -- x --- B --> C"), /Mermaid line 2/);
 });
+
+test("reads dotted links with and without an arrow head", () => {
+  const { options } = parseMermaid("flowchart LR\n A -. yes .-> B\n B -. no .- C\n C -.-> D\n D -.- E");
+  assert.deepEqual(
+    options.edges.map((e) => [e.label, e.line, e.end]),
+    [["yes", "dashed", "arrow"], ["no", "dashed", "none"], [undefined, "dashed", "arrow"], [undefined, "dashed", "none"]],
+  );
+});

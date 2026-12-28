@@ -34,6 +34,7 @@ const LINKS: Record<string, Partial<DiagramEdge>> = {
   "-->": { start: "none", end: "arrow" },
   "---": { start: "none", end: "none" },
   "-.->": { start: "none", end: "arrow", line: "dashed" },
+  "-.-": { start: "none", end: "none", line: "dashed" },
   "<-->": { start: "arrow", end: "arrow" },
 };
 
@@ -48,9 +49,9 @@ function flowchart(lines: Line[], direction: "down" | "right"): DiagramOptions {
   // "---o" and "---x" are other links to Mermaid, not a link to a node called "o…".
   // Mermaid's `id@{ shape: cloud, label: "text" }`, for the shapes brackets can't say.
   const attrsAt = /@\{\s*shape:\s*(cloud|person|none)(?:\s*,\s*label:\s*"([^"]*)")?\s*\}/y;
-  const linkAt = /\s*(-\.->|<-->|-->|---(?![-ox>]))(?:\s*\|([^|]*)\|)?/y;
-  // The other way to label a link: `-. text .->` and `-- text -->`.
-  const wordsAt = /\s*(?:-\. ?([^|]+?) ?\.->|-- ([^|]+?) -->)/y;
+  const linkAt = /\s*(-\.->|-\.-(?![-ox>])|<-->|-->|---(?![-ox>]))(?:\s*\|([^|]*)\|)?/y;
+  // The other way to label a link: `-. text .->`, `-. text .-` and `-- text -->`.
+  const wordsAt = /\s*(?:-\. ?([^|]+?) ?\.-(>?)(?![-ox>])|-- ([^|]+?) -->)/y;
 
   for (const line of lines) {
     const { text, fail } = line;
@@ -113,8 +114,8 @@ function flowchart(lines: Line[], direction: "down" | "right"): DiagramOptions {
       let words = link?.[2] ?? "";
       if (!link) {
         link = read(wordsAt) ?? fail();
-        kind = link[1] === undefined ? "-->" : "-.->";
-        words = link[1] ?? link[2];
+        kind = link[1] === undefined ? "-->" : `-.-${link[2]}`;
+        words = link[1] ?? link[3];
         // A second link inside the words would be swallowed with its node.
         if (/--|-\.|\.-/.test(words)) fail();
       }

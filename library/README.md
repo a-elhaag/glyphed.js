@@ -674,7 +674,7 @@ applyFont("article", "Penlet");
 
 In React, `<GlyphedBody font="Wispnib">…</GlyphedBody>` (from `glyphed.js/react`) does the same and undoes it on unmount. Each theme suggests one as `themes[name].font`; `applyTheme` does not load it.
 
-The fonts cover Latin (with accents), Russian Cyrillic, Greek and digits. They have no Arabic; those letters keep the element's own font.
+The fonts cover Latin (with accents), Russian Cyrillic, Greek, joined Arabic with vowel marks, and Latin, Arabic and Persian digits.
 
 ## License
 

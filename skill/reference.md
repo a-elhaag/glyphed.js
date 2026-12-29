@@ -176,7 +176,7 @@ G.drawBarChart3D("#o", { data: [{ label: "Mon", value: 3 }, { label: "Tue", valu
 
 `applyTheme(target, name)` returns an undo. `themes[name]` = `{ pen, ink, paper, font, colors, lines: {color,gap,columns?} }`: chalkboard (chalk, Muddlenib), notebook (pen, Wispnib), blueprint (pen, Penlet).
 
-`applyFont(target, name = "Penlet")`: `"Penlet" | "Wispnib" | "Muddlenib" | "Tiltwind" | "Lankytop" | "Puddlo" | "Thudmark"` (`bodyFonts`), shipped in the package, for long text, returns an undo. Latin, accented, Cyrillic and Greek; no Arabic.
+`applyFont(target, name = "Penlet")`: `"Penlet" | "Wispnib" | "Muddlenib" | "Tiltwind" | "Lankytop" | "Puddlo" | "Thudmark"` (`bodyFonts`), shipped in the package, for long text, returns an undo. Latin, accented, Cyrillic, Greek and Arabic (Arabic needs 5.3.1).
 
 `toSVG(el)` string; `toGIF(el, { fps: 20, scale: 1, background: "#fff" })` Promise of a Blob. Browser only; drawings only, not HTML text; throws if nothing is drawn.
 

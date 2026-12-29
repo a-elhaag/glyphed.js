@@ -2,6 +2,9 @@
 
 ## 5.3.1
 
+### Added
+- The seven fonts that `applyFont` loads now have Arabic: joined letters, lam-alef, vowel marks, and Arabic and Persian digits. Each file is about 100 to 130 KB larger.
+
 ### Fixed
 - Arabic letters that were hard to read, most of all with a thick pen:
   - Hamza (أ إ ؤ ئ لأ لإ) is larger and no longer touches its letter.

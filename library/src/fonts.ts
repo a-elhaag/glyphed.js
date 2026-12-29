@@ -24,7 +24,7 @@ export function fontURL(name: BodyFont, from: string = import.meta.url): string 
 
 /**
  * Sets `target` in one of the handwriting fonts, loading its file the first time (opt-in: nothing is requested
- * until this is called). Latin, Cyrillic and Greek; other scripts keep the element's own font.
+ * until this is called). Latin, Cyrillic, Greek and Arabic; other scripts keep the element's own font.
  * Returns a cleanup that puts the element's own font back.
  */
 export function applyFont(target: HTMLElement | string, name: BodyFont = "Penlet"): () => void {

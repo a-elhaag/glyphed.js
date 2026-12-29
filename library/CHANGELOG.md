@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.3.1
+
+### Fixed
+- Arabic letters that were hard to read, most of all with a thick pen:
+  - Hamza (أ إ ؤ ئ لأ لإ) is larger and no longer touches its letter.
+  - Madda (آ لآ) no longer touches the alef.
+  - The dots of a final ي sit under the letter, not on it.
+  - Initial هـ has its closed shape.
+- A vowel mark on a letter with hamza or madda goes beyond that sign.
+
 ## 5.3.0
 
 ### Added

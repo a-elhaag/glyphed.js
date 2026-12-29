@@ -115,19 +115,24 @@ const MEEM = body(
 const HEH = body(
   [9, "M5.5 11 C 1 13 0.5 17 4 17 C 8 17 8.5 12 4 11.5", 4.5, 7.5],
   [10, "M10 17 L7.5 17 C 7.5 14 6 11 4 12 C 1 13.5 2 17.5 5 17.5 C 6.5 17.5 7.5 17 7.5 17", 4.5, 8],
-  [11, "M8 9 C 10 12 10 17 5.5 17 C 2 17 2 13.5 4.5 13 C 7 12.5 7 17 5.5 17 L0 17"],
+  [11, "M3.5 9 C 8 9.5 11.5 13 9.5 16 C 8 18 3 17.8 2.5 15 C 2.2 12.5 6.5 12 6.8 14.5 C 7 16.5 5 17 0 17"],
   [9, "M9 17 L4.5 17 C 8 15 7 11.5 5 12 C 3 12.5 3.5 15.5 4.5 17 C 7 19 6 22 4 21.5 C 2 21 2.5 18 4.5 17 L0 17"],
 );
 const ALEF = body([5, "M2.5 3.5 L2.5 17"], [6, "M6 17 L3 17 L2.5 3.5"]);
 /** Shorter alef that leaves room for hamza or madda. */
-const SHORT_ALEF = body([5, "M2.5 6.5 L2.5 17", 2.5, 3, 20.5], [6, "M6 17 L3 17 L2.5 6.5", 2.8, 3, 20.5]);
+const SHORT_ALEF = body([5, "M2.5 7.5 L2.5 17", 2.6, 3], [6, "M6 17 L3 17 L2.5 7.5", 2.6, 3]);
 const WAW = body(
   [10, "M8 17 C 4.5 17 4.5 11.5 7.5 12 C 10 12.5 9 18 7 20 C 5.5 21.5 3.5 22.5 1 22.5", 6.5, 8],
   [11, "M11 17 L8 16.5 C 5 15.5 5 11.5 8 12 C 10.5 12.5 9.5 18 7.5 20 C 6 21.5 4 22.5 1.5 22.5", 7, 8],
 );
 const LAM_ALEF = body(
-  [11, "M9 3.5 C 8 8 6 13 4 16.5 C 4 18 8 18 7 16 C 6 13 3.5 8 2 3.5", 3, 3, 21],
-  [12, "M12 17 L9 17 C 7 13 4 7 3 3.5 M9 17 C 8 18.5 4 18.5 4 16.5 C 5 12 8 7 9 3.5", 3.5, 3, 21],
+  [11, "M9 3.5 C 8 8 6 13 4 16.5 C 4 18 8 18 7 16 C 6 13 3.5 8 2 3.5", 5.5, 3, 21],
+  [12, "M12 17 L9 17 C 7 13 4 7 3 3.5 M9 17 C 8 18.5 4 18.5 4 16.5 C 5 12 8 7 9 3.5", 5.5, 3, 21],
+);
+/** Its alef is shorter, to leave room for hamza or madda. */
+const SHORT_LAM_ALEF = body(
+  [11, "M9 3.5 C 8 8 6 13 4 16.5 C 4 18 8 18 7 16 C 6 13 4.5 10 3.2 7.5", 3.2],
+  [12, "M12 17 L9 17 C 7 13 5.5 10.5 4.2 7.5 M9 17 C 8 18.5 4 18.5 4 16.5 C 5 12 8 7 9 3.5", 3.3],
 );
 const HAMZA_BODY = body([9, "M7 11 C 4 9.5 2 12 4 13.5 L7 13.5 L2 16"]);
 const TATWEEL = body([4, "M4 17 L0 17"], [4, "M4 17 L0 17"], [4, "M4 17 L0 17"], [4, "M4 17 L0 17"]);
@@ -141,27 +146,37 @@ const TWO_UP: Mark = [[-1.6, "above"], [1.6, "above"]];
 const ONE_DOWN: Mark = [[0, "below"]];
 const TWO_DOWN: Mark = [[-1.6, "below"], [1.6, "below"]];
 
+interface Sign {
+  /** Drawn around 0,0. */
+  d: string;
+  /** From its middle to its edge nearest the letter. */
+  half: number;
+  side: "above" | "below";
+}
+
 interface Letter {
   forms: Partial<Record<Form, Shape>>;
   dots?: Mark;
-  /** Three dots, hamza or madda: extra strokes placed at the dot anchor. */
+  /** Three dots: extra strokes placed at the dot anchor. */
   extra?: (at: Shape["at"]) => string;
+  /** Hamza or madda, kept clear of the letter's ink. */
+  sign?: Sign;
 }
 
 const dot = (x: number, y: number) => `M${x} ${y} L${x + 0.2} ${y + 0.2}`;
 const threeDots = ([x, y]: Shape["at"]) => `${dot(x - 1.6, y)} ${dot(x + 1.6, y)} ${dot(x, y - 2.5)}`;
-const hamza = (x: number, y: number) => `M${x + 1.5} ${y - 1} C ${x - 0.5} ${y - 2} ${x - 2} ${y} ${x} ${y + 0.5} L${x + 1.5} ${y + 0.5} L${x - 1.5} ${y + 1.5}`;
-const hamzaAbove = ([x, y]: Shape["at"]) => hamza(x, y);
-const hamzaBelow = ([x, , y]: Shape["at"]) => hamza(x, y);
-const madda = ([x, y]: Shape["at"]) => `M${x - 2.5} ${y + 0.5} C ${x - 1} ${y - 1.5} ${x + 1} ${y + 1.5} ${x + 2.5} ${y - 0.5}`;
+const HAMZA = { d: "M2 -2 C -0.4 -3.2 -2 -1.2 -0.4 0 L2 0 L-2 2", half: 2.3 };
+const hamzaAbove: Sign = { ...HAMZA, side: "above" };
+const hamzaBelow: Sign = { ...HAMZA, side: "below" };
+const madda: Sign = { d: "M-2.6 0.6 C -1 -1.6 1 1.6 2.6 -0.6", half: 0.7, side: "above" };
 
 const LETTERS: Record<string, Letter> = {
   ء: { forms: HAMZA_BODY },
-  آ: { forms: SHORT_ALEF, extra: madda },
-  أ: { forms: SHORT_ALEF, extra: hamzaAbove },
-  ؤ: { forms: WAW, extra: hamzaAbove },
-  إ: { forms: SHORT_ALEF, extra: hamzaBelow },
-  ئ: { forms: YEH, extra: hamzaAbove },
+  آ: { forms: SHORT_ALEF, sign: madda },
+  أ: { forms: SHORT_ALEF, sign: hamzaAbove },
+  ؤ: { forms: WAW, sign: hamzaAbove },
+  إ: { forms: SHORT_ALEF, sign: hamzaBelow },
+  ئ: { forms: YEH, sign: hamzaAbove },
   ا: { forms: ALEF },
   ب: { forms: BEH, dots: ONE_DOWN },
   ة: { forms: HEH_END(), dots: TWO_UP },
@@ -198,9 +213,9 @@ const LETTERS: Record<string, Letter> = {
   "؟": { forms: QUESTION },
   // Lam-alef ligatures, keyed by the two letters they replace.
   لا: { forms: LAM_ALEF },
-  لأ: { forms: LAM_ALEF, extra: hamzaAbove },
-  لإ: { forms: LAM_ALEF, extra: hamzaBelow },
-  لآ: { forms: LAM_ALEF, extra: madda },
+  لأ: { forms: SHORT_LAM_ALEF, sign: hamzaAbove },
+  لإ: { forms: LAM_ALEF, sign: hamzaBelow },
+  لآ: { forms: SHORT_LAM_ALEF, sign: madda },
 };
 
 /** Teh marbuta only ever ends a word, so it takes heh's first two shapes. */
@@ -252,21 +267,42 @@ export function shape(text: string): ShapedLetter[] {
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-/** The drawing for one shaped letter: body, then dots, then vowels. `null` if we don't draw it. */
-export function draw({ char, form, vowels }: ShapedLetter): { d: string; width: number } | null {
+const move = (d: string, x: number, y: number) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, px, py) => `${round(x + +px)} ${round(y + +py)}`);
+
+/** Heights of the points of a path near `x`. */
+const heights = (d: string, x: number) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].filter((m) => Math.abs(+m[1] - x) < 2.6).map((m) => +m[2]);
+
+/** The drawing for one shaped letter: body, then dots, then vowels. `null` if we don't draw it. `pen` is the pen's width. */
+export function draw({ char, form, vowels }: ShapedLetter, pen = 2): { d: string; width: number } | null {
   const letter = LETTERS[char];
   const s = letter?.forms[form] ?? letter?.forms.iso;
   if (!s) return null;
-  const [x, above, below] = s.at;
+  let [x, above, below] = s.at;
+  const bowl = "يىئ".includes(char) && (form === "iso" || form === "fin"); // yeh's low bowl: dots go under it, spread by the pen
   const parts = [s.d];
-  for (const [dx, side] of letter.dots ?? []) parts.push(dot(x + dx, side === "above" ? above : below));
+  if (bowl) below = Math.max(below, 23.2 + pen);
+  const spread = bowl ? Math.max(1, (pen + 1.4) / 3.2) : 1;
+  for (const [dx, side] of letter.dots ?? []) parts.push(dot(round(x + dx * spread), side === "above" ? above : below));
   if (letter.extra) parts.push(letter.extra(s.at));
-  const taken = (side: "above" | "below") => !!letter.extra || !!letter.dots?.some((m) => m[1] === side);
+  if (letter.sign) {
+    const { d, half, side } = letter.sign;
+    const near = heights(s.d, x);
+    const gap = pen + 0.7 + half;
+    const y = side === "above" ? Math.min(...near) - gap : Math.max(...near) + gap;
+    parts.push(move(d, x, y));
+    // a vowel goes beyond the sign
+    if (side === "above") above = y - half;
+    else below = y + half;
+  }
+  const taken = (side: "above" | "below") => !!letter.extra || letter.sign?.side === side || !!letter.dots?.some((m) => m[1] === side);
   for (const v of vowels) {
     const { side, d } = VOWELS[v];
     // Clear of the dots if the letter has any on that side.
-    const y = side === "above" ? Math.max(1.5, above - (taken(side) ? 3.5 : 0)) : Math.min(22.5, below + (taken(side) ? 2 : 0));
-    parts.push(d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, px, py) => `${round(x + +px)} ${round(y + +py)}`));
+    const signed = letter.sign?.side === side;
+    const y = side === "above"
+      ? Math.max(signed ? -Infinity : 1.5, above - (signed ? pen : taken(side) ? 3.5 : 0))
+      : Math.min(signed || bowl ? Infinity : 22.5, below + (signed ? pen + 1 : taken(side) ? 2 : 0));
+    parts.push(move(d, x, y));
   }
   return { d: parts.join(" "), width: s.w };
 }

@@ -129,7 +129,7 @@ function layoutArabic(text: string, options: LineOptions): LineLayout {
   const hand = pickHand(options.hand, options.rng);
   const { delayOffset = 0, animate = true, dots = false, pen, strokeWidth: ink = hand.weight } = options;
   const bend = bender(hand, true, options.rng);
-  const letters = shape(text).map((l) => (l.char === " " ? { d: "", width: 7 } : draw(l)));
+  const letters = shape(text).map((l) => (l.char === " " ? { d: "", width: 7 } : draw(l, ink)));
   const width = letters.reduce((sum, l) => sum + (l?.width ?? 0), 0) * hand.wide;
   let x = width;
   let count = 0;

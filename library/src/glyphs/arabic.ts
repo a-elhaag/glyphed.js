@@ -224,7 +224,7 @@ function HEH_END(): Letter["forms"] {
 }
 
 /** Short vowels and friends: drawn over or under the letter they follow. x = 0 is the letter's anchor. */
-const VOWELS: Record<string, { side: "above" | "below"; d: string }> = {
+export const VOWELS: Record<string, { side: "above" | "below"; d: string }> = {
   "\u064B": { side: "above", d: "M-1.5 1 L1.5 -0.5 M-1.5 -1 L1.5 -2.5" }, // fathatan
   "\u064C": { side: "above", d: "M1 0 C -1.5 -2.5 -2 1.5 1 0 L-2 1.5 M2.5 -1 L1 1" }, // dammatan
   "\u064D": { side: "below", d: "M-1.5 0 L1.5 -1.5 M-1.5 2 L1.5 0.5" }, // kasratan
@@ -234,6 +234,9 @@ const VOWELS: Record<string, { side: "above" | "below"; d: string }> = {
   "\u0651": { side: "above", d: "M2 -1.5 C 2 1 0 1 0 -0.5 C 0 1 -2 1 -2 -1.5" }, // shadda
   "\u0652": { side: "above", d: "M0 -1.2 C -1.6 -1.2 -1.6 1.2 0 1.2 C 1.6 1.2 1.6 -1.2 0 -1.2" }, // sukun
 };
+
+/** The hamza or madda a letter carries. */
+export const signOf = (char: string) => LETTERS[char]?.sign;
 
 export const ARABIC_CHARS = "\\u060C\\u061B\\u061F\\u0621-\\u063A\\u0640-\\u0652";
 

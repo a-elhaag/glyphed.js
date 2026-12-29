@@ -24,7 +24,7 @@ Every letter is bent a little differently each time, in every supported script, 
 write("#title", "Make it feel human", { hand: "Tiltwind" });
 ```
 
-`natural` (default), `clean` (tidy, changes only a touch), `Penlet`, `Wispnib`, `Muddlenib`, `Tiltwind`, `Lankytop`, `Puddlo`, `Thudmark` (named like [our fonts](#body-fonts)), `random` (a hand that never existed), or your own: `{ lean, wide, tall, wobble, round, bounce, weight }` (see `hands`).
+`natural` (default), `clean` (tidy, changes only a touch), `Penlet`, `Wispnib`, `Muddlenib`, `Tiltwind`, `Lankytop`, `Puddlo`, `Thudmark`, `Abgadhoz` (named like [our fonts](#body-fonts); Abgadhoz is Arabic first, with letters of its own and a flat reed pen), `random` (a hand that never existed), or your own: `{ lean, wide, tall, wobble, round, bounce, weight }` (see `hands`).
 
 `uneven` sets how irregular the gaps between letters and words are, and how letters sit on the line: 0 is regular, "natural" uses 1. A line measured on its own keeps its width.
 
@@ -664,7 +664,7 @@ drawChart("#marks", { type: "bar", pen, data: [{ label: "Mon", value: 9, color: 
 
 ## Body fonts
 
-For long text, use one of our own handwriting fonts instead of drawn letters: `"Penlet"` (neat, the default), `"Wispnib"`, `"Muddlenib"`, `"Tiltwind"`, `"Lankytop"`, `"Puddlo"` or `"Thudmark"`. The fonts ship with the package, made from the library's own letters, and load only when you first call it. No outside font service is used.
+For long text, use one of our own handwriting fonts instead of drawn letters: `"Penlet"` (neat, the default), `"Wispnib"`, `"Muddlenib"`, `"Tiltwind"`, `"Lankytop"`, `"Puddlo"`, `"Thudmark"` or `"Abgadhoz"` (Arabic first). The fonts ship with the package, made from the library's own letters, and load only when you first call it. No outside font service is used.
 
 ```js
 import { applyFont } from "glyphed.js";
@@ -674,7 +674,7 @@ applyFont("article", "Penlet");
 
 In React, `<GlyphedBody font="Wispnib">…</GlyphedBody>` (from `glyphed.js/react`) does the same and undoes it on unmount. Each theme suggests one as `themes[name].font`; `applyTheme` does not load it.
 
-The fonts cover Latin (with accents), Russian Cyrillic, Greek, joined Arabic with vowel marks, and Latin, Arabic and Persian digits.
+The fonts cover Latin (with accents), Russian Cyrillic, Greek, joined Arabic with vowel marks, and Latin, Arabic and Persian digits. Abgadhoz covers Arabic and English only.
 
 ## License
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.4.0
+
+### Added
+- `Abgadhoz`, an Arabic-first hand and font in the spirit of old Kufic. It has its own Arabic letters, English letters and digits, and writes itself in like every other hand: `write("#a", "أبجد هوز", { hand: "Abgadhoz" })`. `applyFont(target, "Abgadhoz")` loads the font.
+- `Hand.nib: [long, short, degrees]` writes with a flat pen instead of a round one.
+- `Hand.letters: "Abgadhoz"` uses that hand's letters in a hand of your own.
+
 ## 5.3.1
 
 ### Added

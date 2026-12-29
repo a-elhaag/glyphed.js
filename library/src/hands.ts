@@ -23,6 +23,10 @@ export interface Hand {
   weight: number;
   /** How uneven the gaps between letters and words are, and how letters sit on the line; 0 (default) is regular. */
   uneven?: number;
+  /** A flat pen instead of a round one: its long side, its short side, and the angle of the long side in degrees. */
+  nib?: [long: number, short: number, angle: number];
+  /** Letters of its own instead of the library's. */
+  letters?: "Abgadhoz";
 }
 
 const base: Hand = { lean: 0.05, wide: 1, tall: 1, wobble: 2, round: 1, bounce: 0.45, weight: 2, uneven: 1 };
@@ -38,6 +42,7 @@ export const hands = {
   Lankytop: { ...base, wide: 0.86, tall: 1.28, round: 0.3, weight: 1.8 },
   Puddlo: { ...base, wide: 1.3, tall: 0.82, wobble: 0.9, round: 3.2, weight: 2.9 },
   Thudmark: { ...base, wide: 1.08, tall: 0.95, weight: 3 },
+  Abgadhoz: { lean: 0, wide: 1, tall: 1, wobble: 0.4, round: 0.4, bounce: 0, uneven: 0, weight: 2.5, nib: [3.3, 1.15, 58], letters: "Abgadhoz" },
 } satisfies Record<string, Hand>;
 
 // The names before the fonts had theirs. They still work, but are not listed in `hands`.
@@ -145,6 +150,25 @@ function movement(length: number, basis: number[][], rng: Rng): Point[] {
     }
   }
   return move.map(([x, y], i) => [x / weight[i], y / weight[i]]);
+}
+
+/**
+ * How to draw a line with a hand's pen. A flat pen is a round one on a stretched page: the line is squashed along
+ * the pen's long side, and `transform` stretches it back together with its ink, so it still draws in like any stroke.
+ */
+export function penStroke(hand: Hand, d: string, x: number, width: number): { d: string; transform: string; width: number } {
+  const at = `translate(${fix(x)} 0)`;
+  if (!hand.nib) return { d, transform: at, width };
+  const [long, short, angle] = hand.nib;
+  const [c, s] = [Math.cos((angle * Math.PI) / 180), -Math.sin((angle * Math.PI) / 180)]; // y runs down
+  const along = (k: number) => [1 + (k - 1) * c * c, (k - 1) * c * s, 1 + (k - 1) * s * s];
+  const [a, b, e] = along(short / long);
+  const [A, B, E] = along(long / short).map((n) => Math.round(n * 1e4) / 1e4);
+  return {
+    d: d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, px, py) => `${Math.round((a * px + b * py) * 1e3) / 1e3} ${Math.round((b * px + e * py) * 1e3) / 1e3}`),
+    transform: `${at} matrix(${A} ${B} ${B} ${E} 0 0)`,
+    width: (short * width) / hand.weight,
+  };
 }
 
 const fix = (n: number) => Math.round(n * 100) / 100;

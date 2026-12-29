@@ -39,3 +39,17 @@ test("the names fonts had before 5.2 still draw the same hand", () => {
   for (const [old, name] of [["Inkling", "Penlet"], ["Quillow", "Wispnib"], ["Scribbloo", "Muddlenib"], ["Plumpkin", "Puddlo"]])
     assert.deepEqual(hands[old], hands[name]);
 });
+
+test("Abgadhoz writes its own letters with a flat pen, and still draws in", () => {
+  const draw = (text, hand = "Abgadhoz") => renderText(text, { ...opts, hand, animate: true });
+  const count = (svg) => svg.match(/<path /g).length;
+  for (const text of ["أبجد هوز حطي كلمن سعفص قرشت ثخذ ضظغ", "لا لأ لإ لآ ة ى ئ ؤ ء", "Abgadhoz 0123456789", "٠١٢٣٤٥٦٧٨٩ ۴۵۶ (é)"]) {
+    const svg = draw(text);
+    assert.doesNotMatch(svg, /NaN|undefined/, text);
+    for (const path of svg.match(/<path [^>]*>/g)) assert.match(path, /pathLength="1"[^>]*matrix\(|matrix\([^>]*pathLength="1"/, text);
+  }
+  assert.equal(count(draw("ب")), 1);
+  assert.equal(count(draw("أ")), 2, "the hamza is a stroke of its own");
+  assert.equal(count(draw("بَ")), 2, "so is a vowel mark");
+  assert.doesNotMatch(draw("أ", "Penlet"), /matrix\(/);
+});

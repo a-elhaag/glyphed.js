@@ -45,7 +45,7 @@ Icons are a second import: `import { icons } from "https://cdn.jsdelivr.net/npm/
 
 | Want | Call |
 |---|---|
-| Handwriting | `write(target, text, { hand, pen, speed, icons })`. Hands: `natural`, `clean`, `Penlet`, `Wispnib`, `Muddlenib`, `Tiltwind`, `Lankytop`, `Puddlo`, `Thudmark`, `random`, or your own |
+| Handwriting | `write(target, text, { hand, pen, speed, icons })`. Hands: `natural`, `clean`, `Penlet`, `Wispnib`, `Muddlenib`, `Tiltwind`, `Lankytop`, `Puddlo`, `Thudmark`, `Abgadhoz` (Arabic first, reed pen), `random`, or your own |
 | Icons (167) | `drawIcon(target, icons.rocket, { size, shade, hover, label })`, or `:rocket:` inside text |
 | Marks on page text | `annotate(target, { type })`: `underline`, `circle`, `box`, `highlight`, `strike`, `cross`, `bracket`, `wavy`, `arrow` (with `note`), `check`, `scribble` |
 | Charts | `drawChart(target, { type, data })`: `bar` (also grouped, stacked), `line`, `area`, `scatter`, `pie`, `donut`; `renderSparkline(values)` |
@@ -53,7 +53,7 @@ Icons are a second import: `import { icons } from "https://cdn.jsdelivr.net/npm/
 | Sequence | `drawSequence(target, { participants, steps })` |
 | Mermaid text | `drawMermaid(target, { text })` (a subset; other lines throw) |
 | 3D | `drawSolid(target, { shape })`: `cube`, `cuboid`, `sphere`, `cylinder`, `cone`, `pyramid`; `drawBarChart3D(target, { data })` |
-| Themed sheet, body font | `applyTheme(target, "chalkboard" \| "notebook" \| "blueprint")`, `applyFont(target, "Penlet" \| "Wispnib" \| "Muddlenib" \| "Tiltwind" \| "Lankytop" \| "Puddlo" \| "Thudmark")` |
+| Themed sheet, body font | `applyTheme(target, "chalkboard" \| "notebook" \| "blueprint")`, `applyFont(target, "Penlet" \| "Wispnib" \| "Muddlenib" \| "Tiltwind" \| "Lankytop" \| "Puddlo" \| "Thudmark" \| "Abgadhoz")` |
 | Playback, export | `controls(el).pause() / resume() / replay()`, `seek(el, ms)`, `toSVG(el)`, `await toGIF(el)` |
 | React | `glyphed.js/react`: `Glyphed`, `GlyphedIcon`, `GlyphedChart`, `GlyphedDiagram`, `GlyphedSequence`, `GlyphedMermaid`, `GlyphedAnnotation`, `GlyphedBody` |
 

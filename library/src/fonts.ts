@@ -1,5 +1,5 @@
 /** Our own handwriting fonts, made from the library's letters, for body text where drawing every letter live would be too much. */
-export type BodyFont = "Penlet" | "Wispnib" | "Muddlenib" | "Tiltwind" | "Lankytop" | "Puddlo" | "Thudmark";
+export type BodyFont = "Penlet" | "Wispnib" | "Muddlenib" | "Tiltwind" | "Lankytop" | "Puddlo" | "Thudmark" | "Abgadhoz";
 
 // each path is written out so that bundlers can find the file and copy it
 const FILES: Record<BodyFont, () => URL> = {
@@ -10,6 +10,7 @@ const FILES: Record<BodyFont, () => URL> = {
   Lankytop: () => new URL("../fonts/Lankytop.woff2", import.meta.url),
   Puddlo: () => new URL("../fonts/Puddlo.woff2", import.meta.url),
   Thudmark: () => new URL("../fonts/Thudmark.woff2", import.meta.url),
+  Abgadhoz: () => new URL("../fonts/Abgadhoz.woff2", import.meta.url),
 };
 
 export const bodyFonts = Object.keys(FILES) as BodyFont[];
@@ -24,7 +25,7 @@ export function fontURL(name: BodyFont, from: string = import.meta.url): string 
 
 /**
  * Sets `target` in one of the handwriting fonts, loading its file the first time (opt-in: nothing is requested
- * until this is called). Latin, Cyrillic, Greek and Arabic; other scripts keep the element's own font.
+ * until this is called). Latin, Cyrillic, Greek and Arabic (Abgadhoz: Arabic and English); other scripts keep the element's own font.
  * Returns a cleanup that puts the element's own font back.
  */
 export function applyFont(target: HTMLElement | string, name: BodyFont = "Penlet"): () => void {
